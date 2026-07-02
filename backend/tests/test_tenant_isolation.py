@@ -3,7 +3,7 @@ from fastapi import HTTPException
 
 from app.enums import Role
 from app.models import User
-from app.tenancy import get_tenant_id, require_roles  # import guard
+from app.tenancy import get_tenant_id, require_roles  # noqa: F401  (import guard)
 
 
 async def test_super_admin_blocked_from_tenant_scope(client, seed):
