@@ -12,6 +12,8 @@ class JsonFormatter(logging.Formatter):
             "logger": record.name,
             "msg": record.getMessage(),
         }
+        if record.exc_info:
+            payload["exc"] = self.formatException(record.exc_info)
         if hasattr(record, "extra_fields"):
             payload.update(record.extra_fields)  # type: ignore[attr-defined]
         return json.dumps(payload)

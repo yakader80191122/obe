@@ -95,3 +95,4 @@ def downgrade() -> None:
     op.drop_index(op.f('ix_colleges_code'), table_name='colleges')
     op.drop_table('colleges')
     # ### end Alembic commands ###
+    sa.Enum(name="role").drop(op.get_bind(), checkfirst=True)

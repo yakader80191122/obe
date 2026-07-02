@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 
-from app.config import get_settings
+from app.config import assert_secure_config, get_settings
 from app.db import SessionFactory
 from app.enums import Role
 from app.logging import configure_logging
@@ -37,6 +37,7 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
+    assert_secure_config(get_settings())
     configure_logging()
     app = FastAPI(title="OBE Platform API", lifespan=lifespan)
     app.add_middleware(

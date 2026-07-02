@@ -3,10 +3,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import SESSION_COOKIE, get_current_user
+from app.config import get_settings
 from app.db import get_session
 from app.models import User
 from app.schemas.auth import LoginRequest, UserOut
-from app.security import sign_session, verify_password
+from app.security import SESSION_MAX_AGE_SECONDS, sign_session, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -22,7 +23,12 @@ async def login(
     if user is None or not verify_password(body.password, user.password_hash):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")
     response.set_cookie(
-        SESSION_COOKIE, sign_session(user.id), httponly=True, samesite="lax"
+        SESSION_COOKIE,
+        sign_session(user.id),
+        max_age=SESSION_MAX_AGE_SECONDS,
+        httponly=True,
+        samesite="lax",
+        secure=not get_settings().is_dev,
     )
     return user
 

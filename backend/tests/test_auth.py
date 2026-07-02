@@ -15,3 +15,8 @@ async def test_login_bad_password_401(client, seed):
 async def test_me_without_cookie_401(client, seed):
     resp = await client.get("/auth/me")
     assert resp.status_code == 401
+
+async def test_tampered_cookie_rejected(client, seed):
+    client.cookies.set("obe_session", "not-a-valid-token")
+    resp = await client.get("/auth/me")
+    assert resp.status_code == 401
