@@ -30,3 +30,14 @@ def test_get_tenant_id_blocks_super_admin():
     with pytest.raises(HTTPException) as exc:
         get_tenant_id(admin)
     assert exc.value.status_code == 403
+
+
+async def test_college_a_cannot_see_college_b_departments(client, seed):
+    # iqac1 (college A) creates a department
+    await client.post("/auth/login", json={"email": seed["iqac1"], "password": "pw"})
+    await client.post("/org/departments", json={"name": "A-Dept", "code": "AD"})
+    # iqac2 (college B) logs in and must NOT see it
+    await client.post("/auth/login", json={"email": seed["iqac2"], "password": "pw"})
+    listing = await client.get("/org/departments")
+    assert listing.status_code == 200
+    assert all(d["code"] != "AD" for d in listing.json())
