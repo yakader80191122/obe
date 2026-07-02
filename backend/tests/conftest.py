@@ -1,12 +1,67 @@
 import pytest
-from httpx import AsyncClient, ASGITransport
+import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.db import get_session
+from app.enums import Role
 from app.main import create_app
+from app.models import Base, College, User
+from app.security import hash_password
+
+TEST_URL = "sqlite+aiosqlite:///file::memory:?cache=shared&uri=true"
 
 
-@pytest.fixture
-async def client():
+@pytest_asyncio.fixture
+async def db_engine():
+    engine = create_async_engine(TEST_URL)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    yield engine
+    await engine.dispose()
+
+
+@pytest_asyncio.fixture
+async def session_factory(db_engine):
+    return async_sessionmaker(db_engine, expire_on_commit=False)
+
+
+@pytest_asyncio.fixture
+async def client(session_factory):
     app = create_app()
+
+    async def _override():
+        async with session_factory() as s:
+            yield s
+
+    app.dependency_overrides[get_session] = _override
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         yield c
+
+
+@pytest_asyncio.fixture
+async def seed(session_factory):
+    """Create two colleges and one user per role; returns handy ids."""
+    async with session_factory() as s:
+        c1 = College(name="Alpha College", code="ALPHA")
+        c2 = College(name="Beta College", code="BETA")
+        s.add_all([c1, c2])
+        await s.flush()
+        admin = User(email="admin@obe.local", password_hash=hash_password("pw"),
+                     role=Role.SUPER_ADMIN, college_id=None)
+        iqac1 = User(email="iqac@alpha.edu", password_hash=hash_password("pw"),
+                     role=Role.IQAC, college_id=c1.id)
+        iqac2 = User(email="iqac@beta.edu", password_hash=hash_password("pw"),
+                     role=Role.IQAC, college_id=c2.id)
+        s.add_all([admin, iqac1, iqac2])
+        await s.commit()
+        return {"c1": c1.id, "c2": c2.id,
+                "admin": "admin@obe.local", "iqac1": "iqac@alpha.edu",
+                "iqac2": "iqac@beta.edu", "pw": "pw"}
+
+
+async def login(client, email, password="pw"):
+    resp = await client.post("/auth/login", json={"email": email, "password": password})
+    assert resp.status_code == 200, resp.text
+    return resp

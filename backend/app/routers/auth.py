@@ -1,0 +1,38 @@
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth import SESSION_COOKIE, get_current_user
+from app.db import get_session
+from app.models import User
+from app.schemas.auth import LoginRequest, UserOut
+from app.security import sign_session, verify_password
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+@router.post("/login", response_model=UserOut)
+async def login(
+    body: LoginRequest,
+    response: Response,
+    session: AsyncSession = Depends(get_session),
+) -> User:
+    result = await session.execute(select(User).where(User.email == body.email))
+    user = result.scalar_one_or_none()
+    if user is None or not verify_password(body.password, user.password_hash):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")
+    response.set_cookie(
+        SESSION_COOKIE, sign_session(user.id), httponly=True, samesite="lax"
+    )
+    return user
+
+
+@router.post("/logout")
+async def logout(response: Response) -> dict[str, str]:
+    response.delete_cookie(SESSION_COOKIE)
+    return {"status": "logged out"}
+
+
+@router.get("/me", response_model=UserOut)
+async def me(user: User = Depends(get_current_user)) -> User:
+    return user

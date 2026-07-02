@@ -1,13 +1,45 @@
-from fastapi import FastAPI
+import logging
+from contextlib import asynccontextmanager
 
+from fastapi import FastAPI
+from sqlalchemy import select
+
+from app.config import get_settings
+from app.db import SessionFactory
+from app.enums import Role
 from app.logging import configure_logging
-from app.routers import health
+from app.models import User
+from app.routers import auth, health
+from app.security import hash_password
+
+logger = logging.getLogger(__name__)
+
+
+async def seed_super_admin() -> None:
+    s = get_settings()
+    async with SessionFactory() as session:
+        exists = await session.execute(select(User).where(User.email == s.super_admin_email))
+        if exists.scalar_one_or_none() is None:
+            session.add(User(email=s.super_admin_email,
+                             password_hash=hash_password(s.super_admin_password),
+                             role=Role.SUPER_ADMIN, college_id=None))
+            await session.commit()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        await seed_super_admin()
+    except Exception:
+        logger.exception("Failed to seed super admin on startup")
+    yield
 
 
 def create_app() -> FastAPI:
     configure_logging()
-    app = FastAPI(title="OBE Platform API")
+    app = FastAPI(title="OBE Platform API", lifespan=lifespan)
     app.include_router(health.router)
+    app.include_router(auth.router)
     return app
 
 
