@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -50,6 +50,11 @@ async def create_program(
     session: AsyncSession = Depends(get_session),
     _: object = Depends(_staff),
 ) -> Program:
+    dept = (await session.execute(
+        scoped(select(Department), Department, tenant_id).where(Department.id == body.department_id)
+    )).scalar_one_or_none()
+    if dept is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Department not found")
     prog = Program(name=body.name, department_id=body.department_id, tenant_id=tenant_id)
     session.add(prog)
     await session.commit()
@@ -76,6 +81,11 @@ async def create_regulation(
     session: AsyncSession = Depends(get_session),
     _: object = Depends(_staff),
 ) -> Regulation:
+    prog = (await session.execute(
+        scoped(select(Program), Program, tenant_id).where(Program.id == body.program_id)
+    )).scalar_one_or_none()
+    if prog is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Program not found")
     reg = Regulation(program_id=body.program_id, code=body.code, year=body.year,
                      tenant_id=tenant_id)
     session.add(reg)
