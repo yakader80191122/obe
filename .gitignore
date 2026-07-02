@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.env
+# Node
+node_modules/
+.next/
+# Superpowers scratch
+.superpowers/
+# Misc
+.DS_Store
