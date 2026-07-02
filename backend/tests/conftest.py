@@ -47,7 +47,7 @@ async def seed(session_factory):
         c2 = College(name="Beta College", code="BETA")
         s.add_all([c1, c2])
         await s.flush()
-        admin = User(email="admin@obe.local", password_hash=hash_password("pw"),
+        admin = User(email="admin@obe.io", password_hash=hash_password("pw"),
                      role=Role.SUPER_ADMIN, college_id=None)
         iqac1 = User(email="iqac@alpha.edu", password_hash=hash_password("pw"),
                      role=Role.IQAC, college_id=c1.id)
@@ -56,7 +56,7 @@ async def seed(session_factory):
         s.add_all([admin, iqac1, iqac2])
         await s.commit()
         return {"c1": c1.id, "c2": c2.id,
-                "admin": "admin@obe.local", "iqac1": "iqac@alpha.edu",
+                "admin": "admin@obe.io", "iqac1": "iqac@alpha.edu",
                 "iqac2": "iqac@beta.edu", "pw": "pw"}
 
 

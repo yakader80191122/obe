@@ -9,7 +9,7 @@ from app.db import SessionFactory
 from app.enums import Role
 from app.logging import configure_logging
 from app.models import User
-from app.routers import auth, health
+from app.routers import auth, colleges, health
 from app.security import hash_password
 
 logger = logging.getLogger(__name__)
@@ -40,6 +40,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="OBE Platform API", lifespan=lifespan)
     app.include_router(health.router)
     app.include_router(auth.router)
+    app.include_router(colleges.router)
     return app
 
 
