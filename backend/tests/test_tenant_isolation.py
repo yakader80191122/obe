@@ -1,0 +1,32 @@
+import pytest
+from fastapi import HTTPException
+
+from app.enums import Role
+from app.models import User
+from app.tenancy import get_tenant_id, require_roles  # import guard
+
+
+async def test_super_admin_blocked_from_tenant_scope(client, seed):
+    await client.post("/auth/login", json={"email": seed["admin"], "password": "pw"})
+    # /org/departments is a tenant-scoped route (Task 6). Super admin must be 403 here.
+    resp = await client.get("/org/departments")
+    assert resp.status_code == 403
+
+
+async def test_iqac_gets_own_college_scope(client, seed):
+    await client.post("/auth/login", json={"email": seed["iqac1"], "password": "pw"})
+    resp = await client.get("/org/departments")
+    assert resp.status_code == 200  # empty list, but scoped to c1
+
+
+def test_get_tenant_id_returns_college_id():
+    user = User(id=1, email="a@b.c", password_hash="x", role=Role.IQAC, college_id=7)
+    assert get_tenant_id(user) == 7
+
+
+def test_get_tenant_id_blocks_super_admin():
+    admin = User(id=1, email="a@b.c", password_hash="x",
+                 role=Role.SUPER_ADMIN, college_id=None)
+    with pytest.raises(HTTPException) as exc:
+        get_tenant_id(admin)
+    assert exc.value.status_code == 403
