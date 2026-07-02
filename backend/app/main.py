@@ -1,0 +1,57 @@
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import select
+
+from app.config import assert_secure_config, get_settings
+from app.db import SessionFactory
+from app.enums import Role
+from app.logging import configure_logging
+from app.models import User
+from app.routers import auth, colleges, health, org
+from app.security import hash_password
+
+logger = logging.getLogger(__name__)
+
+
+async def seed_super_admin() -> None:
+    s = get_settings()
+    async with SessionFactory() as session:
+        exists = await session.execute(select(User).where(User.email == s.super_admin_email))
+        if exists.scalar_one_or_none() is None:
+            session.add(User(email=s.super_admin_email,
+                             password_hash=hash_password(s.super_admin_password),
+                             role=Role.SUPER_ADMIN, college_id=None))
+            await session.commit()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        await seed_super_admin()
+    except Exception:
+        logger.exception("Failed to seed super admin on startup")
+    yield
+
+
+def create_app() -> FastAPI:
+    assert_secure_config(get_settings())
+    configure_logging()
+    app = FastAPI(title="OBE Platform API", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:3000"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    app.include_router(health.router)
+    app.include_router(auth.router)
+    app.include_router(colleges.router)
+    app.include_router(org.router)
+    return app
+
+
+app = create_app()
