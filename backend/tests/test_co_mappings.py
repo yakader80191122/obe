@@ -76,6 +76,32 @@ async def test_delete_cell(client, seed, reg1):
     assert (await client.get(f"/courses/{cid}/co-po-map")).json() == []
 
 
+async def test_delete_absent_cell_404(client, seed, reg1):
+    await _login(client, seed["iqac1"])
+    reg = reg1["regulation"]
+    cid, co, po = await _course_co_po(client, reg)
+    # No mapping created -> delete must 404, not 204.
+    d = await client.delete(f"/courses/{cid}/co-po-map/{co}/{po}")
+    assert d.status_code == 404
+
+
+async def test_delete_via_wrong_course_rejected(client, seed, reg1):
+    # A mapping under course A must not be deletable by naming a different
+    # (owned) course B in the path.
+    await _login(client, seed["iqac1"])
+    reg = reg1["regulation"]
+    cid, co, po = await _course_co_po(client, reg)
+    await client.post(f"/courses/{cid}/co-po-map",
+                      json={"co_id": co, "po_id": po, "weight": 2})
+    other = (await client.post(f"/regulations/{reg}/courses", json={
+        "code": "CS102", "title": "x", "credits": 3,
+        "part": "part_iii", "semester": 1})).json()["id"]
+    d = await client.delete(f"/courses/{other}/co-po-map/{co}/{po}")
+    assert d.status_code == 404
+    # The mapping under the real course must still exist.
+    assert len((await client.get(f"/courses/{cid}/co-po-map")).json()) == 1
+
+
 async def test_co_pso_map(client, seed, reg1):
     await _login(client, seed["iqac1"])
     reg = reg1["regulation"]
@@ -86,3 +112,20 @@ async def test_co_pso_map(client, seed, reg1):
                           json={"co_id": co, "pso_id": pso, "weight": 2})
     assert r.status_code == 201, r.text
     assert (await client.get(f"/courses/{cid}/co-pso-map")).json()[0]["weight"] == 2
+    # delete it -> 204, list empty
+    d = await client.delete(f"/courses/{cid}/co-pso-map/{co}/{pso}")
+    assert d.status_code == 204
+    assert (await client.get(f"/courses/{cid}/co-pso-map")).json() == []
+
+
+async def test_pso_from_other_regulation_rejected(client, seed, reg1):
+    await _login(client, seed["iqac1"])
+    reg = reg1["regulation"]
+    cid, co, _ = await _course_co_po(client, reg)
+    reg2 = (await client.post("/org/regulations",
+            json={"program_id": reg1["program"], "code": "RCS2025", "year": 2025})).json()["id"]
+    pso_reg2 = (await client.post(f"/regulations/{reg2}/psos",
+                json={"code": "PSO1", "statement": "x"})).json()["id"]
+    r = await client.post(f"/courses/{cid}/co-pso-map",
+                          json={"co_id": co, "pso_id": pso_reg2, "weight": 1})
+    assert r.status_code == 404

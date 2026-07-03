@@ -37,6 +37,22 @@ async def _upsert(session, map_model, filters: dict, weight: int, tenant_id: int
     return row, True
 
 
+async def _delete_cell(session, map_model, course_id, co_id, other_col, other_id, tenant_id):
+    """Delete one matrix cell, verifying the mapping's CO belongs to this course."""
+    await require_owned(session, Course, course_id, tenant_id)
+    row = (await session.execute(
+        scoped(select(map_model), map_model, tenant_id)
+        .join(CO, CO.id == map_model.co_id)
+        .where(CO.course_id == course_id,
+               map_model.co_id == co_id,
+               getattr(map_model, other_col) == other_id)
+    )).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Mapping not found")
+    await session.delete(row)
+    await session.commit()
+
+
 @router.post("/courses/{course_id}/co-po-map", response_model=COPOMapOut)
 async def upsert_co_po(course_id: int, body: COPOMapIn, response: Response,
                        tenant_id: int = Depends(get_tenant_id),
@@ -71,15 +87,7 @@ async def delete_co_po(course_id: int, co_id: int, po_id: int,
                        tenant_id: int = Depends(get_tenant_id),
                        session: AsyncSession = Depends(get_session),
                        _: object = Depends(_staff)) -> Response:
-    await require_owned(session, Course, course_id, tenant_id)
-    row = (await session.execute(
-        scoped(select(COPOMap), COPOMap, tenant_id)
-        .where(COPOMap.co_id == co_id, COPOMap.po_id == po_id)
-    )).scalar_one_or_none()
-    if row is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Mapping not found")
-    await session.delete(row)
-    await session.commit()
+    await _delete_cell(session, COPOMap, course_id, co_id, "po_id", po_id, tenant_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -109,3 +117,13 @@ async def list_co_pso(course_id: int,
             .join(CO, CO.id == COPSOMap.co_id)
             .where(CO.course_id == course_id).order_by(COPSOMap.id))
     return list((await session.execute(stmt)).scalars().all())
+
+
+@router.delete("/courses/{course_id}/co-pso-map/{co_id}/{pso_id}",
+               status_code=status.HTTP_204_NO_CONTENT)
+async def delete_co_pso(course_id: int, co_id: int, pso_id: int,
+                        tenant_id: int = Depends(get_tenant_id),
+                        session: AsyncSession = Depends(get_session),
+                        _: object = Depends(_staff)) -> Response:
+    await _delete_cell(session, COPSOMap, course_id, co_id, "pso_id", pso_id, tenant_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
