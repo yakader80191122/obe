@@ -1,0 +1,57 @@
+async def _login(client, email):
+    r = await client.post("/auth/login", json={"email": email, "password": "pw"})
+    assert r.status_code == 200, r.text
+
+
+async def test_create_course_and_co(client, seed, reg1):
+    await _login(client, seed["iqac1"])
+    reg = reg1["regulation"]
+    course = await client.post(f"/regulations/{reg}/courses", json={
+        "code": "CS101", "title": "Prog I", "credits": 4,
+        "part": "part_iii", "semester": 1})
+    assert course.status_code == 201, course.text
+    cid = course.json()["id"]
+    co = await client.post(f"/courses/{cid}/cos",
+                           json={"code": "CO1", "statement": "Write loops", "bloom": "k3"})
+    assert co.status_code == 201, co.text
+    assert co.json()["bloom"] == "k3"
+    listing = await client.get(f"/courses/{cid}/cos")
+    assert [c["code"] for c in listing.json()] == ["CO1"]
+
+
+async def test_bad_bloom_rejected(client, seed, reg1):
+    await _login(client, seed["iqac1"])
+    reg = reg1["regulation"]
+    cid = (await client.post(f"/regulations/{reg}/courses", json={
+        "code": "CS102", "title": "x", "credits": 3,
+        "part": "part_iii", "semester": 1})).json()["id"]
+    r = await client.post(f"/courses/{cid}/cos",
+                          json={"code": "CO1", "statement": "x", "bloom": "k9"})
+    assert r.status_code == 422
+
+
+async def test_other_tenant_cannot_add_course(client, seed, reg1):
+    await _login(client, seed["iqac2"])
+    r = await client.post(f"/regulations/{reg1['regulation']}/courses", json={
+        "code": "X", "title": "x", "credits": 3, "part": "part_iii", "semester": 1})
+    assert r.status_code == 404
+
+
+async def test_faculty_can_create_co(client, seed, reg1, session_factory):
+    # Seed a faculty user in college 1, then confirm they can add a CO.
+    from app.enums import Role
+    from app.models import User
+    from app.security import hash_password
+    async with session_factory() as s:
+        s.add(User(email="fac@alpha.edu", password_hash=hash_password("pw"),
+                   role=Role.FACULTY, college_id=seed["c1"]))
+        await s.commit()
+    await _login(client, seed["iqac1"])
+    reg = reg1["regulation"]
+    cid = (await client.post(f"/regulations/{reg}/courses", json={
+        "code": "CS103", "title": "x", "credits": 3,
+        "part": "part_iii", "semester": 1})).json()["id"]
+    await _login(client, "fac@alpha.edu")
+    co = await client.post(f"/courses/{cid}/cos",
+                           json={"code": "CO1", "statement": "x", "bloom": "k2"})
+    assert co.status_code == 201, co.text
