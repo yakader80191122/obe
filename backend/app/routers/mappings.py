@@ -1,0 +1,111 @@
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db import get_session
+from app.enums import Role
+from app.models import CO, COPOMap, COPSOMap, Course, PO, PSO
+from app.schemas.mappings import COPOMapIn, COPOMapOut, COPSOMapIn, COPSOMapOut
+from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
+
+router = APIRouter(tags=["mappings"])
+_staff = require_roles(Role.IQAC, Role.HOD, Role.FACULTY)
+
+
+async def _validate_co(session, course_id, co_id, tenant_id) -> Course:
+    course = await require_owned(session, Course, course_id, tenant_id)
+    co = await require_owned(session, CO, co_id, tenant_id)
+    if co.course_id != course_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "CO not in this course")
+    return course
+
+
+async def _upsert(session, map_model, filters: dict, weight: int, tenant_id: int):
+    stmt = scoped(select(map_model), map_model, tenant_id)
+    for col, val in filters.items():
+        stmt = stmt.where(getattr(map_model, col) == val)
+    existing = (await session.execute(stmt)).scalar_one_or_none()
+    if existing is not None:
+        existing.weight = weight
+        await session.commit()
+        await session.refresh(existing)
+        return existing, False
+    row = map_model(tenant_id=tenant_id, weight=weight, **filters)
+    session.add(row)
+    await session.commit()
+    await session.refresh(row)
+    return row, True
+
+
+@router.post("/courses/{course_id}/co-po-map", response_model=COPOMapOut)
+async def upsert_co_po(course_id: int, body: COPOMapIn, response: Response,
+                       tenant_id: int = Depends(get_tenant_id),
+                       session: AsyncSession = Depends(get_session),
+                       _: object = Depends(_staff)) -> COPOMap:
+    course = await _validate_co(session, course_id, body.co_id, tenant_id)
+    po = await require_owned(session, PO, body.po_id, tenant_id)
+    if po.regulation_id != course.regulation_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "PO not in course's regulation")
+    row, created = await _upsert(session, COPOMap,
+                                 {"co_id": body.co_id, "po_id": body.po_id},
+                                 body.weight, tenant_id)
+    response.status_code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
+    return row
+
+
+@router.get("/courses/{course_id}/co-po-map", response_model=list[COPOMapOut])
+async def list_co_po(course_id: int,
+                     tenant_id: int = Depends(get_tenant_id),
+                     session: AsyncSession = Depends(get_session),
+                     _: object = Depends(_staff)) -> list[COPOMap]:
+    await require_owned(session, Course, course_id, tenant_id)
+    stmt = (scoped(select(COPOMap), COPOMap, tenant_id)
+            .join(CO, CO.id == COPOMap.co_id)
+            .where(CO.course_id == course_id).order_by(COPOMap.id))
+    return list((await session.execute(stmt)).scalars().all())
+
+
+@router.delete("/courses/{course_id}/co-po-map/{co_id}/{po_id}",
+               status_code=status.HTTP_204_NO_CONTENT)
+async def delete_co_po(course_id: int, co_id: int, po_id: int,
+                       tenant_id: int = Depends(get_tenant_id),
+                       session: AsyncSession = Depends(get_session),
+                       _: object = Depends(_staff)) -> Response:
+    await require_owned(session, Course, course_id, tenant_id)
+    row = (await session.execute(
+        scoped(select(COPOMap), COPOMap, tenant_id)
+        .where(COPOMap.co_id == co_id, COPOMap.po_id == po_id)
+    )).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Mapping not found")
+    await session.delete(row)
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/courses/{course_id}/co-pso-map", response_model=COPSOMapOut)
+async def upsert_co_pso(course_id: int, body: COPSOMapIn, response: Response,
+                        tenant_id: int = Depends(get_tenant_id),
+                        session: AsyncSession = Depends(get_session),
+                        _: object = Depends(_staff)) -> COPSOMap:
+    course = await _validate_co(session, course_id, body.co_id, tenant_id)
+    pso = await require_owned(session, PSO, body.pso_id, tenant_id)
+    if pso.regulation_id != course.regulation_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "PSO not in course's regulation")
+    row, created = await _upsert(session, COPSOMap,
+                                 {"co_id": body.co_id, "pso_id": body.pso_id},
+                                 body.weight, tenant_id)
+    response.status_code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
+    return row
+
+
+@router.get("/courses/{course_id}/co-pso-map", response_model=list[COPSOMapOut])
+async def list_co_pso(course_id: int,
+                      tenant_id: int = Depends(get_tenant_id),
+                      session: AsyncSession = Depends(get_session),
+                      _: object = Depends(_staff)) -> list[COPSOMap]:
+    await require_owned(session, Course, course_id, tenant_id)
+    stmt = (scoped(select(COPSOMap), COPSOMap, tenant_id)
+            .join(CO, CO.id == COPSOMap.co_id)
+            .where(CO.course_id == course_id).order_by(COPSOMap.id))
+    return list((await session.execute(stmt)).scalars().all())
