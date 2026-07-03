@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.db import get_session
 from app.enums import Role
 from app.main import create_app
-from app.models import Base, College, User
+from app.models import Base, College, Department, Program, Regulation, User
 from app.security import hash_password
 
 TEST_URL = "sqlite+aiosqlite:///file::memory:?cache=shared&uri=true"
@@ -64,3 +64,20 @@ async def login(client, email, password="pw"):
     resp = await client.post("/auth/login", json={"email": email, "password": password})
     assert resp.status_code == 200, resp.text
     return resp
+
+
+@pytest_asyncio.fixture
+async def reg1(session_factory, seed):
+    """A Department→Program→Regulation chain under college 1 (Alpha). Returns ids."""
+    async with session_factory() as s:
+        dept = Department(name="CS", code="CS", tenant_id=seed["c1"])
+        s.add(dept)
+        await s.flush()
+        prog = Program(name="B.Sc CS", department_id=dept.id, tenant_id=seed["c1"])
+        s.add(prog)
+        await s.flush()
+        reg = Regulation(program_id=prog.id, code="RCS2024", year=2024, tenant_id=seed["c1"])
+        s.add(reg)
+        await s.commit()
+        return {"tenant": seed["c1"], "department": dept.id,
+                "program": prog.id, "regulation": reg.id}
