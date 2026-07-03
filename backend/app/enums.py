@@ -6,3 +6,20 @@ class Role(str, enum.Enum):
     IQAC = "iqac"
     HOD = "hod"
     FACULTY = "faculty"
+
+
+class Bloom(str, enum.Enum):
+    K1 = "k1"  # Remember
+    K2 = "k2"  # Understand
+    K3 = "k3"  # Apply
+    K4 = "k4"  # Analyze
+    K5 = "k5"  # Evaluate
+    K6 = "k6"  # Create
+
+
+class CoursePart(str, enum.Enum):
+    PART_I = "part_i"
+    PART_II = "part_ii"
+    PART_III = "part_iii"
+    PART_IV = "part_iv"
+    PART_V = "part_v"
