@@ -1,12 +1,12 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.enums import Role
-from app.models import PEO, PO, PSO, Regulation
+from app.models import PEO, PO, PSO, POPEOMap, Regulation
 from app.schemas.outcomes import (
-    PEOIn, PEOOut, POIn, POOut, PSOIn, PSOOut,
+    PEOIn, PEOOut, POIn, POOut, POPEOMapIn, POPEOMapOut, PSOIn, PSOOut,
 )
 from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
 
@@ -80,3 +80,39 @@ async def list_psos(regulation_id: int,
                     session: AsyncSession = Depends(get_session),
                     _: object = Depends(_staff)) -> list[PSO]:
     return await _list(session, PSO, regulation_id, tenant_id)
+
+
+@router.post("/regulations/{regulation_id}/po-peo-map", response_model=POPEOMapOut,
+             status_code=status.HTTP_201_CREATED)
+async def map_po_peo(regulation_id: int, body: POPEOMapIn,
+                     tenant_id: int = Depends(get_tenant_id),
+                     session: AsyncSession = Depends(get_session),
+                     _: object = Depends(_staff)) -> POPEOMap:
+    await require_owned(session, Regulation, regulation_id, tenant_id)
+    po = await require_owned(session, PO, body.po_id, tenant_id)
+    peo = await require_owned(session, PEO, body.peo_id, tenant_id)
+    if po.regulation_id != regulation_id or peo.regulation_id != regulation_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "PO/PEO not in this regulation")
+    exists = (await session.execute(
+        scoped(select(POPEOMap), POPEOMap, tenant_id)
+        .where(POPEOMap.po_id == body.po_id, POPEOMap.peo_id == body.peo_id)
+    )).scalar_one_or_none()
+    if exists is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Mapping already exists")
+    row = POPEOMap(po_id=body.po_id, peo_id=body.peo_id, tenant_id=tenant_id)
+    session.add(row)
+    await session.commit()
+    await session.refresh(row)
+    return row
+
+
+@router.get("/regulations/{regulation_id}/po-peo-map", response_model=list[POPEOMapOut])
+async def list_po_peo_map(regulation_id: int,
+                          tenant_id: int = Depends(get_tenant_id),
+                          session: AsyncSession = Depends(get_session),
+                          _: object = Depends(_staff)) -> list[POPEOMap]:
+    stmt = (scoped(select(POPEOMap), POPEOMap, tenant_id)
+            .join(PO, PO.id == POPEOMap.po_id)
+            .where(PO.regulation_id == regulation_id)
+            .order_by(POPEOMap.id))
+    return list((await session.execute(stmt)).scalars().all())
