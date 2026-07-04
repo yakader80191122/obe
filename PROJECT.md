@@ -12,6 +12,21 @@ arts & science colleges, topped with one AI agent (Gap-analysis / CQI loop).
 
 ## Current State
 
+- **2026-07-04** — Plan 2 (Outcomes & Mapping) complete on branch
+  `feat/outcomes-and-mapping`. Backend (Tasks 1–6, committed earlier): PEO/PO/PSO
+  CRUD, PO↔PEO articulation map, Course + CO CRUD (Bloom-tagged, Faculty-writable),
+  and weighted CO↔PO / CO↔PSO matrix routers — all tenant-scoped and
+  regulation-consistent. Frontend (Task 7): a generalized `CorrelationMatrix`
+  renders **both** CO-PO and CO-PSO matrices on the course page, auto-loading
+  POs/PSOs from the course's regulation via a new `GET /courses/{id}` endpoint
+  (closes the deferred detail-endpoint item). Added `scripts/seed_demo.py` for a
+  one-command local demo tenant (login `iqac@demo.edu`/`pw`). All green: 53 backend
+  tests, 2 frontend tests, tsc + eslint clean; golden path exercised end-to-end
+  (login → outcomes → populated CO-PO & CO-PSO matrices). Fixed a local `.env`
+  bug where `SUPER_ADMIN_EMAIL` used a reserved `.local` TLD that `EmailStr`
+  rejects at login (now `admin@obe.io`). Not yet merged to `main`.
+  **Next: Plan 3 — Assessment & Marks Import.**
+
 - **2026-07-02** — Plan 1 (Foundation & Org Hierarchy) implemented subagent-driven,
   all 7 tasks reviewed and passing (~20 backend tests + 1 frontend test green).
   Running full-stack: FastAPI + Postgres backend (auth, strict multi-tenant scoping,
@@ -31,12 +46,24 @@ Deferred from Plan 1 final review — track before production:
 - CSRF strategy when frontend/backend move to different domains (SameSite=None; Secure + CSRF tokens).
 - Confirm whether Faculty should have read-only `/org` access (currently IQAC/HOD only).
 
+## Plan 2 UI follow-ups (thin-by-design; wire when needed)
+
+The outcomes editor is deliberately minimal. Backends exist and are tested, but
+these have **no UI yet** — reaching a matrix from a blank DB currently needs the
+seed script or API:
+- Create-course form on the outcomes page (only PO-add exists today).
+- PSO and PEO create forms (mirror the PO form) + PO↔PEO map editor.
+- Staff-user creation (IQAC/HOD/Faculty) — no API/UI at all; Super Admin can only
+  create colleges, so new tenants are bootstrapped via `seed_demo.py` / direct DB.
+  Tracked against the "college_id CHECK when user CRUD lands" backlog item.
+- Frontend auth guard + 401→/login redirect (still the Plan 1 backlog item).
+
 ## Design & Plans
 
 - Spec: `docs/superpowers/specs/2026-07-02-obe-platform-mvp-design.md`
 - Plan 1 (this slice): `docs/superpowers/plans/2026-07-02-foundation-and-org-hierarchy.md`
-- Plan roadmap: (1) Foundation & Org Hierarchy → (2) Outcomes & Mapping →
-  (3) Assessment & Marks Import → (4) Attainment Engine → (5) CQI Agent → (6) Reports
+- Plan roadmap: (1) Foundation & Org Hierarchy ✅ → (2) Outcomes & Mapping ✅ →
+  **(3) Assessment & Marks Import ← next** → (4) Attainment Engine → (5) CQI Agent → (6) Reports
 
 ## Stack Deviation
 
