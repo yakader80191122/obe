@@ -59,3 +59,13 @@ async def test_question_from_other_assessment_rejected(client, seed, reg1, cours
     r = await client.post(f"/assessments/{aid2}/marks",
                           json={"items": [{"question_id": qid, "student_id": sid, "marks": 1}]})
     assert r.status_code == 404
+
+
+async def test_other_tenant_cannot_touch_marks(client, seed, reg1, course1):
+    await _login(client, seed["iqac1"])
+    sid, aid, qid = await _setup(client, reg1["regulation"], course1["course"], course1["co"])
+    await _login(client, seed["iqac2"])
+    assert (await client.get(f"/assessments/{aid}/marks")).status_code == 404
+    r = await client.post(f"/assessments/{aid}/marks",
+                          json={"items": [{"question_id": qid, "student_id": sid, "marks": 1}]})
+    assert r.status_code == 404

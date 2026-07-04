@@ -63,3 +63,12 @@ async def test_import_reports_over_max_and_skips_it(client, seed, reg1, course1)
     r = await client.post(f"/assessments/{aid}/marks/import", files=files)
     assert r.status_code == 200
     assert r.json()["upserted"] == 0 and len(r.json()["errors"]) == 1
+
+
+async def test_import_rejects_malformed_file(client, seed, reg1, course1):
+    await _login(client, seed["iqac1"])
+    sid, aid, qid = await _setup(client, reg1["regulation"], course1["course"], course1["co"])
+    files = {"file": ("marks.xlsx", b"this is not a real xlsx file",
+                      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")}
+    r = await client.post(f"/assessments/{aid}/marks/import", files=files)
+    assert r.status_code == 422

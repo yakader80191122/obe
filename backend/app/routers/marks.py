@@ -1,4 +1,7 @@
+import zipfile
+
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
+from openpyxl.utils.exceptions import InvalidFileException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -132,7 +135,11 @@ async def import_marks(assessment_id: int, file: UploadFile = File(...),
     questions = await _questions_of(session, assessment_id, tenant_id)
     enrolled = await _enrolled_ids(session, assessment.course_id, tenant_id)
     by_number = {q.number: q.id for q in questions.values()}
-    rows, errors = parse_marks(await file.read(), by_number, enrolled)
+    try:
+        rows, errors = parse_marks(await file.read(), by_number, enrolled)
+    except (zipfile.BadZipFile, InvalidFileException):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            "Could not read the uploaded file; expected a .xlsx spreadsheet")
     count = 0
     for qid, sid, marks in rows:
         q = questions.get(qid)
