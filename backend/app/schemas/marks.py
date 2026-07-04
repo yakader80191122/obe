@@ -40,3 +40,8 @@ class MarkGridOut(BaseModel):
     questions: list[QuestionCell]
     students: list[StudentCell]
     marks: list[MarkCell]
+
+
+class MarksImportResult(BaseModel):
+    upserted: int
+    errors: list[str]
