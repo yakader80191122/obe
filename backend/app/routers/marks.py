@@ -32,6 +32,18 @@ async def _enrolled_ids(session, course_id, tenant_id) -> set[int]:
     return set(rows)
 
 
+async def _upsert_mark(session, question_id: int, student_id: int, marks: float, tenant_id: int) -> None:
+    existing = (await session.execute(
+        scoped(select(Mark), Mark, tenant_id)
+        .where(Mark.question_id == question_id, Mark.student_id == student_id)
+    )).scalar_one_or_none()
+    if existing is not None:
+        existing.marks = marks
+    else:
+        session.add(Mark(question_id=question_id, student_id=student_id,
+                         marks=marks, tenant_id=tenant_id))
+
+
 @router.post("/assessments/{assessment_id}/marks", response_model=MarksBulkResult)
 async def upsert_marks(assessment_id: int, body: MarksBulkIn,
                        tenant_id: int = Depends(get_tenant_id),
@@ -53,16 +65,7 @@ async def upsert_marks(assessment_id: int, body: MarksBulkIn,
                                 f"Marks {item.marks} exceed max {q.max_marks}")
     count = 0
     for item in body.items:
-        existing = (await session.execute(
-            scoped(select(Mark), Mark, tenant_id)
-            .where(Mark.question_id == item.question_id,
-                   Mark.student_id == item.student_id)
-        )).scalar_one_or_none()
-        if existing is not None:
-            existing.marks = item.marks
-        else:
-            session.add(Mark(question_id=item.question_id, student_id=item.student_id,
-                             marks=item.marks, tenant_id=tenant_id))
+        await _upsert_mark(session, item.question_id, item.student_id, item.marks, tenant_id)
         count += 1
     await session.commit()
     return MarksBulkResult(upserted=count)
@@ -76,12 +79,7 @@ async def marks_grid(assessment_id: int,
     assessment = await require_owned(session, Assessment, assessment_id, tenant_id)
     questions = list((await _questions_of(session, assessment_id, tenant_id)).values())
     questions.sort(key=lambda q: q.id)
-    students = (await session.execute(
-        scoped(select(Student), Student, tenant_id)
-        .join(Enrollment, Enrollment.student_id == Student.id)
-        .where(Enrollment.course_id == assessment.course_id)
-        .order_by(Student.roll_no)
-    )).scalars().all()
+    students = await _enrolled_students(session, assessment.course_id, tenant_id)
     q_ids = [q.id for q in questions]
     marks = []
     if q_ids:
@@ -141,14 +139,7 @@ async def import_marks(assessment_id: int, file: UploadFile = File(...),
         if q is None or marks > q.max_marks:
             errors.append(f"Student {sid}, question {qid}: marks {marks} invalid (max {q.max_marks if q else '?'})")
             continue
-        existing = (await session.execute(
-            scoped(select(Mark), Mark, tenant_id)
-            .where(Mark.question_id == qid, Mark.student_id == sid)
-        )).scalar_one_or_none()
-        if existing is not None:
-            existing.marks = marks
-        else:
-            session.add(Mark(question_id=qid, student_id=sid, marks=marks, tenant_id=tenant_id))
+        await _upsert_mark(session, qid, sid, marks, tenant_id)
         count += 1
     await session.commit()
     return MarksImportResult(upserted=count, errors=errors)
