@@ -2,6 +2,8 @@ from collections.abc import Callable, Coroutine
 from typing import Any
 
 from fastapi import Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import get_current_user
 from app.enums import Role
@@ -29,3 +31,13 @@ def require_roles(*roles: Role) -> Callable[[User], Coroutine[Any, Any, User]]:
 def scoped(stmt, model, tenant_id: int):
     """Apply the mandatory tenant filter to a select() statement."""
     return stmt.where(model.tenant_id == tenant_id)
+
+
+async def require_owned(session: AsyncSession, model, obj_id: int, tenant_id: int):
+    """Fetch a tenant-owned row by id, filtered to the caller's tenant. 404 if absent."""
+    obj = (
+        await session.execute(scoped(select(model), model, tenant_id).where(model.id == obj_id))
+    ).scalar_one_or_none()
+    if obj is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"{model.__name__} not found")
+    return obj

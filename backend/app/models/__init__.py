@@ -1,5 +1,15 @@
+from app.models.assessment import Assessment, Enrollment, Mark, Question, Student
 from app.models.base import Base
+from app.models.courses import CO, COPOMap, COPSOMap, Course
 from app.models.org import College, Department, Program, Regulation
+from app.models.outcomes import PEO, PO, PSO, POPEOMap
 from app.models.user import User
 
-__all__ = ["Base", "College", "Department", "Program", "Regulation", "User"]
+__all__ = [
+    "Base",
+    "College", "Department", "Program", "Regulation",
+    "PEO", "PO", "PSO", "POPEOMap",
+    "Course", "CO", "COPOMap", "COPSOMap",
+    "Student", "Enrollment", "Assessment", "Question", "Mark",
+    "User",
+]

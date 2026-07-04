@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.db import get_session
 from app.enums import Role
 from app.main import create_app
-from app.models import Base, College, User
+from app.models import Base, CO, College, Course, Department, PO, Program, Regulation, User
 from app.security import hash_password
 
 TEST_URL = "sqlite+aiosqlite:///file::memory:?cache=shared&uri=true"
@@ -64,3 +64,39 @@ async def login(client, email, password="pw"):
     resp = await client.post("/auth/login", json={"email": email, "password": password})
     assert resp.status_code == 200, resp.text
     return resp
+
+
+@pytest_asyncio.fixture
+async def reg1(session_factory, seed):
+    """A Department→Program→Regulation chain under college 1 (Alpha). Returns ids."""
+    async with session_factory() as s:
+        dept = Department(name="CS", code="CS", tenant_id=seed["c1"])
+        s.add(dept)
+        await s.flush()
+        prog = Program(name="B.Sc CS", department_id=dept.id, tenant_id=seed["c1"])
+        s.add(prog)
+        await s.flush()
+        reg = Regulation(program_id=prog.id, code="RCS2024", year=2024, tenant_id=seed["c1"])
+        s.add(reg)
+        await s.commit()
+        return {"tenant": seed["c1"], "department": dept.id,
+                "program": prog.id, "regulation": reg.id}
+
+
+@pytest_asyncio.fixture
+async def course1(session_factory, reg1):
+    """A Course + one CO + one PO under reg1 (college 1). Returns ids."""
+    from app.enums import Bloom, CoursePart
+    async with session_factory() as s:
+        course = Course(regulation_id=reg1["regulation"], code="CS101", title="Prog I",
+                        credits=4, part=CoursePart.PART_III, semester=1,
+                        tenant_id=reg1["tenant"])
+        s.add(course)
+        await s.flush()
+        co = CO(course_id=course.id, code="CO1", statement="x", bloom=Bloom.K3,
+                tenant_id=reg1["tenant"])
+        po = PO(regulation_id=reg1["regulation"], code="PO1", statement="x",
+                tenant_id=reg1["tenant"])
+        s.add_all([co, po])
+        await s.commit()
+        return {"course": course.id, "co": co.id, "po": po.id}
