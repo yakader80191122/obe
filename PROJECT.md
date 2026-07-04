@@ -12,6 +12,19 @@ arts & science colleges, topped with one AI agent (Gap-analysis / CQI loop).
 
 ## Current State
 
+- **2026-07-04** — Plan 3 (Assessment & Marks Import) complete on branch
+  `feat/assessment-and-marks-import`. `Student` / `Enrollment` / `Assessment` /
+  `Question` / `Mark` models (tenant-scoped, regulation/course/CO-consistency
+  guarded) + CRUD routers, bulk marks upsert endpoint + `MarkGridOut` grid
+  read, an Excel template-generation/import round-trip (`app.imports.excel`)
+  for offline mark entry, and a marks-grid frontend page wired to it. Extended
+  `scripts/seed_demo.py` with a demo student, enrollment, a CT1 internal-test
+  assessment with two Bloom-tagged questions, and one seeded mark — verified
+  clean against a fresh DB (`alembic downgrade base && upgrade head && seed_demo`)
+  and printing the new `/assessments/{id}/marks` URL. ~79 backend tests + 3
+  frontend tests green. Not yet merged to `main`.
+  **Next: Plan 4 — Attainment Engine.**
+
 - **2026-07-04** — Plan 2 (Outcomes & Mapping) complete on branch
   `feat/outcomes-and-mapping`. Backend (Tasks 1–6, committed earlier): PEO/PO/PSO
   CRUD, PO↔PEO articulation map, Course + CO CRUD (Bloom-tagged, Faculty-writable),
@@ -63,7 +76,7 @@ seed script or API:
 - Spec: `docs/superpowers/specs/2026-07-02-obe-platform-mvp-design.md`
 - Plan 1 (this slice): `docs/superpowers/plans/2026-07-02-foundation-and-org-hierarchy.md`
 - Plan roadmap: (1) Foundation & Org Hierarchy ✅ → (2) Outcomes & Mapping ✅ →
-  **(3) Assessment & Marks Import ← next** → (4) Attainment Engine → (5) CQI Agent → (6) Reports
+  (3) Assessment & Marks Import ✅ → **(4) Attainment Engine ← next** → (5) CQI Agent → (6) Reports
 
 ## Stack Deviation
 

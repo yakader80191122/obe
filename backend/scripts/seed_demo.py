@@ -14,10 +14,11 @@ import asyncio
 from sqlalchemy import select
 
 from app.db import SessionFactory
-from app.enums import Bloom, CoursePart, Role
+from app.enums import AssessmentKind, Bloom, CoursePart, Role
 from app.models import (
     CO, COPOMap, COPSOMap, College, Course, Department,
     PO, PSO, Program, Regulation, User,
+    Assessment, Enrollment, Mark, Question, Student,
 )
 from app.security import hash_password
 
@@ -84,12 +85,33 @@ async def seed() -> None:
             COPOMap(co_id=co2.id, po_id=pos[2].id, weight=1, tenant_id=cid),
             COPSOMap(co_id=co1.id, pso_id=pso.id, weight=2, tenant_id=cid),
         ])
+
+        # A student, enrollment, assessment + questions + one mark, so the
+        # marks grid has data to show.
+        student = Student(regulation_id=reg.id, roll_no="22CS001", name="Asha",
+                          tenant_id=cid)
+        s.add(student)
+        await s.flush()
+        s.add(Enrollment(student_id=student.id, course_id=course.id,
+                         term="2024-ODD", tenant_id=cid))
+        assessment = Assessment(course_id=course.id, kind=AssessmentKind.INTERNAL_TEST,
+                                name="CT1", term="2024-ODD", tenant_id=cid)
+        s.add(assessment)
+        await s.flush()
+        q1 = Question(assessment_id=assessment.id, co_id=co1.id, number="1",
+                      max_marks=5, bloom=Bloom.K3, tenant_id=cid)
+        q2 = Question(assessment_id=assessment.id, co_id=co2.id, number="2",
+                      max_marks=10, bloom=Bloom.K4, tenant_id=cid)
+        s.add_all([q1, q2])
+        await s.flush()
+        s.add(Mark(question_id=q1.id, student_id=student.id, marks=4, tenant_id=cid))
         await s.commit()
 
         print("Seeded demo tenant.")
         print(f"  Login     : iqac@demo.edu / pw")
         print(f"  Outcomes  : http://localhost:3000/regulations/{reg.id}/outcomes")
         print(f"  CO matrix : http://localhost:3000/courses/{course.id}/matrix")
+        print(f"  Marks     : http://localhost:3000/assessments/{assessment.id}/marks")
 
 
 if __name__ == "__main__":
