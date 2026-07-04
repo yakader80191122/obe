@@ -38,6 +38,14 @@ async def list_courses(regulation_id: int,
     return list((await session.execute(stmt)).scalars().all())
 
 
+@router.get("/courses/{course_id}", response_model=CourseOut)
+async def get_course(course_id: int,
+                     tenant_id: int = Depends(get_tenant_id),
+                     session: AsyncSession = Depends(get_session),
+                     _: object = Depends(_staff)) -> Course:
+    return await require_owned(session, Course, course_id, tenant_id)
+
+
 @router.post("/courses/{course_id}/cos", response_model=COOut,
              status_code=status.HTTP_201_CREATED)
 async def create_co(course_id: int, body: COIn,

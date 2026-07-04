@@ -19,6 +19,28 @@ async def test_create_course_and_co(client, seed, reg1):
     assert [c["code"] for c in listing.json()] == ["CO1"]
 
 
+async def test_get_course_exposes_regulation(client, seed, reg1):
+    await _login(client, seed["iqac1"])
+    reg = reg1["regulation"]
+    cid = (await client.post(f"/regulations/{reg}/courses", json={
+        "code": "CS104", "title": "x", "credits": 3,
+        "part": "part_iii", "semester": 1})).json()["id"]
+    r = await client.get(f"/courses/{cid}")
+    assert r.status_code == 200, r.text
+    assert r.json()["regulation_id"] == reg
+
+
+async def test_other_tenant_cannot_get_course(client, seed, reg1):
+    await _login(client, seed["iqac1"])
+    reg = reg1["regulation"]
+    cid = (await client.post(f"/regulations/{reg}/courses", json={
+        "code": "CS105", "title": "x", "credits": 3,
+        "part": "part_iii", "semester": 1})).json()["id"]
+    await _login(client, seed["iqac2"])
+    r = await client.get(f"/courses/{cid}")
+    assert r.status_code == 404
+
+
 async def test_bad_bloom_rejected(client, seed, reg1):
     await _login(client, seed["iqac1"])
     reg = reg1["regulation"]
