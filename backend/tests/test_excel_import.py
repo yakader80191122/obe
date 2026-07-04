@@ -43,18 +43,45 @@ def test_parse_round_trip_reads_filled_marks():
     assert all(not (qid == 102 and sid == 2) for qid, sid, _ in rows)
 
 
-def test_parse_reports_unknown_student_and_bad_cell():
+def test_parse_reports_unknown_student():
     import io
     from openpyxl import load_workbook
     questions, students = _sample()
     data = build_template("CT1", questions, students)
     wb = load_workbook(io.BytesIO(data))
     ws = wb.active
-    ws.cell(row=3, column=1, value=999)      # unknown student_id
-    ws.cell(row=3, column=4, value="abc")    # non-numeric
+    # row 3 keeps its real, enrolled student_id (1); row 4 is overwritten with an
+    # unknown/non-enrolled id so the unknown-student branch fires and `continue`s
+    # before ever reaching that row's marks cells.
+    ws.cell(row=4, column=1, value=999)      # unknown student_id
     out = io.BytesIO()
     wb.save(out)
     rows, errors = parse_marks(out.getvalue(),
                                question_ids_by_number={"1": 101, "2": 102},
                                enrolled_student_ids={1, 2})
     assert len(errors) >= 1
+    assert any("999" in e for e in errors)
+    assert all(sid != 999 for _, sid, _ in rows)
+
+
+def test_parse_reports_non_numeric_and_negative_marks():
+    import io
+    from openpyxl import load_workbook
+    questions, students = _sample()
+    data = build_template("CT1", questions, students)
+    wb = load_workbook(io.BytesIO(data))
+    ws = wb.active
+    # row 3's student_id (1) is left untouched and IS enrolled, so parse_marks
+    # does not `continue` early and actually reaches the per-column marks loop
+    # for this row -- exercising the non-numeric-cell and negative-mark checks.
+    ws.cell(row=3, column=4, value="abc")    # non-numeric mark
+    ws.cell(row=3, column=5, value=-3)       # negative mark
+    out = io.BytesIO()
+    wb.save(out)
+    rows, errors = parse_marks(out.getvalue(),
+                               question_ids_by_number={"1": 101, "2": 102},
+                               enrolled_student_ids={1, 2})
+    assert len(errors) >= 2
+    # neither bad cell should have produced a stored (qid, student, mark) row
+    assert all(not (qid == 101 and sid == 1) for qid, sid, _ in rows)
+    assert all(not (qid == 102 and sid == 1) for qid, sid, _ in rows)
