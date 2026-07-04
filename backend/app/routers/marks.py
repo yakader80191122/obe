@@ -6,7 +6,7 @@ from app.db import get_session
 from app.enums import Role
 from app.models import Assessment, Enrollment, Mark, Question, Student
 from app.schemas.marks import (
-    MarkGridOut, MarksBulkIn, MarksBulkResult,
+    MarkCell, MarkGridOut, MarksBulkIn, MarksBulkResult, QuestionCell, StudentCell,
 )
 from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
 
@@ -47,7 +47,7 @@ async def upsert_marks(assessment_id: int, body: MarksBulkIn,
             raise HTTPException(status.HTTP_404_NOT_FOUND,
                                 f"Student {item.student_id} not enrolled in this course")
         if item.marks > q.max_marks:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
                                 f"Marks {item.marks} exceed max {q.max_marks}")
     count = 0
     for item in body.items:
@@ -86,4 +86,8 @@ async def marks_grid(assessment_id: int,
         marks = (await session.execute(
             scoped(select(Mark), Mark, tenant_id).where(Mark.question_id.in_(q_ids))
         )).scalars().all()
-    return MarkGridOut(questions=questions, students=list(students), marks=list(marks))
+    return MarkGridOut(
+        questions=[QuestionCell.model_validate(q) for q in questions],
+        students=[StudentCell.model_validate(s) for s in students],
+        marks=[MarkCell.model_validate(m) for m in marks],
+    )
