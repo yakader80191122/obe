@@ -52,4 +52,19 @@ export const api = {
     }),
   clearCoPsoWeight: (courseId: number, coId: number, psoId: number) =>
     req(`/courses/${courseId}/co-pso-map/${coId}/${psoId}`, { method: "DELETE" }),
+  getMarksGrid: (assessmentId: number) => req(`/assessments/${assessmentId}/marks`),
+  saveMarks: (assessmentId: number,
+              items: { question_id: number; student_id: number; marks: number }[]) =>
+    req(`/assessments/${assessmentId}/marks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items }),
+    }),
+  marksTemplateUrl: (assessmentId: number) =>
+    `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/assessments/${assessmentId}/marks/template`,
+  importMarks: (assessmentId: number, file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return req(`/assessments/${assessmentId}/marks/import`, { method: "POST", body: fd });
+  },
 };
