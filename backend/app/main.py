@@ -10,7 +10,7 @@ from app.db import SessionFactory
 from app.enums import Role
 from app.logging import configure_logging
 from app.models import User
-from app.routers import auth, colleges, courses, health, mappings, org, outcomes
+from app.routers import auth, colleges, courses, health, mappings, org, outcomes, students
 from app.security import hash_password
 
 logger = logging.getLogger(__name__)
@@ -54,6 +54,7 @@ def create_app() -> FastAPI:
     app.include_router(outcomes.router)
     app.include_router(courses.router)
     app.include_router(mappings.router)
+    app.include_router(students.router)
     return app
 
 
