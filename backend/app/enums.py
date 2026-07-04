@@ -23,3 +23,9 @@ class CoursePart(str, enum.Enum):
     PART_III = "part_iii"
     PART_IV = "part_iv"
     PART_V = "part_v"
+
+
+class AssessmentKind(str, enum.Enum):
+    INTERNAL_TEST = "internal_test"
+    ASSIGNMENT = "assignment"
+    END_SEM = "end_sem"
