@@ -1,0 +1,96 @@
+"""Seed a demo tenant so the outcomes + CO-PO/CO-PSO matrix UI has data to show.
+
+Run from the backend/ directory (DB must be up and migrated first):
+    .venv\\Scripts\\python -m scripts.seed_demo
+
+Idempotent: if the demo college already exists it prints a notice and exits
+without touching anything. Login afterwards as  iqac@demo.edu / pw
+
+Note: the login endpoint validates email with pydantic EmailStr, which rejects
+reserved TLDs like ".local" -- so demo addresses use ".edu".
+"""
+import asyncio
+
+from sqlalchemy import select
+
+from app.db import SessionFactory
+from app.enums import Bloom, CoursePart, Role
+from app.models import (
+    CO, COPOMap, COPSOMap, College, Course, Department,
+    PO, PSO, Program, Regulation, User,
+)
+from app.security import hash_password
+
+DEMO_COLLEGE_CODE = "DEMO"
+
+
+async def seed() -> None:
+    async with SessionFactory() as s:
+        existing = (await s.execute(
+            select(College).where(College.code == DEMO_COLLEGE_CODE)
+        )).scalar_one_or_none()
+        if existing is not None:
+            print("Demo tenant already seeded (college code=DEMO). Nothing to do.")
+            print("Login: iqac@demo.edu / pw")
+            return
+
+        # Tenant + a staff user scoped to it (college.id is the tenant_id).
+        college = College(name="Demo Institute", code=DEMO_COLLEGE_CODE)
+        s.add(college)
+        await s.flush()
+        cid = college.id
+
+        s.add(User(email="iqac@demo.edu", password_hash=hash_password("pw"),
+                   role=Role.IQAC, college_id=cid))
+
+        # Org hierarchy: department -> program -> regulation.
+        dept = Department(name="Computer Science", code="CSE", tenant_id=cid)
+        s.add(dept)
+        await s.flush()
+        program = Program(department_id=dept.id, name="B.E. Computer Science", tenant_id=cid)
+        s.add(program)
+        await s.flush()
+        reg = Regulation(program_id=program.id, code="R2021", year=2021, tenant_id=cid)
+        s.add(reg)
+        await s.flush()
+
+        # Program outcomes + one PSO.
+        pos = [
+            PO(regulation_id=reg.id, code="PO1", statement="Engineering knowledge", tenant_id=cid),
+            PO(regulation_id=reg.id, code="PO2", statement="Problem analysis", tenant_id=cid),
+            PO(regulation_id=reg.id, code="PO3", statement="Design of solutions", tenant_id=cid),
+        ]
+        pso = PSO(regulation_id=reg.id, code="PSO1",
+                  statement="Apply computing to domain problems", tenant_id=cid)
+        s.add_all([*pos, pso])
+        await s.flush()
+
+        # A course with two course outcomes.
+        course = Course(regulation_id=reg.id, code="CS101", title="Programming I",
+                        credits=4, part=CoursePart.PART_III, semester=1, tenant_id=cid)
+        s.add(course)
+        await s.flush()
+        co1 = CO(course_id=course.id, code="CO1", statement="Write and trace loops",
+                 bloom=Bloom.K3, tenant_id=cid)
+        co2 = CO(course_id=course.id, code="CO2", statement="Analyze algorithm complexity",
+                 bloom=Bloom.K4, tenant_id=cid)
+        s.add_all([co1, co2])
+        await s.flush()
+
+        # A few matrix weights, pre-filled, so both matrices render populated.
+        s.add_all([
+            COPOMap(co_id=co1.id, po_id=pos[0].id, weight=3, tenant_id=cid),
+            COPOMap(co_id=co1.id, po_id=pos[1].id, weight=2, tenant_id=cid),
+            COPOMap(co_id=co2.id, po_id=pos[2].id, weight=1, tenant_id=cid),
+            COPSOMap(co_id=co1.id, pso_id=pso.id, weight=2, tenant_id=cid),
+        ])
+        await s.commit()
+
+        print("Seeded demo tenant.")
+        print(f"  Login     : iqac@demo.edu / pw")
+        print(f"  Outcomes  : http://localhost:3000/regulations/{reg.id}/outcomes")
+        print(f"  CO matrix : http://localhost:3000/courses/{course.id}/matrix")
+
+
+if __name__ == "__main__":
+    asyncio.run(seed())

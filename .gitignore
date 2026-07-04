@@ -13,3 +13,5 @@ node_modules/
 .superpowers/
 # Misc
 .DS_Store
+# Serena MCP project metadata
+.serena/
