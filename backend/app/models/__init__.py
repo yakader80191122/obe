@@ -2,6 +2,7 @@ from app.models.assessment import Assessment, Enrollment, Mark, Question, Studen
 from app.models.attainment import AttainmentConfig
 from app.models.base import Base
 from app.models.courses import CO, COPOMap, COPSOMap, Course
+from app.models.cqi import CQIAction
 from app.models.org import College, Department, Program, Regulation
 from app.models.outcomes import PEO, PO, PSO, POPEOMap
 from app.models.user import User
@@ -13,5 +14,6 @@ __all__ = [
     "Course", "CO", "COPOMap", "COPSOMap",
     "Student", "Enrollment", "Assessment", "Question", "Mark",
     "AttainmentConfig",
+    "CQIAction",
     "User",
 ]

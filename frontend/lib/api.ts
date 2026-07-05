@@ -76,4 +76,19 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(cfg),
     }),
+  runCqi: (regId: number, term: string) =>
+    req(`/regulations/${regId}/cqi/run`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ term }),
+    }),
+  listCqiActions: (regId: number, term?: string) =>
+    req(`/regulations/${regId}/cqi/actions${term ? `?term=${encodeURIComponent(term)}` : ""}`),
+  patchCqiAction: (id: number,
+                   body: { diagnosis?: string; action?: string; status?: string }) =>
+    req(`/cqi/actions/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
 };

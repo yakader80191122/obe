@@ -12,6 +12,42 @@ arts & science colleges, topped with one AI agent (Gap-analysis / CQI loop).
 
 ## Current State
 
+- **2026-07-05** — Plan 5 (CQI Agent) complete on branch `feat/cqi-agent`. An
+  OpenAI-compatible LLM failover client (`app/agent/llm.py`: Groq → NVIDIA NIM
+  → OpenRouter, skips providers with no key configured, records which
+  `provider` answered, raises `NoProviderAvailable` when none do, structured
+  JSON output, injectable transport for tests) backs an engine-driven CQI
+  agent (`app/agent/cqi.py`): `find_gaps` reuses the pure Plan 4 attainment
+  engine + `co_breakdown` to locate below-target COs/POs/PSOs against
+  `AttainmentConfig.target_level` (new column, default 2.0) and their
+  question/Bloom evidence, purely and with zero I/O beyond reads; `run_cqi`
+  drafts one `CQIAction` (new model + migration: diagnosis/action prose,
+  `provider`, `DRAFT`/`APPROVED`/`REJECTED` status) per gap via the LLM
+  client, upserting on `(regulation, term, target_kind, target_id)` without
+  ever clobbering an already-approved/rejected row. API:
+  `POST /regulations/{id}/cqi/run` (IQAC/HOD), `GET .../cqi` list
+  (IQAC/HOD/Faculty), `PATCH /cqi/{id}` human approve/reject setting
+  `approved_by` (`effective`/`ineffective` statuses rejected as direct input),
+  503 when no LLM provider is configured, all tenant-scoped. Frontend: a CQI
+  review page (`CQIActionCard` list, run button, approve/reject/edit-then-decide
+  flow) wired to `api.ts`. This closes the Observe → Diagnose → Propose loop;
+  Close-the-loop (marking actions effective/ineffective next cycle) and
+  persisted snapshot tables are deliberately deferred — carried in the model
+  but unused in MVP. **MVP decisions:** a gap is any CO/PO/PSO whose computed
+  level falls below `AttainmentConfig.target_level` (no separate "at-risk"
+  band); `term` is recorded as a plain label on the run, not filtered/derived;
+  every LLM-drafted action requires human approval before being trusted
+  (draft-only writes, no auto-approve); provider keys are env-only, never
+  persisted or logged. Extended `scripts/seed_demo.py` with one printed CQI
+  URL — the existing seed already produces a gap under the new default target
+  (CO2 attains L1 = 1.0, PO3 = 1.0, both below `target_level=2.0`), so no new
+  marks were needed; verified clean against a fresh DB
+  (`alembic downgrade base && upgrade head && seed_demo`), confirmed 2 gaps
+  (CO2, PO3) via `find_gaps`, and printing the new `/regulations/{id}/cqi`
+  URL. 132 backend tests + 11 frontend tests green; ruff/mypy (pre-existing
+  openpyxl/passlib stub notes only)/tsc/eslint clean. Not yet merged to
+  `main`. **Next: Plan 6 — Reports.**
+
 - **2026-07-05** — Plan 4 (Attainment Engine) complete on branch
   `feat/attainment-engine`. Pure, zero-I/O engine (`app/engine/attainment.py`):
   `co_attainment` (band + average methods, internal/external blend) and
@@ -105,7 +141,7 @@ seed script or API:
 - Plan 1 (this slice): `docs/superpowers/plans/2026-07-02-foundation-and-org-hierarchy.md`
 - Plan roadmap: (1) Foundation & Org Hierarchy ✅ → (2) Outcomes & Mapping ✅ →
   (3) Assessment & Marks Import ✅ → (4) Attainment Engine ✅ →
-  **(5) CQI Agent ← next** → (6) Reports
+  (5) CQI Agent ✅ → **(6) Reports ← next**
 
 ## Stack Deviation
 

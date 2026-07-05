@@ -34,3 +34,17 @@ class AssessmentKind(str, enum.Enum):
 class AttainmentMethod(str, enum.Enum):
     BAND = "band"
     AVERAGE = "average"
+
+
+class CQITargetKind(str, enum.Enum):
+    CO = "co"
+    PO = "po"
+    PSO = "pso"
+
+
+class CQIStatus(str, enum.Enum):
+    DRAFT = "draft"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    EFFECTIVE = "effective"      # reserved for Close-the-loop (unused this slice)
+    INEFFECTIVE = "ineffective"  # reserved for Close-the-loop (unused this slice)
