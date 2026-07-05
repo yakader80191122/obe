@@ -19,10 +19,12 @@ export function UserTable({
   users,
   onToggle,
   onReset,
+  canManage = true,
 }: {
   users: UserRow[];
   onToggle: (id: number, next: boolean) => void;
   onReset: (id: number) => void;
+  canManage?: boolean;
 }) {
   return (
     <table className="w-full text-sm">
@@ -49,22 +51,24 @@ export function UserTable({
               </span>
             </td>
             <td className="py-2">
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  className="border rounded px-2 py-1 text-xs"
-                  onClick={() => onToggle(u.id, !u.is_active)}
-                >
-                  {u.is_active ? "Deactivate" : "Activate"}
-                </button>
-                <button
-                  type="button"
-                  className="border rounded px-2 py-1 text-xs"
-                  onClick={() => onReset(u.id)}
-                >
-                  Reset password
-                </button>
-              </div>
+              {canManage ? (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    className="border rounded px-2 py-1 text-xs"
+                    onClick={() => onToggle(u.id, !u.is_active)}
+                  >
+                    {u.is_active ? "Deactivate" : "Activate"}
+                  </button>
+                  <button
+                    type="button"
+                    className="border rounded px-2 py-1 text-xs"
+                    onClick={() => onReset(u.id)}
+                  >
+                    Reset password
+                  </button>
+                </div>
+              ) : null}
             </td>
           </tr>
         ))}
@@ -155,7 +159,12 @@ export default function UsersPage() {
       ) : users.length === 0 ? (
         <p className="text-muted-foreground">No users yet.</p>
       ) : (
-        <UserTable users={users} onToggle={onToggle} onReset={onReset} />
+        <UserTable
+          users={users}
+          onToggle={onToggle}
+          onReset={onReset}
+          canManage={callerRole === "iqac"}
+        />
       )}
 
       {roleOptions.length > 0 ? (
