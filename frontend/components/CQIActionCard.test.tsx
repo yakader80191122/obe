@@ -16,9 +16,11 @@ describe("CQIActionCard", () => {
     expect(screen.getByText("CO2")).toBeInTheDocument();
     expect(screen.getByText(/1\.00/)).toBeInTheDocument();  // observed level
     expect(screen.getByText(/2\.00/)).toBeInTheDocument();  // target level
+    const diagnosisField = screen.getByDisplayValue("weak on K3");
+    fireEvent.change(diagnosisField, { target: { value: "EDITED DIAGNOSIS" } });
     fireEvent.click(screen.getByRole("button", { name: /approve/i }));
     expect(onDecision).toHaveBeenCalledWith(1, "approved", expect.objectContaining({
-      diagnosis: "weak on K3", action: "run a tutorial",
+      diagnosis: "EDITED DIAGNOSIS", action: "run a tutorial",
     }));
   });
 

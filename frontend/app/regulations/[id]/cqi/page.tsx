@@ -10,6 +10,7 @@ export default function CqiPage({ params }: { params: Promise<{ id: string }> })
   const [actions, setActions] = useState<CQIAction[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const fetchActions = useCallback((): Promise<CQIAction[]> => api.listCqiActions(regId), [regId]);
 
@@ -17,7 +18,8 @@ export default function CqiPage({ params }: { params: Promise<{ id: string }> })
     let active = true;
     fetchActions()
       .then((d) => { if (active) setActions(d); })
-      .catch((e) => { if (active) setError(String(e)); });
+      .catch((e) => { if (active) setError(String(e)); })
+      .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [fetchActions]);
 
@@ -53,7 +55,9 @@ export default function CqiPage({ params }: { params: Promise<{ id: string }> })
         </button>
       </div>
       {error ? <p className="text-red-600 mb-4">Error: {error}</p> : null}
-      {actions.length === 0 ? (
+      {loading ? (
+        <p className="text-muted-foreground">Loading…</p>
+      ) : actions.length === 0 ? (
         <p className="text-muted-foreground">No CQI actions yet. Run gap analysis to draft some.</p>
       ) : (
         actions.map((a) => <CQIActionCard key={a.id} action={a} onDecision={decide} />)
