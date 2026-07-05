@@ -13,6 +13,7 @@ class AttainmentConfigIn(BaseModel):
     external_weight: float = Field(default=0.8, ge=0)
     direct_weight: float = Field(default=1.0, ge=0)
     indirect_weight: float = Field(default=0.0, ge=0)
+    target_level: float = Field(default=2.0, ge=0, le=3)
 
     @model_validator(mode="after")
     def _bands_ordered(self):

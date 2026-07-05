@@ -64,3 +64,29 @@ async def test_faculty_cannot_write_config(client, reg1, session_factory, seed):
     # but not WRITE
     r = await client.put(f"/regulations/{reg1['regulation']}/attainment-config", json={"target_pct": 50})
     assert r.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_get_config_default_includes_target_level(client, reg1):
+    await login(client, "iqac@alpha.edu")
+    r = await client.get(f"/regulations/{reg1['regulation']}/attainment-config")
+    assert r.status_code == 200, r.text
+    assert r.json()["target_level"] == 2.0
+
+
+@pytest.mark.asyncio
+async def test_put_config_roundtrips_target_level(client, reg1):
+    await login(client, "iqac@alpha.edu")
+    url = f"/regulations/{reg1['regulation']}/attainment-config"
+    r = await client.put(url, json={"target_level": 2.5})
+    assert r.status_code == 200, r.text
+    assert r.json()["target_level"] == 2.5
+    assert (await client.get(url)).json()["target_level"] == 2.5
+
+
+@pytest.mark.asyncio
+async def test_put_config_rejects_out_of_range_target_level(client, reg1):
+    await login(client, "iqac@alpha.edu")
+    r = await client.put(f"/regulations/{reg1['regulation']}/attainment-config",
+                         json={"target_level": 4})
+    assert r.status_code == 422
