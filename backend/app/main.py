@@ -11,8 +11,8 @@ from app.enums import Role
 from app.logging import configure_logging
 from app.models import User
 from app.routers import (
-    assessments, attainment, auth, colleges, courses, enrollments, health, mappings, marks, org,
-    outcomes, students,
+    assessments, attainment, auth, colleges, courses, cqi, enrollments, health, mappings, marks,
+    org, outcomes, students,
 )
 from app.security import hash_password
 
@@ -62,6 +62,7 @@ def create_app() -> FastAPI:
     app.include_router(assessments.router)
     app.include_router(marks.router)
     app.include_router(attainment.router)
+    app.include_router(cqi.router)
     return app
 
 

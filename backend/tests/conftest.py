@@ -26,7 +26,7 @@ async def session_factory(db_engine):
 
 
 @pytest_asyncio.fixture
-async def client(session_factory):
+async def app_with_db(session_factory):
     app = create_app()
 
     async def _override():
@@ -34,7 +34,12 @@ async def client(session_factory):
             yield s
 
     app.dependency_overrides[get_session] = _override
-    transport = ASGITransport(app=app)
+    return app
+
+
+@pytest_asyncio.fixture
+async def client(app_with_db):
+    transport = ASGITransport(app=app_with_db)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         yield c
 
