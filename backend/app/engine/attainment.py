@@ -16,6 +16,7 @@ class QuestionInput:
     max_marks: float
     is_external: bool                 # True iff the assessment kind is END_SEM
     student_marks: dict[int, float]   # student_id -> marks scored on this question
+    bloom: str | None = None          # Bloom level tag (e.g. "k3"); inert to co_attainment
 
 
 @dataclass(frozen=True)
@@ -127,3 +128,43 @@ def po_rollup(contributions: list[COContribution]) -> float | None:
     if denom <= 0:
         return None
     return sum(c.level * c.weight for c in contributions) / denom
+
+
+@dataclass(frozen=True)
+class QuestionStat:
+    question_id: int
+    bloom: str | None
+    is_external: bool
+    max_marks: float
+    clearing_pct: float               # % of this question's cohort scoring >= target_pct of max
+    n_students: int
+
+
+@dataclass(frozen=True)
+class COBreakdown:
+    co_id: int
+    questions: list[QuestionStat]
+    by_bloom: dict[str, float]        # bloom -> mean clearing_pct across its questions
+
+
+def _question_clearing(q: QuestionInput, params: AttainmentParams) -> tuple[float, int]:
+    """(% of the question's cohort clearing target_pct of its max, cohort size)."""
+    if q.max_marks <= 0 or not q.student_marks:
+        return 0.0, len(q.student_marks)
+    cleared = sum(1 for m in q.student_marks.values()
+                  if 100.0 * m / q.max_marks >= params.target_pct)
+    return round(100.0 * cleared / len(q.student_marks), 6), len(q.student_marks)
+
+
+def co_breakdown(co: COInput, params: AttainmentParams = DEFAULT_PARAMS) -> COBreakdown:
+    stats: list[QuestionStat] = []
+    bloom_acc: dict[str, list[float]] = {}
+    for q in co.questions:
+        pct, n = _question_clearing(q, params)
+        stats.append(QuestionStat(question_id=q.question_id, bloom=q.bloom,
+                                  is_external=q.is_external, max_marks=q.max_marks,
+                                  clearing_pct=pct, n_students=n))
+        if q.bloom is not None:
+            bloom_acc.setdefault(q.bloom, []).append(pct)
+    by_bloom = {b: round(sum(v) / len(v), 6) for b, v in bloom_acc.items()}
+    return COBreakdown(co_id=co.co_id, questions=stats, by_bloom=by_bloom)
