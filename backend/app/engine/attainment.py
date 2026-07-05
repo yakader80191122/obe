@@ -111,3 +111,18 @@ def co_attainment(co: COInput, params: AttainmentParams = DEFAULT_PARAMS) -> COR
         students_internal=internal[2] if internal else 0,
         students_external=external[2] if external else 0,
     )
+
+
+@dataclass(frozen=True)
+class COContribution:
+    co_id: int
+    level: float
+    weight: int
+
+
+def po_rollup(contributions: list[COContribution]) -> float | None:
+    """Weighted rollup of CO levels through a CO->PO/PSO correlation column."""
+    denom = sum(c.weight for c in contributions)
+    if denom <= 0:
+        return None
+    return sum(c.level * c.weight for c in contributions) / denom
