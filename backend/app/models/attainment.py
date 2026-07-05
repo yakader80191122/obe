@@ -17,6 +17,7 @@ class AttainmentConfig(Base, TenantMixin, TimestampMixin):
             "AND direct_weight >= 0 AND indirect_weight >= 0",
             name="ck_atc_weights",
         ),
+        CheckConstraint("target_level >= 0 AND target_level <= 3", name="ck_atc_target_level"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -28,6 +29,7 @@ class AttainmentConfig(Base, TenantMixin, TimestampMixin):
     l1_min: Mapped[float] = mapped_column(Float, default=50.0)
     l2_min: Mapped[float] = mapped_column(Float, default=60.0)
     l3_min: Mapped[float] = mapped_column(Float, default=70.0)
+    target_level: Mapped[float] = mapped_column(Float, default=2.0, server_default="2.0")
     internal_weight: Mapped[float] = mapped_column(Float, default=0.2)
     external_weight: Mapped[float] = mapped_column(Float, default=0.8)
     direct_weight: Mapped[float] = mapped_column(Float, default=1.0)
