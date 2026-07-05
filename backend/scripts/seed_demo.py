@@ -141,6 +141,7 @@ async def seed() -> None:
         print(f"  Marks     : http://localhost:3000/assessments/{assessment.id}/marks")
         print(f"  Attainment: http://localhost:3000/courses/{course.id}/attainment")
         print(f"  PO rollup : http://localhost:3000/regulations/{reg.id}/attainment")
+        print(f"  CQI       : http://localhost:3000/regulations/{reg.id}/cqi")
 
 
 if __name__ == "__main__":
