@@ -39,6 +39,9 @@ export default function OutcomesPage({ params }: { params: Promise<{ id: string 
   return (
     <main className="mx-auto mt-12 max-w-2xl">
       <h1 className="text-xl font-semibold">Program Outcomes</h1>
+      <a className="text-sm underline" href={api.reportUrl(regId)}>
+        Download attainment report
+      </a>
       <ul className="mt-4 divide-y">
         {pos.map((p) => (
           <li key={p.id} className="py-2"><b>{p.code}</b> — {p.statement}</li>

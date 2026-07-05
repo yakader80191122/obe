@@ -12,7 +12,7 @@ from app.logging import configure_logging
 from app.models import User
 from app.routers import (
     assessments, attainment, auth, colleges, courses, cqi, enrollments, health, mappings, marks,
-    org, outcomes, students,
+    org, outcomes, reports, students,
 )
 from app.security import hash_password
 
@@ -63,6 +63,7 @@ def create_app() -> FastAPI:
     app.include_router(marks.router)
     app.include_router(attainment.router)
     app.include_router(cqi.router)
+    app.include_router(reports.router)
     return app
 
 

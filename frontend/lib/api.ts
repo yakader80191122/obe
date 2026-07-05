@@ -91,4 +91,6 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
+  reportUrl: (regId: number) =>
+    `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/regulations/${regId}/reports/attainment.xlsx`,
 };
