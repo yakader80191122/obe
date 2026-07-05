@@ -1,0 +1,63 @@
+import httpx
+import pytest
+
+from app.agent.llm import CQIDraft, LLMClient, NoProviderAvailable
+from app.config import Settings
+
+_OK = {"choices": [{"message": {"content": '{"diagnosis": "d", "action": "a"}'}}]}
+
+
+def _settings(**kw):
+    base = dict(_env_file=None, groq_api_key="k1", nvidia_api_key="k2",
+                openrouter_api_key="k3", llm_provider_order="groq,nvidia,openrouter")
+    base.update(kw)
+    return Settings(**base)
+
+
+@pytest.mark.asyncio
+async def test_uses_first_provider_when_it_succeeds():
+    def handler(request):
+        assert "groq" in str(request.url)
+        return httpx.Response(200, json=_OK)
+    client = LLMClient(_settings(), transport=httpx.MockTransport(handler))
+    draft, provider = await client.complete_structured("sys", "usr")
+    assert provider == "groq"
+    assert isinstance(draft, CQIDraft) and draft.action == "a"
+
+
+@pytest.mark.asyncio
+async def test_fails_over_to_second_provider():
+    def handler(request):
+        if "groq" in str(request.url):
+            return httpx.Response(500, json={"error": "down"})
+        return httpx.Response(200, json=_OK)
+    client = LLMClient(_settings(), transport=httpx.MockTransport(handler))
+    draft, provider = await client.complete_structured("sys", "usr")
+    assert provider == "nvidia"
+
+
+@pytest.mark.asyncio
+async def test_skips_providers_without_keys():
+    def handler(request):
+        assert "openrouter" in str(request.url)  # only provider with a key
+        return httpx.Response(200, json=_OK)
+    client = LLMClient(_settings(groq_api_key=None, nvidia_api_key=None),
+                       transport=httpx.MockTransport(handler))
+    _, provider = await client.complete_structured("sys", "usr")
+    assert provider == "openrouter"
+
+
+@pytest.mark.asyncio
+async def test_no_keys_raises():
+    client = LLMClient(_settings(groq_api_key=None, nvidia_api_key=None,
+                                 openrouter_api_key=None))
+    with pytest.raises(NoProviderAvailable):
+        await client.complete_structured("s", "u")
+
+
+@pytest.mark.asyncio
+async def test_all_providers_fail_raises():
+    client = LLMClient(_settings(),
+                       transport=httpx.MockTransport(lambda r: httpx.Response(503)))
+    with pytest.raises(NoProviderAvailable):
+        await client.complete_structured("s", "u")
