@@ -12,6 +12,31 @@ arts & science colleges, topped with one AI agent (Gap-analysis / CQI loop).
 
 ## Current State
 
+- **2026-07-05** — Plan 6 (Reports) complete on branch `feat/reports`. A
+  downloadable, NAAC-ready multi-sheet Excel workbook per regulation — Summary,
+  CO Attainment, PO/PSO Attainment, Gap Analysis, and CQI Action Register — all
+  computed on-demand, with no new tables. `app/reports/excel.py` is a pure
+  zero-DB/zero-clock openpyxl builder (`ReportData`/`CORow`/`OutcomeRow`/
+  `GapRow`/`CQIRow` dataclasses → `build_attainment_workbook` bytes; generated
+  date passed in as a string), mirroring the existing pure `app/imports/excel.py`.
+  `app/services/reports.py` assembles `ReportData` by reusing the Plan 4
+  attainment service (`compute_course_co`, `compute_po`, `config_for_regulation`)
+  and the Plan 5 `CQIAction` rows — no attainment math is duplicated. Status
+  rule is verbatim across sheets: `"No data"` if `level is None`, `"Met"` if
+  `level >= target_level`, else `"Gap"`; levels render to 2 decimals, `None`
+  renders as the em-dash `"—"`. API: `GET
+  /regulations/{id}/reports/attainment.xlsx` (IQAC/HOD/Faculty), tenant-scoped
+  via `require_owned(Regulation)` first (cross-tenant/unknown = 404), streamed
+  as `StreamingResponse` with a `Content-Disposition` filename. Frontend: a
+  "Download attainment report" link on the outcomes page via a new
+  `reportUrl(regId)` helper in `api.ts`. **MVP decisions:** Excel only — PDF
+  export deferred; no persisted snapshot/trend tables (reports are computed
+  fresh from live data every time, consistent with Plan 4's on-demand
+  philosophy). 142 backend tests + 11 frontend tests green; ruff/mypy
+  (pre-existing openpyxl/passlib stub notes only)/tsc/eslint clean. Not yet
+  merged to `main`. **This closes the direct-attainment-loop MVP (Plans 1–6);
+  the full-product program (Tiers A–D, Plans 7+) is now underway.**
+
 - **2026-07-05** — Plan 5 (CQI Agent) complete on branch `feat/cqi-agent`. An
   OpenAI-compatible LLM failover client (`app/agent/llm.py`: Groq → NVIDIA NIM
   → OpenRouter, skips providers with no key configured, records which
@@ -141,7 +166,8 @@ seed script or API:
 - Plan 1 (this slice): `docs/superpowers/plans/2026-07-02-foundation-and-org-hierarchy.md`
 - Plan roadmap: (1) Foundation & Org Hierarchy ✅ → (2) Outcomes & Mapping ✅ →
   (3) Assessment & Marks Import ✅ → (4) Attainment Engine ✅ →
-  (5) CQI Agent ✅ → **(6) Reports ← next**
+  (5) CQI Agent ✅ → (6) Reports ✅ — **direct-attainment-loop MVP complete;
+  full-product program (Tiers A–D, Plans 7+) underway ←**
 
 ## Stack Deviation
 
