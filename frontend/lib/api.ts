@@ -93,4 +93,26 @@ export const api = {
     }),
   reportUrl: (regId: number) =>
     `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/regulations/${regId}/reports/attainment.xlsx`,
+  listUsers: () => req("/users"),
+  createUser: (b: { email: string; password: string; role: string }) =>
+    req("/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(b),
+    }),
+  patchUser: (id: number, b: { is_active?: boolean; password?: string }) =>
+    req(`/users/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(b),
+    }),
+  listFaculty: (courseId: number) => req(`/courses/${courseId}/faculty`),
+  assignFaculty: (courseId: number, userId: number) =>
+    req(`/courses/${courseId}/faculty`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: userId }),
+    }),
+  unassignFaculty: (courseId: number, userId: number) =>
+    req(`/courses/${courseId}/faculty/${userId}`, { method: "DELETE" }),
 };
