@@ -29,3 +29,8 @@ class AssessmentKind(str, enum.Enum):
     INTERNAL_TEST = "internal_test"
     ASSIGNMENT = "assignment"
     END_SEM = "end_sem"
+
+
+class AttainmentMethod(str, enum.Enum):
+    BAND = "band"
+    AVERAGE = "average"

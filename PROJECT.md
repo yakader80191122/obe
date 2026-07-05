@@ -12,6 +12,34 @@ arts & science colleges, topped with one AI agent (Gap-analysis / CQI loop).
 
 ## Current State
 
+- **2026-07-05** — Plan 4 (Attainment Engine) complete on branch
+  `feat/attainment-engine`. Pure, zero-I/O engine (`app/engine/attainment.py`):
+  `co_attainment` (band + average methods, internal/external blend) and
+  `po_rollup` (weighted CO→PO/PSO rollup), driven by a per-regulation
+  `AttainmentConfig` (target%, level bands, method, internal/external and
+  direct/indirect weights) with a get-with-defaults/put-upsert config API
+  (IQAC-write, IQAC/HOD/Faculty-read). A compute service maps `Question` +
+  `Assessment.kind` + `Mark` + `COPOMap`/`COPSOMap` rows into engine inputs
+  behind `GET /courses/{id}/attainment` and `GET /regulations/{id}/attainment/po`,
+  plus a frontend CO-attainment dashboard and PO/PSO rollup page. **MVP
+  decisions:** cohort rule — a CO's evaluated cohort is students with **≥1
+  mark on any question tagged to that CO**; a student missing a mark on one
+  of that CO-group's questions scores **0** for it (enrolled-but-never-marked
+  students are excluded) — keeps the engine pure/deterministic without
+  coupling to enrollment; attainment blend is **100% direct** in MVP (the
+  config carries an `indirect_weight` knob, but it is unused/carried-only).
+  Persisting `COAttainment`/`POAttainment` snapshot tables is deliberately
+  deferred to Plan 5, where the CQI loop's cross-cycle comparison first needs
+  history — Plan 4 computes on-demand and returns the exact shape a snapshot
+  would store. Extended `scripts/seed_demo.py` with a second student, an
+  END_SEM assessment with two Bloom-tagged questions, more marks across both
+  internal and end-sem questions for both students, and a seeded
+  `AttainmentConfig` row — verified clean against a fresh DB
+  (`alembic downgrade base && upgrade head && seed_demo`) and printing the new
+  `/courses/{id}/attainment` + `/regulations/{id}/attainment` URLs. 108 backend
+  tests + 4 frontend test files green. Not yet merged to `main`.
+  **Next: Plan 5 — CQI Agent.**
+
 - **2026-07-04** — Plan 3 (Assessment & Marks Import) complete on branch
   `feat/assessment-and-marks-import`. `Student` / `Enrollment` / `Assessment` /
   `Question` / `Mark` models (tenant-scoped, regulation/course/CO-consistency
@@ -76,7 +104,8 @@ seed script or API:
 - Spec: `docs/superpowers/specs/2026-07-02-obe-platform-mvp-design.md`
 - Plan 1 (this slice): `docs/superpowers/plans/2026-07-02-foundation-and-org-hierarchy.md`
 - Plan roadmap: (1) Foundation & Org Hierarchy ✅ → (2) Outcomes & Mapping ✅ →
-  (3) Assessment & Marks Import ✅ → **(4) Attainment Engine ← next** → (5) CQI Agent → (6) Reports
+  (3) Assessment & Marks Import ✅ → (4) Attainment Engine ✅ →
+  **(5) CQI Agent ← next** → (6) Reports
 
 ## Stack Deviation
 

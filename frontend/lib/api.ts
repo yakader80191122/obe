@@ -67,4 +67,13 @@ export const api = {
     fd.append("file", file);
     return req(`/assessments/${assessmentId}/marks/import`, { method: "POST", body: fd });
   },
+  getCourseAttainment: (courseId: number) => req(`/courses/${courseId}/attainment`),
+  getPoAttainment: (regId: number) => req(`/regulations/${regId}/attainment/po`),
+  getAttainmentConfig: (regId: number) => req(`/regulations/${regId}/attainment-config`),
+  saveAttainmentConfig: (regId: number, cfg: Record<string, number | string>) =>
+    req(`/regulations/${regId}/attainment-config`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cfg),
+    }),
 };
