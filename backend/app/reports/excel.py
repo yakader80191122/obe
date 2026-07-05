@@ -88,29 +88,32 @@ def build_attainment_workbook(data: ReportData) -> bytes:
 
     co = wb.create_sheet("CO Attainment")
     co.append(["Course", "CO", "Internal", "End-sem", "Attainment", "Target", "Status"])
-    for r in data.co_rows:
-        co.append([r.course_code, r.co_code, _fmt(r.internal_level),
-                   _fmt(r.external_level), _fmt(r.level), r.target_level, r.status])
+    for co_row in data.co_rows:
+        co.append([co_row.course_code, co_row.co_code, _fmt(co_row.internal_level),
+                   _fmt(co_row.external_level), _fmt(co_row.level), co_row.target_level,
+                   co_row.status])
 
     ps = wb.create_sheet("PO-PSO Attainment")
     ps.append(["Code", "Type", "Attainment", "Target", "Status"])
-    for r in data.po_rows:
-        ps.append([r.code, "PO", _fmt(r.level), r.target_level, r.status])
-    for r in data.pso_rows:
-        ps.append([r.code, "PSO", _fmt(r.level), r.target_level, r.status])
+    for po_row in data.po_rows:
+        ps.append([po_row.code, "PO", _fmt(po_row.level), po_row.target_level, po_row.status])
+    for pso_row in data.pso_rows:
+        ps.append([pso_row.code, "PSO", _fmt(pso_row.level), pso_row.target_level,
+                   pso_row.status])
 
     gp = wb.create_sheet("Gap Analysis")
     gp.append(["Kind", "Code", "Observed", "Target", "Shortfall"])
-    for r in data.gap_rows:
-        gp.append([r.kind, r.code, _fmt(r.observed_level), r.target_level,
-                   _fmt(r.shortfall)])
+    for gap_row in data.gap_rows:
+        gp.append([gap_row.kind, gap_row.code, _fmt(gap_row.observed_level),
+                   gap_row.target_level, _fmt(gap_row.shortfall)])
 
     reg = wb.create_sheet("CQI Action Register")
     reg.append(["Outcome", "Term", "Observed", "Target", "Diagnosis", "Action",
                 "Status", "Provider"])
-    for r in data.cqi_rows:
-        reg.append([r.target_code, r.term, _fmt(r.observed_level), r.target_level,
-                    r.diagnosis, r.action, r.status, r.provider or ""])
+    for cqi_row in data.cqi_rows:
+        reg.append([cqi_row.target_code, cqi_row.term, _fmt(cqi_row.observed_level),
+                    cqi_row.target_level, cqi_row.diagnosis, cqi_row.action,
+                    cqi_row.status, cqi_row.provider or ""])
 
     out = io.BytesIO()
     wb.save(out)
