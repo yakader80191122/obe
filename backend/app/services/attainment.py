@@ -4,8 +4,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.engine import (
-    AttainmentParams, COContribution, COInput, COResult, DEFAULT_PARAMS,
-    QuestionInput, co_attainment, po_rollup,
+    AttainmentParams, COBreakdown, COContribution, COInput, COResult, DEFAULT_PARAMS,
+    QuestionInput, co_attainment, co_breakdown, po_rollup,
 )
 from app.enums import AssessmentKind
 from app.models import (
@@ -56,6 +56,7 @@ async def _co_inputs_for_course(
             question_id=q.id, max_marks=q.max_marks,
             is_external=(kind == AssessmentKind.END_SEM),
             student_marks=dict(marks_by_q.get(q.id, {})),
+            bloom=q.bloom.value,
         ))
     return [COInput(co_id=cid, questions=qs) for cid, qs in by_co.items()]
 
@@ -68,6 +69,15 @@ async def compute_course_co(
     inputs = await _co_inputs_for_course(session, tenant_id, course.id)
     results = [co_attainment(ci, params) for ci in inputs]
     return sorted(results, key=lambda r: r.co_id)
+
+
+async def co_breakdowns_for_course(
+    session: AsyncSession, tenant_id: int, course: Course
+) -> dict[int, COBreakdown]:
+    cfg = await config_for_regulation(session, tenant_id, course.regulation_id)
+    params = params_from_config(cfg)
+    inputs = await _co_inputs_for_course(session, tenant_id, course.id)
+    return {ci.co_id: co_breakdown(ci, params) for ci in inputs}
 
 
 async def compute_po(
