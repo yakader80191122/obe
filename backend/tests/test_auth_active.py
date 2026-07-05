@@ -23,3 +23,15 @@ async def test_inactive_user_cannot_use_session(client, session_factory, seed):
         await s.commit()
     # existing session cookie now rejected
     assert (await client.get("/auth/me")).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_inactive_user_cannot_log_in(client, session_factory, seed):
+    async with session_factory() as s:
+        s.add(User(email="disabled@alpha.edu", password_hash=hash_password("pw"),
+                   role=Role.FACULTY, college_id=seed["c1"], is_active=False))
+        await s.commit()
+    # correct password, but the account is deactivated -> 401 (no fresh session issued)
+    r = await client.post("/auth/login",
+                          json={"email": "disabled@alpha.edu", "password": "pw"})
+    assert r.status_code == 401
