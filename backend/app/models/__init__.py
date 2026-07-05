@@ -1,3 +1,4 @@
+from app.models.access import CourseAssignment
 from app.models.assessment import Assessment, Enrollment, Mark, Question, Student
 from app.models.attainment import AttainmentConfig
 from app.models.base import Base
@@ -16,4 +17,5 @@ __all__ = [
     "AttainmentConfig",
     "CQIAction",
     "User",
+    "CourseAssignment",
 ]

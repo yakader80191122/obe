@@ -17,7 +17,7 @@ from sqlalchemy import select
 from app.db import SessionFactory
 from app.enums import AssessmentKind, Bloom, CoursePart, Role
 from app.models import (
-    CO, COPOMap, COPSOMap, College, Course, Department,
+    CO, COPOMap, COPSOMap, College, Course, CourseAssignment, Department,
     PO, PSO, Program, Regulation, User,
     Assessment, AttainmentConfig, Enrollment, Mark, Question, Student,
 )
@@ -43,14 +43,16 @@ async def seed() -> None:
         cid = college.id
 
         # One staff user per role, all scoped to this tenant (all password "pw").
+        faculty_user = User(email="faculty@demo.edu", password_hash=hash_password("pw"),
+                            role=Role.FACULTY, college_id=cid)
         s.add_all([
             User(email="iqac@demo.edu", password_hash=hash_password("pw"),
                  role=Role.IQAC, college_id=cid),
             User(email="hod@demo.edu", password_hash=hash_password("pw"),
                  role=Role.HOD, college_id=cid),
-            User(email="faculty@demo.edu", password_hash=hash_password("pw"),
-                 role=Role.FACULTY, college_id=cid),
+            faculty_user,
         ])
+        await s.flush()
 
         # Org hierarchy: department -> program -> regulation.
         dept = Department(name="Computer Science", code="CSE", tenant_id=cid)
@@ -85,6 +87,9 @@ async def seed() -> None:
                  bloom=Bloom.K4, tenant_id=cid)
         s.add_all([co1, co2])
         await s.flush()
+
+        # Assign the demo faculty user to the demo course.
+        s.add(CourseAssignment(user_id=faculty_user.id, course_id=course.id, tenant_id=cid))
 
         # A few matrix weights, pre-filled, so both matrices render populated.
         s.add_all([
@@ -143,13 +148,14 @@ async def seed() -> None:
         await s.commit()
 
         print("Seeded demo tenant.")
-        print(f"  Login     : iqac@demo.edu / hod@demo.edu / faculty@demo.edu  (all pw)")
+        print("  Login     : iqac@demo.edu / hod@demo.edu / faculty@demo.edu  (all pw)")
         print(f"  Outcomes  : http://localhost:3000/regulations/{reg.id}/outcomes")
         print(f"  CO matrix : http://localhost:3000/courses/{course.id}/matrix")
         print(f"  Marks     : http://localhost:3000/assessments/{assessment.id}/marks")
         print(f"  Attainment: http://localhost:3000/courses/{course.id}/attainment")
         print(f"  PO rollup : http://localhost:3000/regulations/{reg.id}/attainment")
         print(f"  CQI       : http://localhost:3000/regulations/{reg.id}/cqi")
+        print("  Users     : http://localhost:3000/users")
 
 
 if __name__ == "__main__":

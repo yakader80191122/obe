@@ -20,7 +20,11 @@ async def login(
 ) -> User:
     result = await session.execute(select(User).where(User.email == body.email))
     user = result.scalar_one_or_none()
-    if user is None or not verify_password(body.password, user.password_hash):
+    # verify_password is evaluated for every known user (active or not) so an
+    # inactive account is not distinguishable by response timing; same 401 message.
+    if (user is None
+            or not verify_password(body.password, user.password_hash)
+            or not user.is_active):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")
     response.set_cookie(
         SESSION_COOKIE,

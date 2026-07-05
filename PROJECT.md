@@ -12,6 +12,34 @@ arts & science colleges, topped with one AI agent (Gap-analysis / CQI loop).
 
 ## Current State
 
+- **2026-07-05** — Plan 7 (User & Access Management) complete on branch
+  `feat/user-access`. `User.is_active` (default true) + a `college_id NOT NULL`
+  CHECK for non-Super-Admin users (closes the Plan 1/2 security-backlog item)
+  + a new `CourseAssignment` model/migration linking a Faculty user to a
+  course they teach (tenant-scoped, unique on `user_id`+`course_id`).
+  Inactive users are rejected at authentication (401 on login and
+  `/auth/me`). User CRUD: college-admin bootstrap (`POST
+  /colleges/{id}/admin` creates the first IQAC for a tenant, Super-Admin-only)
+  plus a role-hierarchy-scoped `POST/GET/PATCH /users` (IQAC creates
+  HOD/Faculty, HOD creates Faculty; forced-tenant on create; 409 on duplicate
+  email; a caller cannot deactivate themselves). Faculty-course assignment
+  API (`POST/GET/DELETE /courses/{id}/faculty`, 422 if the target user isn't
+  FACULTY, 404 cross-tenant). Frontend: a Users & Access admin page
+  (list/create/deactivate/reset + faculty-course assign), gated
+  Deactivate/Reset to IQAC callers (HOD gets read-only list), and an auth
+  guard that redirects to `/login` on 401 app-wide. **Deferred:**
+  faculty-WRITE enforcement (a Faculty user editing only their assigned
+  courses' marks/questions) is carried but unenforced — deferred to Plan 14;
+  the faculty-assignment UI (assigning faculty to a course from the course
+  page, versus today's Users-page-only flow) is deferred to Plan 8.
+  `scripts/seed_demo.py` extended: `CourseAssignment` now links the existing
+  demo `faculty@demo.edu` user to the demo `CS101` course, plus a printed
+  `/users` URL — verified clean against a fresh DB (`alembic downgrade
+  base && upgrade head && seed_demo`), exit 0, DB left seeded for the live
+  smoke. 156 backend tests + 16 frontend tests green; ruff/mypy
+  (pre-existing openpyxl/passlib import-untyped stub notes only)/tsc/eslint
+  clean. Not yet merged to `main`. **Next: Plan 8 — UI/UX overhaul.**
+
 - **2026-07-05** — Plan 6 (Reports) complete on branch `feat/reports`. A
   downloadable, NAAC-ready multi-sheet Excel workbook per regulation — Summary,
   CO Attainment, PO/PSO Attainment, Gap Analysis, and CQI Action Register — all
@@ -167,7 +195,8 @@ seed script or API:
 - Plan roadmap: (1) Foundation & Org Hierarchy ✅ → (2) Outcomes & Mapping ✅ →
   (3) Assessment & Marks Import ✅ → (4) Attainment Engine ✅ →
   (5) CQI Agent ✅ → (6) Reports ✅ — **direct-attainment-loop MVP complete;
-  full-product program (Tiers A–D, Plans 7+) underway ←**
+  full-product program (Tiers A–D, Plans 7+) underway** →
+  (7) User & Access Management ✅ → (8) UI/UX overhaul ← next
 
 ## Stack Deviation
 
