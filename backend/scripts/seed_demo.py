@@ -4,7 +4,8 @@ Run from the backend/ directory (DB must be up and migrated first):
     .venv\\Scripts\\python -m scripts.seed_demo
 
 Idempotent: if the demo college already exists it prints a notice and exits
-without touching anything. Login afterwards as  iqac@demo.edu / pw
+without touching anything. Login afterwards as one of (all password "pw"):
+    iqac@demo.edu (IQAC) · hod@demo.edu (HOD) · faculty@demo.edu (Faculty)
 
 Note: the login endpoint validates email with pydantic EmailStr, which rejects
 reserved TLDs like ".local" -- so demo addresses use ".edu".
@@ -32,7 +33,7 @@ async def seed() -> None:
         )).scalar_one_or_none()
         if existing is not None:
             print("Demo tenant already seeded (college code=DEMO). Nothing to do.")
-            print("Login: iqac@demo.edu / pw")
+            print("Login (all pw): iqac@demo.edu / hod@demo.edu / faculty@demo.edu")
             return
 
         # Tenant + a staff user scoped to it (college.id is the tenant_id).
@@ -41,8 +42,15 @@ async def seed() -> None:
         await s.flush()
         cid = college.id
 
-        s.add(User(email="iqac@demo.edu", password_hash=hash_password("pw"),
-                   role=Role.IQAC, college_id=cid))
+        # One staff user per role, all scoped to this tenant (all password "pw").
+        s.add_all([
+            User(email="iqac@demo.edu", password_hash=hash_password("pw"),
+                 role=Role.IQAC, college_id=cid),
+            User(email="hod@demo.edu", password_hash=hash_password("pw"),
+                 role=Role.HOD, college_id=cid),
+            User(email="faculty@demo.edu", password_hash=hash_password("pw"),
+                 role=Role.FACULTY, college_id=cid),
+        ])
 
         # Org hierarchy: department -> program -> regulation.
         dept = Department(name="Computer Science", code="CSE", tenant_id=cid)
@@ -135,7 +143,7 @@ async def seed() -> None:
         await s.commit()
 
         print("Seeded demo tenant.")
-        print(f"  Login     : iqac@demo.edu / pw")
+        print(f"  Login     : iqac@demo.edu / hod@demo.edu / faculty@demo.edu  (all pw)")
         print(f"  Outcomes  : http://localhost:3000/regulations/{reg.id}/outcomes")
         print(f"  CO matrix : http://localhost:3000/courses/{course.id}/matrix")
         print(f"  Marks     : http://localhost:3000/assessments/{assessment.id}/marks")
