@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from app.engine import COInput, COResult, DEFAULT_PARAMS, QuestionInput, co_attainment, pct_to_level
 
 
@@ -82,3 +84,24 @@ def test_no_marks_group_has_no_level():
     co = COInput(co_id=1, questions=[QuestionInput(1, 10.0, True, {})])
     r = co_attainment(co)
     assert r.external_level is None and r.level is None
+
+
+def test_average_method_uses_class_mean_percent():
+    # internal Q max 10; s1=8,s2=6,s3=4 -> %=80,60,40 ; mean=60 -> L2
+    params = replace(DEFAULT_PARAMS, method="average")
+    co = COInput(co_id=1, questions=[QuestionInput(1, 10.0, False, {1: 8, 2: 6, 3: 4})])
+    r = co_attainment(co, params)
+    assert r.internal_pct == 60.0
+    assert r.internal_level == 2.0
+
+
+def test_average_differs_from_band_on_same_data():
+    # %=95,20,20 : band -> 1/3 clear=33% -> L0 ; average -> mean 45% -> L0 too; pick data that diverges
+    # %=95,55,55 : band target60 -> 1/3=33% -> L0 ; average mean=68.3% -> L2
+    band = co_attainment(
+        COInput(1, [QuestionInput(1, 100.0, True, {1: 95, 2: 55, 3: 55})]), DEFAULT_PARAMS)
+    avg = co_attainment(
+        COInput(1, [QuestionInput(1, 100.0, True, {1: 95, 2: 55, 3: 55})]),
+        replace(DEFAULT_PARAMS, method="average"))
+    assert band.external_level == 0.0
+    assert avg.external_level == 2.0
