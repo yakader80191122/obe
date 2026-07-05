@@ -18,7 +18,7 @@ from app.enums import AssessmentKind, Bloom, CoursePart, Role
 from app.models import (
     CO, COPOMap, COPSOMap, College, Course, Department,
     PO, PSO, Program, Regulation, User,
-    Assessment, Enrollment, Mark, Question, Student,
+    Assessment, AttainmentConfig, Enrollment, Mark, Question, Student,
 )
 from app.security import hash_password
 
@@ -105,6 +105,33 @@ async def seed() -> None:
         s.add_all([q1, q2])
         await s.flush()
         s.add(Mark(question_id=q1.id, student_id=student.id, marks=4, tenant_id=cid))
+
+        student2 = Student(regulation_id=reg.id, roll_no="22CS002", name="Bala", tenant_id=cid)
+        s.add(student2)
+        await s.flush()
+        s.add(Enrollment(student_id=student2.id, course_id=course.id,
+                         term="2024-ODD", tenant_id=cid))
+        ese = Assessment(course_id=course.id, kind=AssessmentKind.END_SEM,
+                         name="ESE", term="2024-ODD", tenant_id=cid)
+        s.add(ese)
+        await s.flush()
+        eq1 = Question(assessment_id=ese.id, co_id=co1.id, number="1",
+                       max_marks=10, bloom=Bloom.K3, tenant_id=cid)
+        eq2 = Question(assessment_id=ese.id, co_id=co2.id, number="2",
+                       max_marks=10, bloom=Bloom.K4, tenant_id=cid)
+        s.add_all([eq1, eq2])
+        await s.flush()
+        # internal q1(max5): Asha already 4; add Bala 3. end-sem: both students both COs.
+        s.add_all([
+            Mark(question_id=q1.id, student_id=student2.id, marks=3, tenant_id=cid),
+            Mark(question_id=q2.id, student_id=student.id, marks=7, tenant_id=cid),
+            Mark(question_id=q2.id, student_id=student2.id, marks=5, tenant_id=cid),
+            Mark(question_id=eq1.id, student_id=student.id, marks=8, tenant_id=cid),
+            Mark(question_id=eq1.id, student_id=student2.id, marks=6, tenant_id=cid),
+            Mark(question_id=eq2.id, student_id=student.id, marks=9, tenant_id=cid),
+            Mark(question_id=eq2.id, student_id=student2.id, marks=4, tenant_id=cid),
+        ])
+        s.add(AttainmentConfig(regulation_id=reg.id, tenant_id=cid))
         await s.commit()
 
         print("Seeded demo tenant.")
@@ -112,6 +139,8 @@ async def seed() -> None:
         print(f"  Outcomes  : http://localhost:3000/regulations/{reg.id}/outcomes")
         print(f"  CO matrix : http://localhost:3000/courses/{course.id}/matrix")
         print(f"  Marks     : http://localhost:3000/assessments/{assessment.id}/marks")
+        print(f"  Attainment: http://localhost:3000/courses/{course.id}/attainment")
+        print(f"  PO rollup : http://localhost:3000/regulations/{reg.id}/attainment")
 
 
 if __name__ == "__main__":
