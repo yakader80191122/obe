@@ -105,3 +105,16 @@ def test_average_differs_from_band_on_same_data():
         replace(DEFAULT_PARAMS, method="average"))
     assert band.external_level == 0.0
     assert avg.external_level == 2.0
+
+
+def test_blend_exact_no_float_artifact():
+    # both groups all-clear -> level 3; default 0.2/0.8 weights must give EXACTLY 3.0,
+    # not 3.0000000000000004 (audit-defensibility: raw level is a contract surface).
+    co = COInput(co_id=1, questions=[
+        QuestionInput(1, 10.0, False, {1: 10, 2: 9, 3: 8}),
+        QuestionInput(2, 10.0, True, {1: 10, 2: 9, 3: 8}),
+    ])
+    r = co_attainment(co)
+    assert r.internal_level == 3.0 and r.external_level == 3.0
+    assert r.level == 3.0            # exact equality — no floating-point tail
+    assert type(r.level) is float

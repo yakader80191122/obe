@@ -80,6 +80,7 @@ def _group_metric(
         metric = sum(pcts) / len(pcts)
     else:  # band
         metric = 100.0 * sum(1 for p in pcts if p >= params.target_pct) / len(pcts)
+    metric = round(metric, 6)
     return float(pct_to_level(metric, params)), metric, len(students)
 
 
@@ -94,7 +95,7 @@ def _blend(internal: float | None, external: float | None, params: AttainmentPar
     total = iw + ew
     if total <= 0:
         return None
-    return (iw * internal + ew * external) / total
+    return round((iw * internal + ew * external) / total, 6)
 
 
 def co_attainment(co: COInput, params: AttainmentParams = DEFAULT_PARAMS) -> COResult:
