@@ -61,3 +61,24 @@ async def test_all_providers_fail_raises():
                        transport=httpx.MockTransport(lambda r: httpx.Response(503)))
     with pytest.raises(NoProviderAvailable):
         await client.complete_structured("s", "u")
+
+
+@pytest.mark.asyncio
+async def test_empty_choices_fails_over():
+    def handler(request):
+        if "groq" in str(request.url):
+            return httpx.Response(200, json={"choices": []})
+        return httpx.Response(200, json=_OK)
+    client = LLMClient(_settings(openrouter_api_key=None),
+                       transport=httpx.MockTransport(handler))
+    draft, provider = await client.complete_structured("sys", "usr")
+    assert provider == "nvidia"
+
+
+@pytest.mark.asyncio
+async def test_all_empty_choices_raises():
+    client = LLMClient(_settings(nvidia_api_key=None, openrouter_api_key=None),
+                       transport=httpx.MockTransport(
+                           lambda r: httpx.Response(200, json={"choices": []})))
+    with pytest.raises(NoProviderAvailable):
+        await client.complete_structured("s", "u")

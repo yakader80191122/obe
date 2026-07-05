@@ -72,6 +72,7 @@ async def test_run_lists_and_approves(cqi_client, reg1, session_factory):
                                json={"action": "edited", "status": "approved"})
     assert p.status_code == 200
     assert p.json()["status"] == "approved" and p.json()["action"] == "edited"
+    assert p.json()["approved_by"] is not None
 
 
 @pytest.mark.asyncio
@@ -90,6 +91,17 @@ async def test_run_cross_tenant_404(cqi_client, reg1, session_factory, seed):
     await login(cqi_client, "iqac@beta.edu")  # tenant 2
     r = await cqi_client.post(f"/regulations/{reg1['regulation']}/cqi/run", json={"term": "T"})
     assert r.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_patch_cross_tenant_404(cqi_client, reg1, session_factory, seed):
+    await _seed_gap(session_factory, reg1)
+    await login(cqi_client, "iqac@alpha.edu")
+    reg = reg1["regulation"]
+    d = (await cqi_client.post(f"/regulations/{reg}/cqi/run", json={"term": "T"})).json()[0]
+    await login(cqi_client, "iqac@beta.edu")  # tenant 2, same client (session cookie swapped)
+    p = await cqi_client.patch(f"/cqi/actions/{d['id']}", json={"status": "approved"})
+    assert p.status_code == 404
 
 
 @pytest.mark.asyncio

@@ -76,7 +76,8 @@ class LLMClient:
                     draft = CQIDraft.model_validate_json(content)
                     logger.info("cqi_draft_generated", extra={"provider": p.name})
                     return draft, p.name
-                except (httpx.HTTPError, KeyError, ValueError, ValidationError) as exc:
+                except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError,
+                        ValidationError) as exc:
                     logger.warning("llm_provider_failed",
                                    extra={"provider": p.name, "error": str(exc)})
                     continue
