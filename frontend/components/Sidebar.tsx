@@ -34,6 +34,7 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
 
     if (typeof window !== "undefined") {
       localStorage.setItem("obe_academic_year", "2026-2027");
+      window.dispatchEvent(new Event("academic_year_changed"));
     }
 
     return () => {

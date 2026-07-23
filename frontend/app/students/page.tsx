@@ -127,7 +127,7 @@ export default function StudentsPage() {
         setBulkImportProgramId(progs[0].id);
         
         // Find latest batch year for this program to set as default in modal dropdowns
-        const progRegs = regs.filter((r) => r.program_id === progs[0].id && r.year <= activeStartYear);
+        const progRegs = regs.filter((r) => r.program_id === progs[0].id && r.year === activeStartYear);
         const latestYear = progRegs.length > 0 ? Math.max(...progRegs.map(r => r.year)) : activeStartYear;
         setTargetBatchYear(latestYear);
         setBulkBatchYear(latestYear);
@@ -159,7 +159,7 @@ export default function StudentsPage() {
       const activeYearStr = typeof window !== "undefined" ? (localStorage.getItem("obe_academic_year") || "2026-2027") : "2026-2027";
       const activeStartYear = Number(activeYearStr.split("-")[0].trim());
       
-      const activeRegs = (regsList || regulations).filter((r) => r.program_id === progId && r.year <= activeStartYear);
+      const activeRegs = (regsList || regulations).filter((r) => r.program_id === progId && r.year === activeStartYear);
       if (activeRegs.length === 0) {
         setStudents([]);
         return;
@@ -200,7 +200,7 @@ export default function StudentsPage() {
       // Load all courses for regulations of this program
       const activeYearStr = typeof window !== "undefined" ? (localStorage.getItem("obe_academic_year") || "2026-2027") : "2026-2027";
       const activeStartYear = Number(activeYearStr.split("-")[0].trim());
-      const activeRegs = regulations.filter((r) => r.program_id === Number(progId) && r.year <= activeStartYear);
+      const activeRegs = regulations.filter((r) => r.program_id === Number(progId) && r.year === activeStartYear);
       const courseLists = await Promise.all(
         activeRegs.map(r => api.listCourses(r.id).catch(() => []))
       );
