@@ -67,6 +67,13 @@ export default function StudentsPage() {
   const [bulkTerm, setBulkTerm] = useState("2026-Odd");
   const [bulkBusy, setBulkBusy] = useState(false);
 
+  // Bulk Student Import Modal State
+  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
+  const [bulkImportProgramId, setBulkImportProgramId] = useState<number | "">("");
+  const [bulkImportBatchYear, setBulkImportBatchYear] = useState<number | "">("");
+  const [bulkCsvData, setBulkCsvData] = useState("");
+  const [bulkImportBusy, setBulkImportBusy] = useState(false);
+
   useEffect(() => {
     loadInitialData();
     if (typeof window !== "undefined") {
@@ -291,6 +298,61 @@ export default function StudentsPage() {
     }
   }
 
+  async function handleBulkImportStudents(e: React.FormEvent) {
+    e.preventDefault();
+    if (!bulkImportProgramId || !bulkImportBatchYear || !bulkCsvData.trim()) return;
+    setBulkImportBusy(true);
+    setError(null);
+    try {
+      const matchingReg = regulations.find((r) => r.program_id === Number(bulkImportProgramId) && r.year === Number(bulkImportBatchYear));
+      if (!matchingReg) {
+        throw new Error("No active Regulation matches this Program and Admission Batch combo. Please create the regulation first.");
+      }
+
+      const parsedList = [];
+      const lines = bulkCsvData.split("\n");
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        const parts = line.split(/[,;\t]/);
+        const roll = parts[0]?.trim();
+        const name = parts.slice(1).join(",").trim();
+        if (roll && name) {
+          parsedList.push({ roll_no: roll, name: name });
+        }
+      }
+
+      if (parsedList.length === 0) {
+        throw new Error("No valid student records found. Format should be: RollNumber, Student Name");
+      }
+
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/regulations/${matchingReg.id}/students/bulk`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsedList),
+        credentials: "include"
+      });
+      if (!res.ok) throw new Error(await res.text());
+      
+      const importedStudents = await res.json();
+      setToast(`✓ Successfully imported ${importedStudents.length} students!`);
+      setBulkCsvData("");
+      setIsBulkImportOpen(false);
+
+      if (Number(matchingReg.id) === Number(regulations.find((r) => r.program_id === Number(selectedProgramId) && r.year === Number(selectedBatchYear))?.id)) {
+        await fetchStudents(matchingReg.id);
+      } else {
+        setSelectedProgramId(Number(bulkImportProgramId));
+        setSelectedBatchYear(Number(bulkImportBatchYear));
+        await fetchStudents(matchingReg.id);
+      }
+    } catch (e: any) {
+      setError(e.message || String(e));
+    } finally {
+      setBulkImportBusy(false);
+    }
+  }
+
   // Get list of batch years from regulations
   const batchYears = Array.from(new Set(regulations.map((r) => r.year))).sort((a, b) => b - a);
 
@@ -362,6 +424,13 @@ export default function StudentsPage() {
               className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-200 transition-all flex items-center gap-1.5"
             >
               ⚡ Bulk Promote / Enroll
+            </button>
+
+            <button
+              onClick={() => setIsBulkImportOpen(true)}
+              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-200 transition-all flex items-center gap-1.5"
+            >
+              📤 Bulk Import (CSV)
             </button>
 
             <button
@@ -684,6 +753,92 @@ export default function StudentsPage() {
                     className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md"
                   >
                     {bulkBusy ? "Promoting..." : "⚡ Promote & Enroll Bulk"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+        {/* Modal: Bulk Import Students */}
+        {isBulkImportOpen && (
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-lg w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                  <h3 className="text-base font-bold text-white">Bulk Import Student Profiles</h3>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Register multiple student admission profiles in one go</p>
+                </div>
+                <button onClick={() => setIsBulkImportOpen(false)} className="text-slate-400 hover:text-white font-bold">
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleBulkImportStudents} className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Target Degree Program</label>
+                    <select
+                      required
+                      value={bulkImportProgramId}
+                      onChange={(e) => setBulkImportProgramId(Number(e.target.value))}
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                    >
+                      <option value="">-- Choose Program --</option>
+                      {programs.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Admission Batch Year</label>
+                    <select
+                      required
+                      value={bulkImportBatchYear}
+                      onChange={(e) => setBulkImportBatchYear(Number(e.target.value))}
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                    >
+                      <option value="">-- Choose Batch --</option>
+                      {batchYears.map((year) => (
+                        <option key={year} value={year}>
+                          {year} Batch
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-300">Paste Student CSV List</label>
+                    <span className="text-[10px] text-slate-500 font-mono">Format: RollNumber, Full Name</span>
+                  </div>
+                  <textarea
+                    required
+                    rows={8}
+                    value={bulkCsvData}
+                    onChange={(e) => setBulkCsvData(e.target.value)}
+                    placeholder={`e.g.\n26CS001, Aarav Sharma\n26CS002, Diya Patel\n26CS003, Vikram Malhotra`}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none font-mono placeholder:text-slate-600"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsBulkImportOpen(false)}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={bulkImportBusy}
+                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md"
+                  >
+                    {bulkImportBusy ? "Importing..." : "📤 Import Roster"}
                   </button>
                 </div>
               </form>

@@ -27,6 +27,25 @@ async def create_student(regulation_id: int, body: StudentIn,
     return student
 
 
+@router.post("/regulations/{regulation_id}/students/bulk", response_model=list[StudentOut],
+             status_code=status.HTTP_201_CREATED)
+async def bulk_create_students(regulation_id: int, body: list[StudentIn],
+                               tenant_id: int = Depends(get_tenant_id),
+                               session: AsyncSession = Depends(get_session),
+                               _: object = Depends(_staff)) -> list[Student]:
+    await require_owned(session, Regulation, regulation_id, tenant_id)
+    students = []
+    for s_data in body:
+        student = Student(regulation_id=regulation_id, roll_no=s_data.roll_no,
+                          name=s_data.name, tenant_id=tenant_id)
+        session.add(student)
+        students.append(student)
+    await session.commit()
+    for s in students:
+        await session.refresh(s)
+    return students
+
+
 @router.get("/regulations/{regulation_id}/students", response_model=list[StudentOut])
 async def list_students(regulation_id: int,
                         tenant_id: int = Depends(get_tenant_id),
