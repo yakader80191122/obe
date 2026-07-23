@@ -59,9 +59,14 @@ export default function StudentsPage() {
   useEffect(() => {
     loadInitialData();
     if (typeof window !== "undefined") {
-      setAcademicYear(localStorage.getItem("obe_academic_year") || "2026-2027");
+      const initYr = localStorage.getItem("obe_academic_year") || "2026-2027";
+      setAcademicYear(initYr);
+      setEnrollTerm(`${initYr.split("-")[0]}-Odd`);
+      
       const listener = () => {
-        setAcademicYear(localStorage.getItem("obe_academic_year") || "2026-2027");
+        const yr = localStorage.getItem("obe_academic_year") || "2026-2027";
+        setAcademicYear(yr);
+        setEnrollTerm(`${yr.split("-")[0]}-Odd`);
       };
       window.addEventListener("academic_year_changed", listener);
       return () => window.removeEventListener("academic_year_changed", listener);
@@ -406,8 +411,12 @@ export default function StudentsPage() {
                     onChange={(e) => setEnrollTerm(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
                   >
-                    <option value="2026-Odd">2026 - Odd Semester</option>
-                    <option value="2026-Even">2026 - Even Semester</option>
+                    <option value={`${academicYear.split("-")[0]}-Odd`}>
+                      {academicYear} - Odd Semester
+                    </option>
+                    <option value={`${academicYear.split("-")[0]}-Even`}>
+                      {academicYear} - Even Semester
+                    </option>
                   </select>
                 </div>
 
