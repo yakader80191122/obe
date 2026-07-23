@@ -4,20 +4,42 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 
-type Dept = { id: number; name: string; code: string };
-type Program = { id: number; name: string; department_id: number };
-type Regulation = { id: number; code: string; year: number; program_id: number };
+type Dept = {
+  id: number;
+  name: string;
+  code: string;
+};
+
+type Program = {
+  id: number;
+  name: string;
+  department_id: number;
+};
+
+type Regulation = {
+  id: number;
+  code: string;
+  year: number;
+  program_id: number;
+};
 
 export default function OrgPage() {
   const [depts, setDepts] = useState<Dept[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [regulations, setRegulations] = useState<Regulation[]>([]);
+  
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
   const [toast, setToast] = useState("");
 
   const [academicYear, setAcademicYear] = useState("2026-2027");
   const [selectedDeptFilter, setSelectedDeptFilter] = useState<number | null>(null);
+  const [selectedProgFilter, setSelectedProgFilter] = useState<number | null>(null);
+
+  // Pagination states
+  const [deptPage, setDeptPage] = useState(1);
+  const [progPage, setProgPage] = useState(1);
+  const [regPage, setRegPage] = useState(1);
 
   // Modal States
   const [isDeptModalOpen, setIsDeptModalOpen] = useState(false);
@@ -34,7 +56,6 @@ export default function OrgPage() {
   const [regYear, setRegYear] = useState(2024);
 
   useEffect(() => {
-    loadData();
     if (typeof window !== "undefined") {
       const yr = localStorage.getItem("obe_academic_year") || "2026-2027";
       setAcademicYear(yr);
@@ -53,17 +74,60 @@ export default function OrgPage() {
     }
   }, [toast]);
 
-  async function loadData() {
+  // Load departments when page changes
+  useEffect(() => {
+    fetchDepts();
+  }, [deptPage]);
+
+  // Load programs when page or department filter changes
+  useEffect(() => {
+    fetchPrograms();
+  }, [progPage, selectedDeptFilter]);
+
+  // Load regulations when page or program filter changes
+  useEffect(() => {
+    fetchRegulations();
+  }, [regPage, selectedProgFilter, selectedDeptFilter]);
+
+  async function fetchDepts() {
     setLoading(true);
     try {
-      const [dList, pList, rList] = await Promise.all([
-        api.listDepartments().catch(() => []),
-        api.listPrograms().catch(() => []),
-        api.listRegulations().catch(() => []),
-      ]);
-      setDepts(dList);
-      setPrograms(pList);
-      setRegulations(rList);
+      const list = await api.listDepartments(deptPage, 10).catch(() => []);
+      setDepts(list);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function fetchPrograms() {
+    setLoading(true);
+    try {
+      const list = await api.listPrograms(progPage, 10, selectedDeptFilter || undefined).catch(() => []);
+      setPrograms(list);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function fetchRegulations() {
+    setLoading(true);
+    try {
+      let list = [];
+      if (selectedProgFilter) {
+        list = await api.listRegulations(regPage, 10, selectedProgFilter).catch(() => []);
+      } else if (selectedDeptFilter) {
+        // If department filter is set but no program clicked, fetch regulations program-by-program
+        const matchingProgs = await api.listPrograms(1, 100, selectedDeptFilter).catch(() => []);
+        const allRegs = [];
+        for (const p of matchingProgs) {
+          const rList = await api.listRegulations(1, 50, p.id).catch(() => []);
+          allRegs.push(...rList);
+        }
+        list = allRegs.slice((regPage - 1) * 10, regPage * 10);
+      } else {
+        list = await api.listRegulations(regPage, 10).catch(() => []);
+      }
+      setRegulations(list);
     } finally {
       setLoading(false);
     }
@@ -73,7 +137,10 @@ export default function OrgPage() {
     setSeeding(true);
     try {
       await api.seedOrg();
-      await loadData();
+      setDeptPage(1);
+      progPage === 1 ? fetchPrograms() : setProgPage(1);
+      regPage === 1 ? fetchRegulations() : setRegPage(1);
+      await fetchDepts();
       setToast("✓ Successfully populated standard Computer Science department, RCS2024 regulation, courses, & sample marks!");
     } catch {
       setToast("Failed to seed academic data");
@@ -87,7 +154,8 @@ export default function OrgPage() {
     try {
       await api.deleteDepartment(id);
       setToast("Department deleted successfully!");
-      await loadData();
+      if (selectedDeptFilter === id) setSelectedDeptFilter(null);
+      fetchDepts();
     } catch (e: any) {
       alert("Failed to delete Department. It might have active dependent courses or students.");
     }
@@ -98,7 +166,8 @@ export default function OrgPage() {
     try {
       await api.deleteProgram(id);
       setToast("Program deleted successfully!");
-      await loadData();
+      if (selectedProgFilter === id) setSelectedProgFilter(null);
+      fetchPrograms();
     } catch (e: any) {
       alert("Failed to delete Program. It might have active dependent regulations.");
     }
@@ -109,7 +178,7 @@ export default function OrgPage() {
     try {
       await api.deleteRegulation(id);
       setToast("Regulation deleted successfully!");
-      await loadData();
+      fetchRegulations();
     } catch (e: any) {
       alert("Failed to delete Regulation. It might have active courses, marks, or students.");
     }
@@ -120,11 +189,11 @@ export default function OrgPage() {
     if (!deptName || !deptCode) return;
     try {
       const newDept = await api.createDepartment({ name: deptName, code: deptCode.toUpperCase() });
-      setDepts((prev) => [...prev, newDept]);
       setDeptName("");
       setDeptCode("");
       setIsDeptModalOpen(false);
       setToast(`Department ${newDept.code} created!`);
+      fetchDepts();
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Failed to create department");
     }
@@ -135,10 +204,11 @@ export default function OrgPage() {
     if (!selectedDeptId || !progName) return;
     try {
       const newProg = await api.createProgram({ department_id: Number(selectedDeptId), name: progName });
-      setPrograms((prev) => [...prev, newProg]);
       setProgName("");
+      setSelectedDeptId("");
       setIsProgModalOpen(false);
-      setToast(`Degree Program ${newProg.name} created!`);
+      setToast(`Program ${newProg.name} created!`);
+      fetchPrograms();
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Failed to create program");
     }
@@ -146,13 +216,19 @@ export default function OrgPage() {
 
   async function handleCreateReg(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedProgId || !regCode) return;
+    if (!selectedProgId || !regCode || !regYear) return;
     try {
-      const newReg = await api.createRegulation({ program_id: Number(selectedProgId), code: regCode.toUpperCase(), year: Number(regYear) });
-      setRegulations((prev) => [...prev, newReg]);
+      const newReg = await api.createRegulation({
+        program_id: Number(selectedProgId),
+        code: regCode.toUpperCase(),
+        year: Number(regYear)
+      });
       setRegCode("");
+      setRegYear(2024);
+      setSelectedProgId("");
       setIsRegModalOpen(false);
       setToast(`Regulation ${newReg.code} created!`);
+      fetchRegulations();
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Failed to create regulation");
     }
@@ -160,57 +236,56 @@ export default function OrgPage() {
 
   return (
     <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
-      {/* Ambient Lighting */}
-      <div className="glow-effect top-10 left-1/4 !bg-[radial-gradient(circle,rgba(59,130,246,0.18)_0%,rgba(0,0,0,0)_70%)]"></div>
-      <div className="glow-effect bottom-20 right-10 !bg-[radial-gradient(circle,rgba(168,85,247,0.18)_0%,rgba(0,0,0,0)_70%)]"></div>
+      {/* Ambient Glow */}
+      <div className="glow-effect top-10 left-1/3 !bg-[radial-gradient(circle,rgba(168,85,247,0.18)_0%,rgba(0,0,0,0)_70%)]"></div>
 
-      <div className="max-w-7xl mx-auto space-y-8 relative z-10">
-         {/* Toast Notification */}
-         {toast && (
-           <div className="fixed top-20 right-5 z-[9999] animate-bounce p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold shadow-2xl flex items-center gap-3 backdrop-blur-md">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+      <div className="max-w-6xl mx-auto space-y-6 relative z-10">
+        {/* Toast */}
+        {toast && (
+          <div className="fixed top-20 right-5 z-[9999] animate-bounce p-4 rounded-2xl bg-purple-500/20 border border-purple-500/40 text-purple-300 text-xs font-bold shadow-2xl flex items-center gap-3 backdrop-blur-md">
+            <span className="w-2 h-2 rounded-full bg-purple-400 animate-ping"></span>
             <span>{toast}</span>
-            <button onClick={() => setToast("")} className="text-emerald-400 hover:text-white font-bold ml-2">
+            <button onClick={() => setToast("")} className="text-purple-400 hover:text-white font-bold ml-2">
               ✕
             </button>
           </div>
         )}
 
-        {/* Top Header */}
+        {/* Header */}
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-6 rounded-3xl border border-slate-800 shadow-2xl">
           <div className="flex items-center gap-4">
-            <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 flex items-center justify-center font-bold text-2xl text-white shadow-lg shadow-indigo-600/30">
+            <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-blue-600 flex items-center justify-center font-bold text-2xl text-white shadow-lg shadow-purple-600/30">
               🏢
             </div>
             <div>
               <div className="flex items-center gap-2.5">
                 <h1 className="text-2xl font-extrabold text-white tracking-tight">Organization Structure</h1>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/15 border border-purple-500/30 text-purple-300">
-                  📅 Academic Year {academicYear}
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 border border-purple-500/35 text-purple-300">
+                  Academic Year {academicYear}
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Manage Departments, Degree Programs, and Curriculum Regulations
+                Configure Departments, Degrees, Syllabus Regulations and Academic Cohorts
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <button
               onClick={() => setIsDeptModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-200 transition-all"
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-md shadow-purple-600/30 transition-all"
             >
-              + Dept
+              + Department
             </button>
             <button
               onClick={() => setIsProgModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-200 transition-all"
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-800 text-purple-400 hover:border-purple-600 transition-all"
             >
               + Program
             </button>
             <button
               onClick={() => setIsRegModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-md shadow-purple-600/30 transition-all"
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-800 text-purple-400 hover:border-purple-600 transition-all"
             >
               + Regulation
             </button>
@@ -247,73 +322,117 @@ export default function OrgPage() {
         {/* Departments, Programs, Regulations Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Departments Column */}
-          <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <span>🏢</span> Departments ({depts.length})
-                </h2>
-                {selectedDeptFilter !== null && (
-                  <button
-                    onClick={() => setSelectedDeptFilter(null)}
-                    className="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full hover:bg-purple-500/30 transition-all font-bold"
-                  >
-                    Clear ✕
-                  </button>
-                )}
+          <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4 flex flex-col justify-between min-h-[450px]">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-bold text-white uppercase tracking-wider">
+                    <span>🏢</span> Departments
+                  </h2>
+                  {selectedDeptFilter !== null && (
+                    <button
+                      onClick={() => {
+                        setSelectedDeptFilter(null);
+                        setSelectedProgFilter(null);
+                      }}
+                      className="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full hover:bg-purple-500/30 transition-all font-bold"
+                    >
+                      Clear ✕
+                    </button>
+                  )}
+                </div>
+                <button onClick={() => setIsDeptModalOpen(true)} className="text-xs font-bold text-purple-400 hover:underline">
+                  + Add
+                </button>
               </div>
-              <button onClick={() => setIsDeptModalOpen(true)} className="text-xs font-bold text-purple-400 hover:underline">
-                + Add
-              </button>
+
+              <div className="space-y-3">
+                {depts.map((d) => (
+                  <div
+                    key={d.id}
+                    onClick={() => {
+                      setSelectedDeptFilter(selectedDeptFilter === d.id ? null : d.id);
+                      setSelectedProgFilter(null); // clear subprogram filters
+                    }}
+                    className={`p-4 rounded-2xl cursor-pointer flex items-center justify-between border transition-all ${
+                      selectedDeptFilter === d.id
+                        ? "bg-purple-600/10 border-purple-500 shadow-lg shadow-purple-500/10"
+                        : "bg-slate-900/80 border-slate-800 hover:border-slate-700"
+                    }`}
+                  >
+                    <div>
+                      <h3 className="text-sm font-bold text-white">{d.name}</h3>
+                      <span className="text-[10px] font-mono font-bold text-purple-400">{d.code}</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteDept(d.id);
+                        }}
+                        className="text-[10px] uppercase tracking-wider font-extrabold text-rose-500 hover:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-1 rounded-lg transition-all"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div className="space-y-3">
-              {depts.map((d) => (
-                <div
-                  key={d.id}
-                  onClick={() => setSelectedDeptFilter(selectedDeptFilter === d.id ? null : d.id)}
-                  className={`p-4 rounded-2xl cursor-pointer flex items-center justify-between border transition-all ${
-                    selectedDeptFilter === d.id
-                      ? "bg-purple-600/10 border-purple-500 shadow-lg shadow-purple-500/10"
-                      : "bg-slate-900/80 border-slate-800 hover:border-slate-700"
-                  }`}
-                >
-                  <div>
-                    <h3 className="text-sm font-bold text-white">{d.name}</h3>
-                    <span className="text-[10px] font-mono font-bold text-purple-400">{d.code}</span>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteDept(d.id);
-                      }}
-                      className="text-[10px] uppercase tracking-wider font-extrabold text-rose-500 hover:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-1 rounded-lg transition-all"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
+            {/* Pagination Controls */}
+            <div className="flex items-center justify-between pt-4 border-t border-slate-800/60 mt-4">
+              <button
+                disabled={deptPage === 1}
+                onClick={() => setDeptPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-900 border border-slate-800 text-slate-400 hover:text-white disabled:opacity-30 disabled:hover:text-slate-400"
+              >
+                ◀ Prev
+              </button>
+              <span className="text-xs font-semibold text-slate-500">Page {deptPage}</span>
+              <button
+                disabled={depts.length < 10}
+                onClick={() => setDeptPage((p) => p + 1)}
+                className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-900 border border-slate-800 text-slate-400 hover:text-white disabled:opacity-30"
+              >
+                Next ▶
+              </button>
             </div>
           </div>
 
           {/* Degree Programs Column */}
-          <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <span>🎓</span> Degree Programs ({programs.filter(p => selectedDeptFilter === null || p.department_id === selectedDeptFilter).length})
-              </h2>
-              <button onClick={() => setIsProgModalOpen(true)} className="text-xs font-bold text-purple-400 hover:underline">
-                + Add
-              </button>
-            </div>
+          <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4 flex flex-col justify-between min-h-[450px]">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-bold text-white uppercase tracking-wider">
+                    <span>🎓</span> Programs
+                  </h2>
+                  {selectedProgFilter !== null && (
+                    <button
+                      onClick={() => setSelectedProgFilter(null)}
+                      className="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full hover:bg-purple-500/30 transition-all font-bold"
+                    >
+                      Clear ✕
+                    </button>
+                  )}
+                </div>
+                <button onClick={() => setIsProgModalOpen(true)} className="text-xs font-bold text-purple-400 hover:underline">
+                  + Add
+                </button>
+              </div>
 
-            <div className="space-y-3">
-              {programs
-                .filter((p) => selectedDeptFilter === null || p.department_id === selectedDeptFilter)
-                .map((p) => (
-                  <div key={p.id} className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
+              <div className="space-y-3">
+                {programs.map((p) => (
+                  <div
+                    key={p.id}
+                    onClick={() => setSelectedProgFilter(selectedProgFilter === p.id ? null : p.id)}
+                    className={`p-4 rounded-2xl cursor-pointer flex items-center justify-between border transition-all ${
+                      selectedProgFilter === p.id
+                        ? "bg-purple-600/10 border-purple-500 shadow-lg shadow-purple-500/10"
+                        : "bg-slate-900/80 border-slate-800 hover:border-slate-700"
+                    }`}
+                  >
                     <div>
                       <h3 className="text-sm font-bold text-white">{p.name}</h3>
                       <span className="text-[10px] text-slate-500 font-medium">Dept ID #{p.department_id}</span>
@@ -323,7 +442,10 @@ export default function OrgPage() {
                         Courses
                       </Link>
                       <button
-                        onClick={() => handleDeleteProg(p.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteProg(p.id);
+                        }}
                         className="text-[10px] uppercase tracking-wider font-extrabold text-rose-500 hover:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-1 rounded-lg transition-all"
                       >
                         Delete
@@ -331,46 +453,81 @@ export default function OrgPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+
+            {/* Pagination Controls */}
+            <div className="flex items-center justify-between pt-4 border-t border-slate-800/60 mt-4">
+              <button
+                disabled={progPage === 1}
+                onClick={() => setProgPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-900 border border-slate-800 text-slate-400 hover:text-white disabled:opacity-30 disabled:hover:text-slate-400"
+              >
+                ◀ Prev
+              </button>
+              <span className="text-xs font-semibold text-slate-500">Page {progPage}</span>
+              <button
+                disabled={programs.length < 10}
+                onClick={() => setProgPage((p) => p + 1)}
+                className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-900 border border-slate-800 text-slate-400 hover:text-white disabled:opacity-30"
+              >
+                Next ▶
+              </button>
             </div>
           </div>
 
           {/* Regulations Column */}
-          <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <span>📜</span> Regulations ({regulations.filter(r => selectedDeptFilter === null || programs.filter(p => p.department_id === selectedDeptFilter).some(p => p.id === r.program_id)).length})
-              </h2>
-              <button onClick={() => setIsRegModalOpen(true)} className="text-xs font-bold text-purple-400 hover:underline">
-                + Add
-              </button>
+          <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4 flex flex-col justify-between min-h-[450px]">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h2 className="text-sm font-bold text-white uppercase tracking-wider">
+                  <span>📜</span> Regulations
+                </h2>
+                <button onClick={() => setIsRegModalOpen(true)} className="text-xs font-bold text-purple-400 hover:underline">
+                  + Add
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {regulations.map((r) => (
+                  <div key={r.id} className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-bold text-white">{r.code}</h3>
+                      <span className="text-[10px] text-slate-400 font-medium">Year {r.year}</span>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <Link href={`/regulations/${r.id}/cqi`} className="text-xs font-bold text-purple-300 hover:underline">
+                        CQI
+                      </Link>
+                      <button
+                        onClick={() => handleDeleteReg(r.id)}
+                        className="text-[10px] uppercase tracking-wider font-extrabold text-rose-500 hover:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-1 rounded-lg transition-all"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div className="space-y-3">
-              {regulations
-                .filter((r) => {
-                  if (selectedDeptFilter === null) return true;
-                  const matchingProgs = programs.filter((p) => p.department_id === selectedDeptFilter);
-                  return matchingProgs.some((p) => p.id === r.program_id);
-                })
-                .map((r) => (
-                <div key={r.id} className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
-                  <div>
-                    <h3 className="text-sm font-bold text-white">{r.code}</h3>
-                    <span className="text-[10px] text-slate-400 font-medium">Year {r.year}</span>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <Link href={`/regulations/${r.id}/cqi`} className="text-xs font-bold text-purple-300 hover:underline">
-                      CQI
-                    </Link>
-                    <button
-                      onClick={() => handleDeleteReg(r.id)}
-                      className="text-[10px] uppercase tracking-wider font-extrabold text-rose-500 hover:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-1 rounded-lg transition-all"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
+            {/* Pagination Controls */}
+            <div className="flex items-center justify-between pt-4 border-t border-slate-800/60 mt-4">
+              <button
+                disabled={regPage === 1}
+                onClick={() => setRegPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-900 border border-slate-800 text-slate-400 hover:text-white disabled:opacity-30 disabled:hover:text-slate-400"
+              >
+                ◀ Prev
+              </button>
+              <span className="text-xs font-semibold text-slate-500">Page {regPage}</span>
+              <button
+                disabled={regulations.length < 10}
+                onClick={() => setRegPage((p) => p + 1)}
+                className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-900 border border-slate-800 text-slate-400 hover:text-white disabled:opacity-30"
+              >
+                Next ▶
+              </button>
             </div>
           </div>
         </div>
@@ -392,22 +549,22 @@ export default function OrgPage() {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Computer Science & Engineering"
+                    placeholder="e.g. Mechanical Engineering"
                     value={deptName}
                     onChange={(e) => setDeptName(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Department Code</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Code</label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. CS"
+                    placeholder="e.g. ME"
                     value={deptCode}
                     onChange={(e) => setDeptCode(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 uppercase font-mono"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
                   />
                 </div>
 
@@ -423,7 +580,7 @@ export default function OrgPage() {
                     type="submit"
                     className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md shadow-purple-600/30"
                   >
-                    Save Department
+                    Create
                   </button>
                 </div>
               </form>
@@ -431,12 +588,12 @@ export default function OrgPage() {
           </div>
         )}
 
-        {/* Modal: Create Degree Program */}
+        {/* Modal: Create Program */}
         {isProgModalOpen && (
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 className="text-base font-bold text-white">Create Degree Program</h3>
+                <h3 className="text-base font-bold text-white">Create Program</h3>
                 <button onClick={() => setIsProgModalOpen(false)} className="text-slate-400 hover:text-white font-bold">
                   ✕
                 </button>
@@ -444,7 +601,7 @@ export default function OrgPage() {
 
               <form onSubmit={handleCreateProg} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Department</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Department Owner</label>
                   <select
                     required
                     value={selectedDeptId}
@@ -454,7 +611,7 @@ export default function OrgPage() {
                     <option value="">-- Choose Department --</option>
                     {depts.map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.code} — {d.name}
+                        {d.name} ({d.code})
                       </option>
                     ))}
                   </select>
@@ -465,10 +622,10 @@ export default function OrgPage() {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. B.Sc. Computer Science"
+                    placeholder="e.g. B.Tech. Computer Science"
                     value={progName}
                     onChange={(e) => setProgName(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
                   />
                 </div>
 
@@ -484,7 +641,7 @@ export default function OrgPage() {
                     type="submit"
                     className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md shadow-purple-600/30"
                   >
-                    Save Program
+                    Create
                   </button>
                 </div>
               </form>
@@ -497,7 +654,7 @@ export default function OrgPage() {
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 className="text-base font-bold text-white">Create Curriculum Regulation</h3>
+                <h3 className="text-base font-bold text-white">Create Regulation</h3>
                 <button onClick={() => setIsRegModalOpen(false)} className="text-slate-400 hover:text-white font-bold">
                   ✕
                 </button>
@@ -505,7 +662,7 @@ export default function OrgPage() {
 
               <form onSubmit={handleCreateReg} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Program</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Associated Program</label>
                   <select
                     required
                     value={selectedProgId}
@@ -526,21 +683,22 @@ export default function OrgPage() {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. RCS2025"
+                    placeholder="e.g. RCS2024"
                     value={regCode}
                     onChange={(e) => setRegCode(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 uppercase font-mono"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Regulation Year</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Year</label>
                   <input
                     type="number"
                     required
+                    placeholder="e.g. 2024"
                     value={regYear}
                     onChange={(e) => setRegYear(Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500 font-mono"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
                   />
                 </div>
 
@@ -556,7 +714,7 @@ export default function OrgPage() {
                     type="submit"
                     className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md shadow-purple-600/30"
                   >
-                    Save Regulation
+                    Create
                   </button>
                 </div>
               </form>

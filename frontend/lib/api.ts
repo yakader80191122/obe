@@ -18,7 +18,7 @@ export const api = {
     }),
   logout: () => req("/auth/logout", { method: "POST" }),
   me: () => req("/auth/me"),
-  listDepartments: () => req("/org/departments"),
+  listDepartments: (page = 1, limit = 10) => req(`/org/departments?page=${page}&limit=${limit}`),
   listPos: (regId: number) => req(`/regulations/${regId}/pos`),
   listPsos: (regId: number) => req(`/regulations/${regId}/psos`),
   createPo: (regId: number, code: string, statement: string) =>
@@ -123,14 +123,16 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(d),
     }),
-  listPrograms: () => req("/org/programs"),
+  listPrograms: (page = 1, limit = 10, deptId?: number) =>
+    req(`/org/programs?page=${page}&limit=${limit}${deptId ? `&department_id=${deptId}` : ""}`),
   createProgram: (p: { department_id: number; name: string }) =>
     req("/org/programs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(p),
     }),
-  listRegulations: () => req("/org/regulations"),
+  listRegulations: (page = 1, limit = 10, progId?: number) =>
+    req(`/org/regulations?page=${page}&limit=${limit}${progId ? `&program_id=${progId}` : ""}`),
   createRegulation: (r: { program_id: number; code: string; year: number }) =>
     req("/org/regulations", {
       method: "POST",

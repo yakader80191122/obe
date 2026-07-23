@@ -51,11 +51,19 @@ async def create_department(
 
 @router.get("/departments", response_model=list[DepartmentOut])
 async def list_departments(
+    page: int = 1,
+    limit: int = 10,
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
     _: object = Depends(_staff),
 ) -> list[Department]:
-    stmt = scoped(select(Department), Department, tenant_id).order_by(Department.id)
+    offset = (page - 1) * limit
+    stmt = (
+        scoped(select(Department), Department, tenant_id)
+        .order_by(Department.id)
+        .offset(offset)
+        .limit(limit)
+    )
     result = await session.execute(stmt)
     return list(result.scalars().all())
 
@@ -83,11 +91,18 @@ async def create_program(
 
 @router.get("/programs", response_model=list[ProgramOut])
 async def list_programs(
+    page: int = 1,
+    limit: int = 10,
+    department_id: int | None = None,
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
     _: object = Depends(_staff),
 ) -> list[Program]:
-    stmt = scoped(select(Program), Program, tenant_id).order_by(Program.id)
+    offset = (page - 1) * limit
+    stmt = scoped(select(Program), Program, tenant_id)
+    if department_id is not None:
+        stmt = stmt.where(Program.department_id == department_id)
+    stmt = stmt.order_by(Program.id).offset(offset).limit(limit)
     result = await session.execute(stmt)
     return list(result.scalars().all())
 
@@ -115,11 +130,18 @@ async def create_regulation(
 
 @router.get("/regulations", response_model=list[RegulationOut])
 async def list_regulations(
+    page: int = 1,
+    limit: int = 10,
+    program_id: int | None = None,
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
     _: object = Depends(_staff),
 ) -> list[Regulation]:
-    stmt = scoped(select(Regulation), Regulation, tenant_id).order_by(Regulation.id)
+    offset = (page - 1) * limit
+    stmt = scoped(select(Regulation), Regulation, tenant_id)
+    if program_id is not None:
+        stmt = stmt.where(Regulation.program_id == program_id)
+    stmt = stmt.order_by(Regulation.id).offset(offset).limit(limit)
     result = await session.execute(stmt)
     return list(result.scalars().all())
 
