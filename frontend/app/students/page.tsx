@@ -8,6 +8,8 @@ type Student = {
   roll_no: string;
   name: string;
   regulation_id: number;
+  active_semester?: number | null;
+  batch_year?: number | null;
 };
 
 type Regulation = {
@@ -40,6 +42,7 @@ export default function StudentsPage() {
   // Filters & State
   const [academicYear, setAcademicYear] = useState("2026-2027");
   const [selectedProgramId, setSelectedProgramId] = useState<number | "">("");
+  const [selectedSemesterFilter, setSelectedSemesterFilter] = useState<number | "" | "not_promoted">("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState("");
@@ -131,6 +134,13 @@ export default function StudentsPage() {
     return matchingReg && c.regulation_id === matchingReg.id;
   });
 
+  // Filter students based on selected semester filter
+  const displayedStudents = students.filter((s) => {
+    if (selectedSemesterFilter === "") return true;
+    if (selectedSemesterFilter === "not_promoted") return s.active_semester === null || s.active_semester === undefined;
+    return s.active_semester === Number(selectedSemesterFilter);
+  });
+
   // Get courses matching selected student's regulation
   const enrollCourses = courses.filter((c) => {
     if (!enrollStudentId) return false;
@@ -156,7 +166,7 @@ export default function StudentsPage() {
         setBulkImportProgramId(progs[0].id);
         
         // Find latest batch year for this program to set as default in modal dropdowns
-        const progRegs = regs.filter((r) => r.program_id === progs[0].id && r.year === activeStartYear);
+        const progRegs = regs.filter((r) => r.program_id === progs[0].id);
         const latestYear = progRegs.length > 0 ? Math.max(...progRegs.map(r => r.year)) : activeStartYear;
         setTargetBatchYear(latestYear);
         setBulkBatchYear(latestYear);
@@ -169,7 +179,7 @@ export default function StudentsPage() {
         );
         setCourses(courseLists.flat());
 
-        // Fetch students for all regulations under this program
+        // Fetch students active roster under this program
         await fetchStudentsForProgram(progs[0].id, regs);
       } else {
         setStudents([]);
@@ -186,36 +196,24 @@ export default function StudentsPage() {
     setLoading(true);
     try {
       const activeYearStr = typeof window !== "undefined" ? (localStorage.getItem("obe_academic_year") || "2026-2027") : "2026-2027";
-      const activeStartYear = Number(activeYearStr.split("-")[0].trim());
+      const startYear = activeYearStr.split("-")[0].trim();
+      const term = `${startYear}-Odd`;
       
-      const activeRegs = (regsList || regulations).filter((r) => r.program_id === progId && r.year === activeStartYear);
-      if (activeRegs.length === 0) {
-        setStudents([]);
-        return;
-      }
-      
-      const studentLists = await Promise.all(
-        activeRegs.map(async (r) => {
-          const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/regulations/${r.id}/students`, {
-            credentials: "include"
-          });
-          return res.ok ? await res.json() : [];
-        })
-      );
-      
-      const allStudents = studentLists.flat();
-      
-      // Sort by regulation year descending, then roll_no ascending
-      allStudents.sort((a, b) => {
-        const regA = regulations.find(r => r.id === a.regulation_id);
-        const regB = regulations.find(r => r.id === b.regulation_id);
-        const yearA = regA ? regA.year : 0;
-        const yearB = regB ? regB.year : 0;
-        if (yearB !== yearA) return yearB - yearA;
-        return a.roll_no.localeCompare(b.roll_no);
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/org/programs/${progId}/active-roster?term=${term}`, {
+        credentials: "include"
       });
-
-      setStudents(allStudents);
+      if (res.ok) {
+        const data: Student[] = await res.json();
+        data.sort((a, b) => {
+          const yearA = a.batch_year || 0;
+          const yearB = b.batch_year || 0;
+          if (yearB !== yearA) return yearB - yearA;
+          return a.roll_no.localeCompare(b.roll_no);
+        });
+        setStudents(data);
+      } else {
+        setStudents([]);
+      }
     } catch (e) {
       setError(String(e));
     } finally {
@@ -227,9 +225,7 @@ export default function StudentsPage() {
     setSelectedProgramId(progId);
     if (progId !== "") {
       // Load all courses for regulations of this program
-      const activeYearStr = typeof window !== "undefined" ? (localStorage.getItem("obe_academic_year") || "2026-2027") : "2026-2027";
-      const activeStartYear = Number(activeYearStr.split("-")[0].trim());
-      const activeRegs = regulations.filter((r) => r.program_id === Number(progId) && r.year === activeStartYear);
+      const activeRegs = regulations.filter((r) => r.program_id === Number(progId));
       const courseLists = await Promise.all(
         activeRegs.map(r => api.listCourses(r.id).catch(() => []))
       );
@@ -459,6 +455,21 @@ export default function StudentsPage() {
               ))}
             </select>
 
+            {/* Semester Dropdown Filter */}
+            <select
+              value={selectedSemesterFilter}
+              onChange={(e) => setSelectedSemesterFilter(e.target.value === "" ? "" : e.target.value === "not_promoted" ? "not_promoted" : Number(e.target.value))}
+              className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-purple-300 focus:outline-none focus:border-purple-500"
+            >
+              <option value="">-- All Semesters --</option>
+              <option value="not_promoted">Not Enrolled Yet</option>
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
+                <option key={sem} value={sem}>
+                  Semester {sem}
+                </option>
+              ))}
+            </select>
+
             <button
               onClick={() => setIsBulkOpen(true)}
               className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-200 transition-all flex items-center gap-1.5"
@@ -492,13 +503,13 @@ export default function StudentsPage() {
         <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <span>👤</span> Active Students ({students.length})
+              <span>👤</span> Active Students ({displayedStudents.length})
             </h2>
           </div>
 
           {loading ? (
             <div className="h-40 glass-card rounded-2xl animate-pulse"></div>
-          ) : students.length === 0 ? (
+          ) : displayedStudents.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-400">
               No students registered under this combination.
             </div>
@@ -510,11 +521,12 @@ export default function StudentsPage() {
                   <th className="py-3 px-3">Student Name</th>
                   <th className="py-3 px-3">Degree Program</th>
                   <th className="py-3 px-3">Regulation Cohort</th>
+                  <th className="py-3 px-3">Active Semester</th>
                   <th className="py-3 px-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {students.map((s) => {
+                {displayedStudents.map((s) => {
                   const reg = regulations.find((r) => r.id === s.regulation_id);
                   const prog = programs.find((p) => p.id === reg?.program_id);
 
@@ -527,8 +539,19 @@ export default function StudentsPage() {
                       </td>
                       <td className="py-3.5 px-3">
                         <span className="text-xs font-bold uppercase text-purple-400 px-2.5 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/20">
-                          {reg?.code || "RCS2024"} (Batch {reg?.year || "2024"})
+                          {reg?.code || "RCS2024"} (Batch {s.batch_year || reg?.year || "2024"})
                         </span>
+                      </td>
+                      <td className="py-3.5 px-3">
+                        {s.active_semester ? (
+                          <span className="text-[10px] font-bold uppercase text-emerald-400 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                            Semester {s.active_semester}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold uppercase text-slate-500 px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700/50">
+                            Not Enrolled
+                          </span>
+                        )}
                       </td>
                       <td className="py-3.5 px-3 text-right">
                         <button

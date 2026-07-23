@@ -54,3 +54,64 @@ async def list_students(regulation_id: int,
     stmt = (scoped(select(Student), Student, tenant_id)
             .where(Student.regulation_id == regulation_id).order_by(Student.roll_no))
     return list((await session.execute(stmt)).scalars().all())
+
+
+@router.get("/org/programs/{program_id}/active-roster")
+async def get_active_roster(program_id: int,
+                            term: str,
+                            tenant_id: int = Depends(get_tenant_id),
+                            session: AsyncSession = Depends(get_session),
+                            _: object = Depends(_staff)):
+    from app.models import Course, Enrollment
+    
+    regs = (await session.execute(
+        scoped(select(Regulation), Regulation, tenant_id)
+        .where(Regulation.program_id == program_id)
+    )).scalars().all()
+    
+    reg_ids = [r.id for r in regs]
+    if not reg_ids:
+        return []
+        
+    students = (await session.execute(
+        scoped(select(Student), Student, tenant_id)
+        .where(Student.regulation_id.in_(reg_ids))
+        .order_by(Student.roll_no)
+    )).scalars().all()
+    
+    enrollments = (await session.execute(
+        scoped(select(Enrollment), Enrollment, tenant_id)
+        .where(Enrollment.term == term)
+    )).scalars().all()
+    
+    student_enrollments = {}
+    for e in enrollments:
+        student_enrollments.setdefault(e.student_id, []).append(e.course_id)
+        
+    courses = (await session.execute(
+        scoped(select(Course), Course, tenant_id)
+        .where(Course.regulation_id.in_(reg_ids))
+    )).scalars().all()
+    
+    course_semesters = {c.id: c.semester for c in courses}
+    
+    out = []
+    for s in students:
+        enrolled_courses = student_enrollments.get(s.id, [])
+        active_sem = None
+        for c_id in enrolled_courses:
+            sem = course_semesters.get(c_id)
+            if sem is not None:
+                active_sem = sem
+                break
+                
+        out.append({
+            "id": s.id,
+            "roll_no": s.roll_no,
+            "name": s.name,
+            "regulation_id": s.regulation_id,
+            "active_semester": active_sem,
+            "batch_year": next((r.year for r in regs if r.id == s.regulation_id), None)
+        })
+        
+    return out
