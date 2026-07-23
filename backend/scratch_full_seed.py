@@ -2,7 +2,7 @@ import asyncio
 from sqlalchemy import select
 from app.db import SessionFactory
 from app.models import (
-    College, User, Department, Program, Regulation, Course, CO, PO, PSO,
+    College, User, Department, Program, Regulation, Course, CO, PO,
     COPOMap, Student, Enrollment, Assessment, Question, Mark, CQIAction
 )
 from app.security import hash_password
@@ -22,12 +22,17 @@ async def seed():
         cid = col.id
         print(f"Target College: ID #{cid} ({col.name})")
 
-        # 2. Users
+        # 2. Users - using crescentadmin@obe.com
         pwd = hash_password("password123")
-        iqac = (await session.execute(select(User).where(User.email == "iqac@cresent.edu"))).scalar_one_or_none()
+        iqac = (await session.execute(select(User).where(User.email == "crescentadmin@obe.com"))).scalar_one_or_none()
         if iqac is None:
-            iqac = User(email="iqac@cresent.edu", password_hash=pwd, role=Role.IQAC, college_id=cid)
+            iqac = User(email="crescentadmin@obe.com", password_hash=pwd, role=Role.IQAC, college_id=cid)
             session.add(iqac)
+        else:
+            iqac.password_hash = pwd
+            iqac.college_id = cid
+            iqac.role = Role.IQAC
+            iqac.is_active = True
         
         hod = (await session.execute(select(User).where(User.email == "hod.cs@cresent.edu"))).scalar_one_or_none()
         if hod is None:
@@ -105,7 +110,7 @@ async def seed():
         for r, n in [("24CS001", "Aarav Sharma"), ("24CS002", "Ananya Roy"), ("24CS003", "Vikram Malhotra"), ("24CS004", "Diya Patel")]:
             s = (await session.execute(select(Student).where(Student.tenant_id == cid, Student.roll_no == r))).scalar_one_or_none()
             if s is None:
-                s = Student(roll_no=r, name=n, batch=2024, tenant_id=cid)
+                s = Student(roll_no=r, name=n, regulation_id=reg.id, tenant_id=cid)
                 session.add(s)
                 await session.flush()
             stus.append(s)
@@ -114,7 +119,7 @@ async def seed():
         for s in stus:
             e = (await session.execute(select(Enrollment).where(Enrollment.tenant_id == cid, Enrollment.student_id == s.id, Enrollment.course_id == c1.id))).scalar_one_or_none()
             if e is None:
-                session.add(Enrollment(student_id=s.id, course_id=c1.id, tenant_id=cid))
+                session.add(Enrollment(student_id=s.id, course_id=c1.id, term="2026-Odd", tenant_id=cid))
 
         # 10. Assessment & Questions
         asm = (await session.execute(select(Assessment).where(Assessment.tenant_id == cid, Assessment.course_id == c1.id, Assessment.name == "CAT-1"))).scalar_one_or_none()
