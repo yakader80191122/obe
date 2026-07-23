@@ -27,6 +27,7 @@ type Course = {
   id: number;
   code: string;
   title: string;
+  semester: number;
 };
 
 export default function StudentsPage() {
@@ -56,9 +57,9 @@ export default function StudentsPage() {
   const [enrollTerm, setEnrollTerm] = useState("2026-Odd");
   const [enrollBusy, setEnrollBusy] = useState(false);
 
-  // Bulk Enrollment Modal State
+  // Bulk Promotion Modal State (Filtered by Program)
   const [isBulkOpen, setIsBulkOpen] = useState(false);
-  const [bulkRegId, setBulkRegId] = useState<number | "">("");
+  const [bulkProgramId, setBulkProgramId] = useState<number | "">("");
   const [bulkCourseId, setBulkCourseId] = useState<number | "">("");
   const [bulkTerm, setBulkTerm] = useState("2026-Odd");
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -91,12 +92,15 @@ export default function StudentsPage() {
       setRegulations(regs);
       setPrograms(progs);
       
+      if (progs.length > 0) {
+        setBulkProgramId(progs[0].id);
+      }
+      
       if (regs.length > 0) {
         const crs = await api.listCourses(regs[0].id).catch(() => []);
         setCourses(crs);
         setSelectedRegId(regs[0].id);
         setTargetRegId(regs[0].id);
-        setBulkRegId(regs[0].id);
         await fetchStudents(regs[0].id);
       } else {
         setLoading(false);
@@ -131,10 +135,16 @@ export default function StudentsPage() {
     setCourses(crs);
   }
 
-  async function handleBulkRegChange(regId: number) {
-    setBulkRegId(regId);
-    const crs = await api.listCourses(regId).catch(() => []);
-    setCourses(crs);
+  async function handleBulkProgramChange(progId: number) {
+    setBulkProgramId(progId);
+    // Find regulation for this program to load matching courses
+    const matchingReg = regulations.find((r) => r.program_id === progId);
+    if (matchingReg) {
+      const crs = await api.listCourses(matchingReg.id).catch(() => []);
+      setCourses(crs);
+    } else {
+      setCourses([]);
+    }
   }
 
   async function handleCreateStudent(e: React.FormEvent) {
@@ -201,23 +211,30 @@ export default function StudentsPage() {
 
   async function handleBulkEnroll(e: React.FormEvent) {
     e.preventDefault();
-    if (!bulkRegId || !bulkCourseId) return;
+    if (!bulkProgramId || !bulkCourseId) return;
     setBulkBusy(true);
     setError(null);
     try {
-      // 1. Fetch all students for this regulation
-      const sRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/regulations/${bulkRegId}/students`, {
-        credentials: "include"
-      });
-      if (!sRes.ok) throw new Error("Failed to load students for promotion");
-      const regStudents: Student[] = await sRes.json();
-      const studentIds = regStudents.map((s) => s.id);
-
-      if (studentIds.length === 0) {
-        throw new Error("No students found in this regulation cohort to promote");
+      // 1. Find all regulations belonging to the selected degree program
+      const matchingRegs = regulations.filter((r) => r.program_id === Number(bulkProgramId));
+      
+      let allProgramStudents: Student[] = [];
+      for (const r of matchingRegs) {
+        const sRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/regulations/${r.id}/students`, {
+          credentials: "include"
+        });
+        if (sRes.ok) {
+          const list: Student[] = await sRes.json();
+          allProgramStudents = [...allProgramStudents, ...list];
+        }
       }
 
-      // 2. POST bulk enrollments
+      const studentIds = allProgramStudents.map((s) => s.id);
+      if (studentIds.length === 0) {
+        throw new Error("No students registered in this Program cohort to promote");
+      }
+
+      // 2. Bulk enroll student IDs
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/courses/${bulkCourseId}/enrollments/bulk`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -270,7 +287,7 @@ export default function StudentsPage() {
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Manage Admission Profiles, Regulations Cohorts, and Bulk Course Promotions
+                Manage Admission Profiles, Degree Cohorts, and Program Enrollments
               </p>
             </div>
           </div>
@@ -331,7 +348,6 @@ export default function StudentsPage() {
                   <th className="py-3 px-3">Roll Number</th>
                   <th className="py-3 px-3">Student Name</th>
                   <th className="py-3 px-3">Degree Program</th>
-                  <th className="py-3 px-3">Current Semester</th>
                   <th className="py-3 px-3">Regulation Cohort</th>
                   <th className="py-3 px-3 text-right">Actions</th>
                 </tr>
@@ -340,11 +356,6 @@ export default function StudentsPage() {
                 {students.map((s) => {
                   const reg = regulations.find((r) => r.id === s.regulation_id);
                   const prog = programs.find((p) => p.id === reg?.program_id);
-                  
-                  const startYear = Number(academicYear.split("-")[0]);
-                  const regYear = reg?.year || 2024;
-                  const semMultiplier = enrollTerm.endsWith("Odd") ? 1 : 2;
-                  const calculatedSem = Math.max(1, (startYear - regYear) * 2 + semMultiplier);
 
                   return (
                     <tr key={s.id} className="hover:bg-slate-800/20 transition-colors">
@@ -352,11 +363,6 @@ export default function StudentsPage() {
                       <td className="py-3.5 px-3 font-semibold text-slate-200">{s.name}</td>
                       <td className="py-3.5 px-3 text-slate-300 font-semibold text-xs">
                         {prog?.name || "B.Sc. Computer Science"}
-                      </td>
-                      <td className="py-3.5 px-3">
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 border border-blue-500/30 text-blue-300">
-                          Semester {calculatedSem} 📖
-                        </span>
                       </td>
                       <td className="py-3.5 px-3">
                         <span className="text-xs font-bold uppercase text-purple-400 px-2.5 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/20">
@@ -533,16 +539,16 @@ export default function StudentsPage() {
 
               <form onSubmit={handleBulkEnroll} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Regulation Batch</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Degree Program</label>
                   <select
                     required
-                    value={bulkRegId}
-                    onChange={(e) => handleBulkRegChange(Number(e.target.value))}
+                    value={bulkProgramId}
+                    onChange={(e) => handleBulkProgramChange(Number(e.target.value))}
                     className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
                   >
-                    {regulations.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        Regulation {r.code} ({r.year})
+                    {programs.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
                       </option>
                     ))}
                   </select>
@@ -559,7 +565,7 @@ export default function StudentsPage() {
                     <option value="">-- Choose Course --</option>
                     {courses.map((c) => (
                       <option key={c.id} value={c.id}>
-                        [{c.code}] {c.title}
+                        [{c.code}] {c.title} (Sem {c.semester})
                       </option>
                     ))}
                   </select>
