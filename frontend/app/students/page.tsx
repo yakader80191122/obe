@@ -63,7 +63,7 @@ export default function StudentsPage() {
   const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [bulkProgramId, setBulkProgramId] = useState<number | "">("");
   const [bulkBatchYear, setBulkBatchYear] = useState<number | "">("");
-  const [bulkCourseId, setBulkCourseId] = useState<number | "">("");
+  const [bulkTargetSemester, setBulkTargetSemester] = useState<number>(1);
   const [bulkTerm, setBulkTerm] = useState("2026-Odd");
   const [bulkBusy, setBulkBusy] = useState(false);
 
@@ -95,6 +95,35 @@ export default function StudentsPage() {
       return () => window.removeEventListener("academic_year_changed", listener);
     }
   }, []);
+
+  const getCohortStatus = () => {
+    if (!bulkBatchYear) return null;
+    const activeYearStart = Number(academicYear.split("-")[0].trim());
+    const diffYears = activeYearStart - Number(bulkBatchYear);
+    if (diffYears < 0) return { yearText: "Not Admitted yet", semesterText: "N/A", calculatedSem: 1 };
+    
+    const yearOfStudy = diffYears + 1;
+    const isOdd = bulkTerm.endsWith("-Odd");
+    const calculatedSem = isOdd ? (yearOfStudy * 2 - 1) : (yearOfStudy * 2);
+    
+    const suffixes = ["th", "st", "nd", "rd", "th", "th", "th", "th", "th"];
+    const suffix = suffixes[yearOfStudy] || "th";
+    
+    return {
+      yearText: `${yearOfStudy}${suffix} Year`,
+      semesterText: `Semester ${calculatedSem}`,
+      calculatedSem: calculatedSem
+    };
+  };
+
+  const cohortStatus = getCohortStatus();
+
+  // Auto-default target semester based on cohort status
+  useEffect(() => {
+    if (cohortStatus && cohortStatus.semesterText !== "N/A") {
+      setBulkTargetSemester(cohortStatus.calculatedSem);
+    }
+  }, [bulkBatchYear, bulkTerm, academicYear]);
 
   // Filter courses based on bulk promotion selections
   const bulkCourses = courses.filter((c) => {
@@ -294,16 +323,17 @@ export default function StudentsPage() {
 
   async function handleBulkPromote(e: React.FormEvent) {
     e.preventDefault();
-    if (!bulkProgramId || !bulkBatchYear || !bulkCourseId) return;
+    if (!bulkProgramId || !bulkBatchYear || !bulkTargetSemester) return;
     setBulkBusy(true);
     setError(null);
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/courses/${bulkCourseId}/enrollments/bulk`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/courses/enrollments/bulk-promote-program`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           program_id: Number(bulkProgramId),
           batch_year: Number(bulkBatchYear),
+          target_semester: Number(bulkTargetSemester),
           term: bulkTerm,
         }),
         credentials: "include"
@@ -312,7 +342,7 @@ export default function StudentsPage() {
 
       const data = await res.json();
       setIsBulkOpen(false);
-      setToast(`✓ Successfully enrolled ${data.count} students in selected course!`);
+      setToast(`✓ Successfully promoted batch! Enrolled ${data.students_count} students into all ${data.courses_count} semester courses (${data.enrollments_created} enrollments created).`);
     } catch (e: any) {
       setError(e.message || String(e));
     } finally {
@@ -727,37 +757,48 @@ export default function StudentsPage() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Target Course</label>
-                  <select
-                    required
-                    value={bulkCourseId}
-                    onChange={(e) => setBulkCourseId(Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
-                  >
-                    <option value="">-- Choose Course --</option>
-                    {bulkCourses.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        [{c.code}] {c.title} (Semester {c.semester})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {cohortStatus && (
+                  <div className="p-3.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-[11px] text-purple-300 space-y-1">
+                    <span className="font-semibold block text-xs">ℹ️ Selected Cohort Status:</span>
+                    <p>
+                      Students admitted in <span className="text-white font-bold">{bulkBatchYear}</span> are currently in their{" "}
+                      <span className="text-white font-bold">{cohortStatus.yearText} ({cohortStatus.semesterText})</span> during this active academic term.
+                    </p>
+                  </div>
+                )}
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Term / Semester</label>
-                  <select
-                    value={bulkTerm}
-                    onChange={(e) => setBulkTerm(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
-                  >
-                    <option value={`${academicYear.split("-")[0].trim()}-Odd`}>
-                      {academicYear} - Odd Semester
-                    </option>
-                    <option value={`${academicYear.split("-")[0].trim()}-Even`}>
-                      {academicYear} - Even Semester
-                    </option>
-                  </select>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Target Semester</label>
+                    <select
+                      required
+                      value={bulkTargetSemester}
+                      onChange={(e) => setBulkTargetSemester(Number(e.target.value))}
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                    >
+                      {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
+                        <option key={sem} value={sem}>
+                          Semester {sem}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Term / Semester</label>
+                    <select
+                      value={bulkTerm}
+                      onChange={(e) => setBulkTerm(e.target.value)}
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                    >
+                      <option value={`${academicYear.split("-")[0].trim()}-Odd`}>
+                        {academicYear} - Odd Semester
+                      </option>
+                      <option value={`${academicYear.split("-")[0].trim()}-Even`}>
+                        {academicYear} - Even Semester
+                      </option>
+                    </select>
+                  </div>
                 </div>
 
                 <div className="flex justify-end gap-3 pt-2">

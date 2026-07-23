@@ -84,3 +84,67 @@ async def list_enrollments(course_id: int,
     stmt = (scoped(select(Enrollment), Enrollment, tenant_id)
             .where(Enrollment.course_id == course_id).order_by(Enrollment.id))
     return list((await session.execute(stmt)).scalars().all())
+
+
+class BulkPromoteProgramIn(BaseModel):
+    program_id: int
+    batch_year: int
+    target_semester: int
+    term: str
+
+
+@router.post("/courses/enrollments/bulk-promote-program", status_code=status.HTTP_201_CREATED)
+async def bulk_promote_program(body: BulkPromoteProgramIn,
+                               tenant_id: int = Depends(get_tenant_id),
+                               session: AsyncSession = Depends(get_session),
+                               _: object = Depends(_staff)):
+    from app.models import Regulation
+    reg = (await session.execute(
+        scoped(select(Regulation), Regulation, tenant_id)
+        .where(Regulation.program_id == body.program_id,
+               Regulation.year == body.batch_year)
+    )).scalar_one_or_none()
+    
+    if not reg:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No Regulation matches this Program and Batch Year combo.")
+    
+    courses = (await session.execute(
+        scoped(select(Course), Course, tenant_id)
+        .where(Course.regulation_id == reg.id,
+               Course.semester == body.target_semester)
+    )).scalars().all()
+    
+    if not courses:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"No courses found in Semester {body.target_semester} for this regulation.")
+    
+    students = (await session.execute(
+        scoped(select(Student), Student, tenant_id)
+        .where(Student.regulation_id == reg.id)
+    )).scalars().all()
+    
+    if not students:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No students registered under this regulation/cohort batch.")
+    
+    enrolled_count = 0
+    for student in students:
+        for course in courses:
+            exists = (await session.execute(
+                scoped(select(Enrollment), Enrollment, tenant_id)
+                .where(Enrollment.student_id == student.id,
+                       Enrollment.course_id == course.id,
+                       Enrollment.term == body.term)
+            )).scalar_one_or_none()
+            
+            if exists is None:
+                row = Enrollment(student_id=student.id, course_id=course.id,
+                                 term=body.term, tenant_id=tenant_id)
+                session.add(row)
+                enrolled_count += 1
+                
+    await session.commit()
+    return {
+        "status": "success",
+        "students_count": len(students),
+        "courses_count": len(courses),
+        "enrollments_created": enrolled_count
+    }
