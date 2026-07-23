@@ -812,12 +812,15 @@ export default function StudentsPage() {
                       onChange={(e) => setBulkTerm(e.target.value)}
                       className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
                     >
-                      <option value={`${academicYear.split("-")[0].trim()}-Odd`}>
-                        {academicYear} - Odd Semester
-                      </option>
-                      <option value={`${academicYear.split("-")[0].trim()}-Even`}>
-                        {academicYear} - Even Semester
-                      </option>
+                      {["2024-2025", "2025-2026", "2026-2027", "2027-2028", "2028-2029"].map((yr) => {
+                        const yrStart = yr.split("-")[0].trim();
+                        return (
+                          <optgroup key={yr} label={`${yr} Academic Year`}>
+                            <option value={`${yrStart}-Odd`}>{yr} - Odd Semester</option>
+                            <option value={`${yrStart}-Even`}>{yr} - Even Semester</option>
+                          </optgroup>
+                        );
+                      })}
                     </select>
                   </div>
                 </div>
