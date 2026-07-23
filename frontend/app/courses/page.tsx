@@ -1,0 +1,285 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { api } from "@/lib/api";
+
+type Course = {
+  id: number;
+  code: string;
+  title: string;
+  credits: number;
+  part: string;
+  semester: number;
+  regulation_id: number;
+};
+
+type Regulation = {
+  id: number;
+  code: string;
+  year: number;
+};
+
+export default function CoursesCatalogPage() {
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [regulations, setRegulations] = useState<Regulation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [academicYear, setAcademicYear] = useState("2026-2027");
+
+  // Modal State
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedRegId, setSelectedRegId] = useState<number | "">("");
+  const [code, setCode] = useState("");
+  const [title, setTitle] = useState("");
+  const [credits, setCredits] = useState(4);
+  const [part, setPart] = useState("MAJOR_CORE");
+  const [semester, setSemester] = useState(1);
+
+  useEffect(() => {
+    loadData();
+    if (typeof window !== "undefined") {
+      setAcademicYear(localStorage.getItem("obe_academic_year") || "2026-2027");
+      const listener = () => {
+        setAcademicYear(localStorage.getItem("obe_academic_year") || "2026-2027");
+      };
+      window.addEventListener("academic_year_changed", listener);
+      return () => window.removeEventListener("academic_year_changed", listener);
+    }
+  }, []);
+
+  async function loadData() {
+    setLoading(true);
+    try {
+      const regList = await api.listRegulations().catch(() => []);
+      setRegulations(regList);
+
+      if (regList.length > 0) {
+        const cLists = await Promise.all(
+          regList.map((r: Regulation) => api.listCourses(r.id).catch(() => []))
+        );
+        setCourses(cLists.flat());
+      } else {
+        setCourses([]);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleCreateCourse(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedRegId || !code || !title) return;
+    try {
+      const newCourse = await api.createCourse(Number(selectedRegId), {
+        code: code.toUpperCase(),
+        title,
+        credits: Number(credits),
+        part,
+        semester: Number(semester),
+      });
+      setCourses((prev) => [...prev, newCourse]);
+      setCode("");
+      setTitle("");
+      setIsModalOpen(false);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to create course");
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
+      {/* Ambient Glow */}
+      <div className="glow-effect top-10 left-1/4 !bg-[radial-gradient(circle,rgba(59,130,246,0.18)_0%,rgba(0,0,0,0)_70%)]"></div>
+
+      <div className="max-w-7xl mx-auto space-y-8 relative z-10">
+        {/* Top Header */}
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-6 rounded-3xl border border-slate-800 shadow-2xl">
+          <div className="flex items-center gap-4">
+            <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-blue-600 flex items-center justify-center font-bold text-2xl text-white shadow-lg shadow-purple-600/30">
+              📚
+            </div>
+            <div>
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-2xl font-extrabold text-white tracking-tight">Course Catalog & CO-PO Matrices</h1>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/15 border border-purple-500/30 text-purple-300">
+                  📅 Academic Year {academicYear}
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Manage Course Outcomes (COs), Bloom Taxonomy Levels, and Articulation Matrices
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="px-4 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-md shadow-purple-600/30 transition-all shrink-0 flex items-center gap-1.5"
+          >
+            + Create New Course
+          </button>
+        </header>
+
+        {/* Courses Grid */}
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-44 glass-card rounded-3xl animate-pulse"></div>
+            ))}
+          </div>
+        ) : courses.length === 0 ? (
+          <div className="glass-panel p-8 rounded-3xl border border-slate-800 text-center space-y-4 max-w-lg mx-auto">
+            <div className="w-16 h-16 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-3xl mx-auto">
+              📚
+            </div>
+            <h3 className="text-lg font-bold text-white">No Courses Created Yet</h3>
+            <p className="text-xs text-slate-400">
+              Click "+ Create New Course" or seed standard academic data from the Org Hierarchy page.
+            </p>
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 text-white shadow-md"
+            >
+              + Create New Course
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {courses.map((c) => (
+              <div key={c.id} className="glass-card p-6 rounded-3xl space-y-4 flex flex-col justify-between group">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="text-xs font-mono font-extrabold text-purple-400 px-2.5 py-1 rounded-lg bg-purple-500/10 border border-purple-500/20">
+                      {c.code}
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase">
+                      Sem {c.semester} • {c.credits} Credits
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-bold text-white group-hover:text-purple-300 transition-colors">
+                    {c.title}
+                  </h3>
+                </div>
+
+                <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs font-bold">
+                  <Link
+                    href={`/courses/${c.id}/matrix`}
+                    className="px-3 py-1.5 rounded-xl bg-purple-600/20 text-purple-300 border border-purple-500/30 hover:bg-purple-600/30 transition-all flex items-center gap-1"
+                  >
+                    <span>🎯</span> CO-PO Matrix ➔
+                  </Link>
+
+                  <Link
+                    href={`/courses/${c.id}/attainment`}
+                    className="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition-all"
+                  >
+                    📊 Attainment
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Modal: Create Course */}
+        {isModalOpen && (
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 className="text-base font-bold text-white">Create New Course</h3>
+                <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white font-bold">
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateCourse} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Regulation</label>
+                  <select
+                    required
+                    value={selectedRegId}
+                    onChange={(e) => setSelectedRegId(Number(e.target.value))}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
+                  >
+                    <option value="">-- Choose Regulation --</option>
+                    {regulations.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.code} ({r.year})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Course Code</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. CS101"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white uppercase font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Course Title</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Programming in Python"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Credits</label>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      max={12}
+                      value={credits}
+                      onChange={(e) => setCredits(Number(e.target.value))}
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Semester</label>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      max={8}
+                      value={semester}
+                      onChange={(e) => setSemester(Number(e.target.value))}
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md"
+                  >
+                    Save Course
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

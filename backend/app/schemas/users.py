@@ -12,7 +12,6 @@ class UserCreateIn(BaseModel):
     email: EmailStr
     password: str
     role: Role
-    # college_id is intentionally NOT accepted — it is forced to the creator's tenant.
 
 
 class UserOut(BaseModel):
@@ -27,3 +26,4 @@ class UserOut(BaseModel):
 class UserPatchIn(BaseModel):
     is_active: bool | None = None
     password: str | None = None
+    role: Role | None = None

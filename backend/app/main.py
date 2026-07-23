@@ -11,7 +11,7 @@ from app.enums import Role
 from app.logging import configure_logging
 from app.models import User
 from app.routers import (
-    assessments, assignments, attainment, auth, colleges, courses, cqi, enrollments, health,
+    assessments, assignments, attainment, auth, colleges, courses, cqi, dashboard, diagnostics, enrollments, health,
     mappings, marks, org, outcomes, reports, students, users,
 )
 from app.security import hash_password
@@ -22,12 +22,15 @@ logger = logging.getLogger(__name__)
 async def seed_super_admin() -> None:
     s = get_settings()
     async with SessionFactory() as session:
-        exists = await session.execute(select(User).where(User.email == s.super_admin_email))
-        if exists.scalar_one_or_none() is None:
+        existing = (await session.execute(select(User).where(User.email == s.super_admin_email))).scalar_one_or_none()
+        if existing is None:
             session.add(User(email=s.super_admin_email,
                              password_hash=hash_password(s.super_admin_password),
                              role=Role.SUPER_ADMIN, college_id=None))
-            await session.commit()
+        else:
+            existing.password_hash = hash_password(s.super_admin_password)
+            existing.is_active = True
+        await session.commit()
 
 
 @asynccontextmanager
@@ -66,6 +69,8 @@ def create_app() -> FastAPI:
     app.include_router(attainment.router)
     app.include_router(cqi.router)
     app.include_router(reports.router)
+    app.include_router(diagnostics.router)
+    app.include_router(dashboard.router)
     return app
 
 

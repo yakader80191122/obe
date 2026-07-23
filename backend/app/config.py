@@ -5,10 +5,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: str = "postgresql+asyncpg://obe:obe@localhost:5434/obe"
+    database_url: str = (
+        "postgresql+asyncpg://neondb_owner:npg_Wi7NuLAqIkj0@"
+        "ep-lucky-bread-aunbeo5n-pooler.c-10.us-east-1.aws.neon.tech/neondb"
+    )
     session_secret: str = "change-me-in-prod"
-    super_admin_email: str = "admin@obe.io"
-    super_admin_password: str = "change-me"
+    super_admin_email: str = "superadmin@obe.io"
+    super_admin_password: str = "superadmin"
     environment: str = "dev"
 
     groq_api_key: str | None = None

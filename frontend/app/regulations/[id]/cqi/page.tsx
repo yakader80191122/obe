@@ -8,6 +8,7 @@ export default function CqiPage({ params }: { params: Promise<{ id: string }> })
   const regId = Number(id);
   const [term, setTerm] = useState("2024-ODD");
   const [actions, setActions] = useState<CQIAction[]>([]);
+  const [filter, setFilter] = useState<string>("all");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -44,23 +45,71 @@ export default function CqiPage({ params }: { params: Promise<{ id: string }> })
     setActions(await fetchActions());
   };
 
+  const filteredActions = actions.filter((a) => {
+    if (filter === "all") return true;
+    return a.status.toLowerCase() === filter.toLowerCase();
+  });
+
   return (
-    <main className="p-8 max-w-2xl">
-      <h1 className="text-xl font-semibold mb-4">CQI — Gap Analysis</h1>
-      <div className="flex items-center gap-2 mb-4">
-        <input className="border rounded px-2 py-1 text-sm" value={term}
-          onChange={(e) => setTerm(e.target.value)} aria-label="term" />
-        <button className="border rounded px-3 py-1 text-sm" onClick={runAnalysis} disabled={busy}>
-          {busy ? "Running…" : "Run gap analysis"}
-        </button>
+    <main className="p-6 md:p-10 max-w-5xl mx-auto space-y-6">
+      <div className="glass-panel p-6 rounded-3xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-bold text-white">Interactive CQI Approval Center</h1>
+          <p className="text-xs text-slate-400">Review, tweak, approve, or reject AI-generated continuous quality improvement recommendations</p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <input
+            className="w-32 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-purple-500 font-mono"
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+            aria-label="term"
+          />
+          <button
+            className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 text-white hover:opacity-95 shadow-md shadow-purple-600/30 disabled:opacity-50"
+            onClick={runAnalysis}
+            disabled={busy}
+          >
+            {busy ? "Running AI Gap Analysis..." : "✨ Run AI Gap Analysis"}
+          </button>
+        </div>
       </div>
-      {error ? <p className="text-red-600 mb-4">Error: {error}</p> : null}
+
+      {error && (
+        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm font-medium">
+          Error: {error}
+        </div>
+      )}
+
+      {/* Filter Tabs */}
+      <div className="flex items-center gap-2 bg-slate-900/60 p-1.5 rounded-2xl border border-slate-800 w-fit">
+        {["all", "draft", "approved", "rejected"].map((tab) => (
+          <button
+            key={tab}
+            onClick={() => setFilter(tab)}
+            className={`px-4 py-1.5 rounded-xl text-xs font-bold capitalize transition-all ${
+              filter === tab
+                ? "bg-purple-600 text-white shadow-md"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            {tab} ({tab === "all" ? actions.length : actions.filter(a => a.status.toLowerCase() === tab).length})
+          </button>
+        ))}
+      </div>
+
       {loading ? (
-        <p className="text-muted-foreground">Loading…</p>
-      ) : actions.length === 0 ? (
-        <p className="text-muted-foreground">No CQI actions yet. Run gap analysis to draft some.</p>
+        <div className="text-center py-12 text-slate-500 text-sm glass-panel rounded-3xl">Loading CQI Actions...</div>
+      ) : filteredActions.length === 0 ? (
+        <div className="text-center py-12 text-slate-500 text-sm glass-panel rounded-3xl">
+          No {filter !== "all" ? filter : ""} CQI actions found. Click "Run AI Gap Analysis" to generate recommendations for gaps below target level.
+        </div>
       ) : (
-        actions.map((a) => <CQIActionCard key={a.id} action={a} onDecision={decide} />)
+        <div className="space-y-4">
+          {filteredActions.map((action) => (
+            <CQIActionCard key={action.id} action={action} onDecision={decide} />
+          ))}
+        </div>
       )}
     </main>
   );

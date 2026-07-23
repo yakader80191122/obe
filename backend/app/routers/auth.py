@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth import SESSION_COOKIE, get_current_user
 from app.config import get_settings
 from app.db import get_session
-from app.models import User
+from app.models import College, User
 from app.schemas.auth import LoginRequest, UserOut
 from app.security import SESSION_MAX_AGE_SECONDS, sign_session, verify_password
 
@@ -17,14 +17,14 @@ async def login(
     body: LoginRequest,
     response: Response,
     session: AsyncSession = Depends(get_session),
-) -> User:
+) -> dict:
     result = await session.execute(select(User).where(User.email == body.email))
     user = result.scalar_one_or_none()
-    # verify_password is evaluated for every known user (active or not) so an
-    # inactive account is not distinguishable by response timing; same 401 message.
-    if (user is None
-            or not verify_password(body.password, user.password_hash)
-            or not user.is_active):
+    if (
+        user is None
+        or not verify_password(body.password, user.password_hash)
+        or not user.is_active
+    ):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")
     response.set_cookie(
         SESSION_COOKIE,
@@ -34,7 +34,22 @@ async def login(
         samesite="lax",
         secure=not get_settings().is_dev,
     )
-    return user
+    college_name = None
+    college_code = None
+    if user.college_id:
+        c = await session.get(College, user.college_id)
+        if c:
+            college_name = c.name
+            college_code = c.code
+
+    return {
+        "id": user.id,
+        "email": user.email,
+        "role": user.role,
+        "college_id": user.college_id,
+        "college_name": college_name,
+        "college_code": college_code,
+    }
 
 
 @router.post("/logout")
@@ -44,5 +59,23 @@ async def logout(response: Response) -> dict[str, str]:
 
 
 @router.get("/me", response_model=UserOut)
-async def me(user: User = Depends(get_current_user)) -> User:
-    return user
+async def me(
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    college_name = None
+    college_code = None
+    if user.college_id:
+        c = await session.get(College, user.college_id)
+        if c:
+            college_name = c.name
+            college_code = c.code
+
+    return {
+        "id": user.id,
+        "email": user.email,
+        "role": user.role,
+        "college_id": user.college_id,
+        "college_name": college_name,
+        "college_code": college_code,
+    }

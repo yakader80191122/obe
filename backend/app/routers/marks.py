@@ -13,7 +13,8 @@ from app.schemas.marks import (
     MarkCell, MarkGridOut, MarksBulkIn, MarksBulkResult, MarksImportResult, QuestionCell,
     StudentCell,
 )
-from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
+from app.tenancy import get_tenant_id, require_course_access, require_owned, require_roles, scoped
+from app.models import User
 
 router = APIRouter(tags=["marks"])
 _staff = require_roles(Role.IQAC, Role.HOD, Role.FACULTY)
@@ -51,8 +52,9 @@ async def _upsert_mark(session, question_id: int, student_id: int, marks: float,
 async def upsert_marks(assessment_id: int, body: MarksBulkIn,
                        tenant_id: int = Depends(get_tenant_id),
                        session: AsyncSession = Depends(get_session),
-                       _: object = Depends(_staff)) -> MarksBulkResult:
+                       user: User = Depends(_staff)) -> MarksBulkResult:
     assessment = await require_owned(session, Assessment, assessment_id, tenant_id)
+    await require_course_access(session, assessment.course_id, user, tenant_id)
     questions = await _questions_of(session, assessment_id, tenant_id)
     enrolled = await _enrolled_ids(session, assessment.course_id, tenant_id)
     for item in body.items:
@@ -76,10 +78,11 @@ async def upsert_marks(assessment_id: int, body: MarksBulkIn,
 
 @router.get("/assessments/{assessment_id}/marks", response_model=MarkGridOut)
 async def marks_grid(assessment_id: int,
-                     tenant_id: int = Depends(get_tenant_id),
-                     session: AsyncSession = Depends(get_session),
-                     _: object = Depends(_staff)) -> MarkGridOut:
+                      tenant_id: int = Depends(get_tenant_id),
+                      session: AsyncSession = Depends(get_session),
+                      user: User = Depends(_staff)) -> MarkGridOut:
     assessment = await require_owned(session, Assessment, assessment_id, tenant_id)
+    await require_course_access(session, assessment.course_id, user, tenant_id)
     questions = list((await _questions_of(session, assessment_id, tenant_id)).values())
     questions.sort(key=lambda q: q.id)
     students = await _enrolled_students(session, assessment.course_id, tenant_id)
@@ -109,10 +112,11 @@ async def _enrolled_students(session, course_id, tenant_id) -> list[Student]:
 
 @router.get("/assessments/{assessment_id}/marks/template")
 async def marks_template(assessment_id: int,
-                         tenant_id: int = Depends(get_tenant_id),
-                         session: AsyncSession = Depends(get_session),
-                         _: object = Depends(_staff)) -> Response:
+                          tenant_id: int = Depends(get_tenant_id),
+                          session: AsyncSession = Depends(get_session),
+                          user: User = Depends(_staff)) -> Response:
     assessment = await require_owned(session, Assessment, assessment_id, tenant_id)
+    await require_course_access(session, assessment.course_id, user, tenant_id)
     questions = sorted((await _questions_of(session, assessment_id, tenant_id)).values(),
                        key=lambda q: q.id)
     students = await _enrolled_students(session, assessment.course_id, tenant_id)
@@ -128,10 +132,11 @@ async def marks_template(assessment_id: int,
 
 @router.post("/assessments/{assessment_id}/marks/import", response_model=MarksImportResult)
 async def import_marks(assessment_id: int, file: UploadFile = File(...),
-                       tenant_id: int = Depends(get_tenant_id),
-                       session: AsyncSession = Depends(get_session),
-                       _: object = Depends(_staff)) -> MarksImportResult:
+                        tenant_id: int = Depends(get_tenant_id),
+                        session: AsyncSession = Depends(get_session),
+                        user: User = Depends(_staff)) -> MarksImportResult:
     assessment = await require_owned(session, Assessment, assessment_id, tenant_id)
+    await require_course_access(session, assessment.course_id, user, tenant_id)
     questions = await _questions_of(session, assessment_id, tenant_id)
     enrolled = await _enrolled_ids(session, assessment.course_id, tenant_id)
     by_number = {q.number: q.id for q in questions.values()}
@@ -150,3 +155,4 @@ async def import_marks(assessment_id: int, file: UploadFile = File(...),
         count += 1
     await session.commit()
     return MarksImportResult(upserted=count, errors=errors)
+

@@ -83,6 +83,36 @@ class LLMClient:
                     continue
         raise NoProviderAvailable("All configured LLM providers failed")
 
+    async def complete_json_raw(self, system: str, user: str) -> tuple[str, str]:
+        if not self._providers:
+            raise NoProviderAvailable("No LLM provider API key configured")
+        async with httpx.AsyncClient(transport=self._transport,
+                                     timeout=self._timeout) as http:
+            for p in self._providers:
+                try:
+                    resp = await http.post(
+                        f"{p.base_url}/chat/completions",
+                        headers={"Authorization": f"Bearer {p.api_key}"},
+                        json={
+                            "model": p.model,
+                            "messages": [
+                                {"role": "system", "content": system},
+                                {"role": "user", "content": user},
+                            ],
+                            "response_format": {"type": "json_object"},
+                            "temperature": 0.2,
+                        },
+                    )
+                    resp.raise_for_status()
+                    content = resp.json()["choices"][0]["message"]["content"]
+                    return content, p.name
+                except Exception as exc:
+                    logger.warning("llm_provider_failed",
+                                   extra={"provider": p.name, "error": str(exc)})
+                    continue
+        raise NoProviderAvailable("All configured LLM providers failed")
+
+
 
 def get_llm_client() -> LLMClient:
     return LLMClient(get_settings())

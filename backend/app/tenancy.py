@@ -41,3 +41,21 @@ async def require_owned(session: AsyncSession, model, obj_id: int, tenant_id: in
     if obj is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"{model.__name__} not found")
     return obj
+
+
+async def require_course_access(session: AsyncSession, course_id: int, user: User, tenant_id: int) -> None:
+    """Enforce that Faculty callers can only access courses assigned to them."""
+    if user.role != Role.FACULTY:
+        return
+    from app.models.access import CourseAssignment
+    stmt = (
+        scoped(select(CourseAssignment), CourseAssignment, tenant_id)
+        .where(CourseAssignment.user_id == user.id, CourseAssignment.course_id == course_id)
+    )
+    assigned = (await session.execute(stmt)).scalar_one_or_none()
+    if assigned is None:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Faculty member is not assigned to this course",
+        )
+

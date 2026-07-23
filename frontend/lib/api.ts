@@ -2,6 +2,9 @@ const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 async function req(path: string, init?: RequestInit) {
   const res = await fetch(`${BASE}${path}`, { credentials: "include", ...init });
+  if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/login")) {
+    window.location.href = "/login";
+  }
   if (!res.ok) throw new Error(`${res.status}`);
   return res.status === 204 ? null : res.json();
 }
@@ -13,6 +16,7 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
     }),
+  logout: () => req("/auth/logout", { method: "POST" }),
   me: () => req("/auth/me"),
   listDepartments: () => req("/org/departments"),
   listPos: (regId: number) => req(`/regulations/${regId}/pos`),
@@ -100,7 +104,7 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(b),
     }),
-  patchUser: (id: number, b: { is_active?: boolean; password?: string }) =>
+  patchUser: (id: number, b: { is_active?: boolean; password?: string; role?: string }) =>
     req(`/users/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -113,6 +117,59 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ user_id: userId }),
     }),
-  unassignFaculty: (courseId: number, userId: number) =>
-    req(`/courses/${courseId}/faculty/${userId}`, { method: "DELETE" }),
+  createDepartment: (d: { name: string; code: string }) =>
+    req("/org/departments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(d),
+    }),
+  listPrograms: () => req("/org/programs"),
+  createProgram: (p: { department_id: number; name: string }) =>
+    req("/org/programs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(p),
+    }),
+  listRegulations: () => req("/org/regulations"),
+  createRegulation: (r: { program_id: number; code: string; year: number }) =>
+    req("/org/regulations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(r),
+    }),
+  seedOrg: () => req("/org/seed", { method: "POST" }),
+  createCollegeAdmin: (collegeId: number, admin: { email: string; password: string }) =>
+    req(`/colleges/${collegeId}/admin`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(admin),
+    }),
+  listColleges: () => req("/colleges"),
+  createCollege: (c: { name: string; code: string }) =>
+    req("/colleges", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(c),
+    }),
+  getHeatmap: (courseId: number) => req(`/courses/${courseId}/diagnostics/heatmap`),
+  generateRemediation: (courseId: number) =>
+    req(`/courses/${courseId}/remediation/generate`, { method: "POST" }),
+  getStudentProgress: (studentId: number) => req(`/students/${studentId}/progress`),
+  publicCollegeSignup: (b: {
+    name: string;
+    code: string;
+    admin_email: string;
+    admin_password: string;
+    plan: string;
+  }) =>
+    req("/colleges/signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(b),
+    }),
+  deleteCollege: (collegeId: number) =>
+    req(`/colleges/${collegeId}`, { method: "DELETE" }),
+  getDashboardSummary: () => req("/dashboard/summary"),
 };
+
+

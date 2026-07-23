@@ -69,3 +69,39 @@ async def test_other_tenant_cannot_touch_marks(client, seed, reg1, course1):
     r = await client.post(f"/assessments/{aid}/marks",
                           json={"items": [{"question_id": qid, "student_id": sid, "marks": 1}]})
     assert r.status_code == 404
+
+
+async def test_unassigned_faculty_rejected(client, seed, reg1, course1, session_factory):
+    from app.enums import Role
+    from app.models import User, CourseAssignment
+    from app.security import hash_password
+    async with session_factory() as s:
+        fac = User(email="fac_marks@alpha.edu", password_hash=hash_password("pw"),
+                   role=Role.FACULTY, college_id=seed["c1"])
+        s.add(fac)
+        await s.commit()
+        await s.refresh(fac)
+        fac_id = fac.id
+
+    await _login(client, seed["iqac1"])
+    sid, aid, qid = await _setup(client, reg1["regulation"], course1["course"], course1["co"])
+
+    # Login as unassigned faculty in tenant 1
+    await _login(client, "fac_marks@alpha.edu")
+    r_get = await client.get(f"/assessments/{aid}/marks")
+    assert r_get.status_code == 403
+    r_post = await client.post(f"/assessments/{aid}/marks",
+                           json={"items": [{"question_id": qid, "student_id": sid, "marks": 4}]})
+    assert r_post.status_code == 403
+
+    # Assign faculty to course via session_factory
+    async with session_factory() as s:
+        s.add(CourseAssignment(user_id=fac_id, course_id=course1["course"], tenant_id=seed["c1"]))
+        await s.commit()
+
+    # Faculty now succeeds
+    await _login(client, "fac_marks@alpha.edu")
+    r_get_ok = await client.get(f"/assessments/{aid}/marks")
+    assert r_get_ok.status_code == 200
+
+

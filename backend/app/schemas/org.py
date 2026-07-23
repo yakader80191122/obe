@@ -11,6 +11,7 @@ class CollegeOut(BaseModel):
     id: int
     name: str
     code: str
+    admin_email: str | None = None
 
 
 class DepartmentIn(BaseModel):

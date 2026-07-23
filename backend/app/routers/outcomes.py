@@ -12,6 +12,8 @@ from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
 
 router = APIRouter(tags=["outcomes"])
 _staff = require_roles(Role.IQAC, Role.HOD)
+_read_roles = require_roles(Role.IQAC, Role.HOD, Role.FACULTY)
+
 
 
 async def _create(session, model, regulation_id, tenant_id, code, statement):
@@ -44,7 +46,7 @@ async def create_peo(regulation_id: int, body: PEOIn,
 async def list_peos(regulation_id: int,
                     tenant_id: int = Depends(get_tenant_id),
                     session: AsyncSession = Depends(get_session),
-                    _: object = Depends(_staff)) -> list[PEO]:
+                    _: object = Depends(_read_roles)) -> list[PEO]:
     return await _list(session, PEO, regulation_id, tenant_id)
 
 
@@ -61,7 +63,7 @@ async def create_po(regulation_id: int, body: POIn,
 async def list_pos(regulation_id: int,
                    tenant_id: int = Depends(get_tenant_id),
                    session: AsyncSession = Depends(get_session),
-                   _: object = Depends(_staff)) -> list[PO]:
+                   _: object = Depends(_read_roles)) -> list[PO]:
     return await _list(session, PO, regulation_id, tenant_id)
 
 
@@ -78,7 +80,7 @@ async def create_pso(regulation_id: int, body: PSOIn,
 async def list_psos(regulation_id: int,
                     tenant_id: int = Depends(get_tenant_id),
                     session: AsyncSession = Depends(get_session),
-                    _: object = Depends(_staff)) -> list[PSO]:
+                    _: object = Depends(_read_roles)) -> list[PSO]:
     return await _list(session, PSO, regulation_id, tenant_id)
 
 
@@ -110,7 +112,7 @@ async def map_po_peo(regulation_id: int, body: POPEOMapIn,
 async def list_po_peo_map(regulation_id: int,
                           tenant_id: int = Depends(get_tenant_id),
                           session: AsyncSession = Depends(get_session),
-                          _: object = Depends(_staff)) -> list[POPEOMap]:
+                          _: object = Depends(_read_roles)) -> list[POPEOMap]:
     stmt = (scoped(select(POPEOMap), POPEOMap, tenant_id)
             .join(PO, PO.id == POPEOMap.po_id)
             .where(PO.regulation_id == regulation_id)

@@ -15,3 +15,5 @@ class UserOut(BaseModel):
     email: EmailStr
     role: Role
     college_id: int | None
+    college_name: str | None = None
+    college_code: str | None = None

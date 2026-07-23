@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { UserTable, type UserRow } from "@/app/users/page";
+import { UserTable, type UserRow } from "@/components/UserTable";
 
 const users: UserRow[] = [
   { id: 1, email: "iqac@alpha.edu", role: "iqac", college_id: 1, is_active: true },

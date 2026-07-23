@@ -3,12 +3,31 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
-from app.enums import Role
-from app.models import Department, Program, Regulation
+from app.enums import AssessmentKind, Bloom, CoursePart, Role
+from app.models import (
+    CO,
+    PO,
+    PSO,
+    Assessment,
+    AttainmentConfig,
+    College,
+    Course,
+    Department,
+    Enrollment,
+    Mark,
+    PEO,
+    Program,
+    Question,
+    Regulation,
+    Student,
+)
 from app.schemas.org import (
-    DepartmentIn, DepartmentOut,
-    ProgramIn, ProgramOut,
-    RegulationIn, RegulationOut,
+    DepartmentIn,
+    DepartmentOut,
+    ProgramIn,
+    ProgramOut,
+    RegulationIn,
+    RegulationOut,
 )
 from app.tenancy import get_tenant_id, require_roles, scoped
 
@@ -16,8 +35,7 @@ router = APIRouter(prefix="/org", tags=["org"])
 _staff = require_roles(Role.IQAC, Role.HOD)
 
 
-@router.post("/departments", response_model=DepartmentOut,
-             status_code=status.HTTP_201_CREATED)
+@router.post("/departments", response_model=DepartmentOut, status_code=status.HTTP_201_CREATED)
 async def create_department(
     body: DepartmentIn,
     tenant_id: int = Depends(get_tenant_id),
@@ -42,17 +60,18 @@ async def list_departments(
     return list(result.scalars().all())
 
 
-@router.post("/programs", response_model=ProgramOut,
-             status_code=status.HTTP_201_CREATED)
+@router.post("/programs", response_model=ProgramOut, status_code=status.HTTP_201_CREATED)
 async def create_program(
     body: ProgramIn,
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
     _: object = Depends(_staff),
 ) -> Program:
-    dept = (await session.execute(
-        scoped(select(Department), Department, tenant_id).where(Department.id == body.department_id)
-    )).scalar_one_or_none()
+    dept = (
+        await session.execute(
+            scoped(select(Department), Department, tenant_id).where(Department.id == body.department_id)
+        )
+    ).scalar_one_or_none()
     if dept is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Department not found")
     prog = Program(name=body.name, department_id=body.department_id, tenant_id=tenant_id)
@@ -73,21 +92,21 @@ async def list_programs(
     return list(result.scalars().all())
 
 
-@router.post("/regulations", response_model=RegulationOut,
-             status_code=status.HTTP_201_CREATED)
+@router.post("/regulations", response_model=RegulationOut, status_code=status.HTTP_201_CREATED)
 async def create_regulation(
     body: RegulationIn,
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
     _: object = Depends(_staff),
 ) -> Regulation:
-    prog = (await session.execute(
-        scoped(select(Program), Program, tenant_id).where(Program.id == body.program_id)
-    )).scalar_one_or_none()
+    prog = (
+        await session.execute(
+            scoped(select(Program), Program, tenant_id).where(Program.id == body.program_id)
+        )
+    ).scalar_one_or_none()
     if prog is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Program not found")
-    reg = Regulation(program_id=body.program_id, code=body.code, year=body.year,
-                     tenant_id=tenant_id)
+    reg = Regulation(program_id=body.program_id, code=body.code, year=body.year, tenant_id=tenant_id)
     session.add(reg)
     await session.commit()
     await session.refresh(reg)
@@ -103,3 +122,147 @@ async def list_regulations(
     stmt = scoped(select(Regulation), Regulation, tenant_id).order_by(Regulation.id)
     result = await session.execute(stmt)
     return list(result.scalars().all())
+
+
+@router.post("/seed", status_code=status.HTTP_201_CREATED)
+async def seed_tenant_academic_data(
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(_staff),
+):
+    """Bootstraps a complete demo academic structure for a college tenant."""
+    # 1. Department
+    dept = (
+        await session.execute(
+            scoped(select(Department), Department, tenant_id).where(Department.code == "CS")
+        )
+    ).scalar_one_or_none()
+    if dept is None:
+        dept = Department(name="Computer Science & Engineering", code="CS", tenant_id=tenant_id)
+        session.add(dept)
+        await session.flush()
+
+    # 2. Program
+    prog = (
+        await session.execute(
+            scoped(select(Program), Program, tenant_id).where(Program.department_id == dept.id)
+        )
+    ).scalar_one_or_none()
+    if prog is None:
+        prog = Program(name="B.Sc. Computer Science", department_id=dept.id, tenant_id=tenant_id)
+        session.add(prog)
+        await session.flush()
+
+    # 3. Regulation
+    reg = (
+        await session.execute(
+            scoped(select(Regulation), Regulation, tenant_id).where(Regulation.program_id == prog.id)
+        )
+    ).scalar_one_or_none()
+    if reg is None:
+        reg = Regulation(program_id=prog.id, code="RCS2024", year=2024, tenant_id=tenant_id)
+        session.add(reg)
+        await session.flush()
+
+    # 4. Courses
+    c1 = (
+        await session.execute(
+            scoped(select(Course), Course, tenant_id).where(Course.code == "CS101")
+        )
+    ).scalar_one_or_none()
+    if c1 is None:
+        c1 = Course(
+            regulation_id=reg.id,
+            code="CS101",
+            title="Programming in Python",
+            credits=4,
+            part=CoursePart.MAJOR_CORE,
+            semester=1,
+            tenant_id=tenant_id,
+        )
+        session.add(c1)
+        await session.flush()
+
+    c2 = (
+        await session.execute(
+            scoped(select(Course), Course, tenant_id).where(Course.code == "CS102")
+        )
+    ).scalar_one_or_none()
+    if c2 is None:
+        c2 = Course(
+            regulation_id=reg.id,
+            code="CS102",
+            title="Data Structures & Algorithms",
+            credits=4,
+            part=CoursePart.MAJOR_CORE,
+            semester=2,
+            tenant_id=tenant_id,
+        )
+        session.add(c2)
+        await session.flush()
+
+    # 5. COs for CS101
+    co1 = (await session.execute(scoped(select(CO), CO, tenant_id).where(CO.course_id == c1.id, CO.code == "CO1"))).scalar_one_or_none()
+    if co1 is None:
+        co1 = CO(course_id=c1.id, code="CO1", statement="Understand Python syntax & control statements", tenant_id=tenant_id)
+        session.add(co1)
+        await session.flush()
+
+    # 6. POs
+    po1 = (await session.execute(scoped(select(PO), PO, tenant_id).where(PO.regulation_id == reg.id, PO.code == "PO1"))).scalar_one_or_none()
+    if po1 is None:
+        po1 = PO(regulation_id=reg.id, code="PO1", statement="Computational Knowledge & Logical Thinking", tenant_id=tenant_id)
+        session.add(po1)
+        await session.flush()
+
+    # 7. Students
+    s1 = (await session.execute(scoped(select(Student), Student, tenant_id).where(Student.roll_no == "24CS001"))).scalar_one_or_none()
+    if s1 is None:
+        s1 = Student(roll_no="24CS001", name="Aarav Sharma", batch=2024, tenant_id=tenant_id)
+        session.add(s1)
+        await session.flush()
+
+    s2 = (await session.execute(scoped(select(Student), Student, tenant_id).where(Student.roll_no == "24CS002"))).scalar_one_or_none()
+    if s2 is None:
+        s2 = Student(roll_no="24CS002", name="Ananya Roy", batch=2024, tenant_id=tenant_id)
+        session.add(s2)
+        await session.flush()
+
+    # 8. Enrollments
+    e1 = (await session.execute(scoped(select(Enrollment), Enrollment, tenant_id).where(Enrollment.student_id == s1.id, Enrollment.course_id == c1.id))).scalar_one_or_none()
+    if e1 is None:
+        e1 = Enrollment(student_id=s1.id, course_id=c1.id, tenant_id=tenant_id)
+        session.add(e1)
+
+    e2 = (await session.execute(scoped(select(Enrollment), Enrollment, tenant_id).where(Enrollment.student_id == s2.id, Enrollment.course_id == c1.id))).scalar_one_or_none()
+    if e2 is None:
+        e2 = Enrollment(student_id=s2.id, course_id=c1.id, tenant_id=tenant_id)
+        session.add(e2)
+
+    # 9. Assessment & Questions
+    asm = (await session.execute(scoped(select(Assessment), Assessment, tenant_id).where(Assessment.course_id == c1.id, Assessment.name == "CAT-1"))).scalar_one_or_none()
+    if asm is None:
+        asm = Assessment(course_id=c1.id, kind=AssessmentKind.CAT, name="CAT-1", term="2024-Odd", tenant_id=tenant_id)
+        session.add(asm)
+        await session.flush()
+
+        q1 = Question(assessment_id=asm.id, co_id=co1.id, number="Q1a", max_marks=10.0, bloom=Bloom.APPLY, tenant_id=tenant_id)
+        q2 = Question(assessment_id=asm.id, co_id=co1.id, number="Q1b", max_marks=20.0, bloom=Bloom.ANALYZE, tenant_id=tenant_id)
+        session.add_all([q1, q2])
+        await session.flush()
+
+        m1 = Mark(question_id=q1.id, student_id=s1.id, marks=8.5, tenant_id=tenant_id)
+        m2 = Mark(question_id=q2.id, student_id=s1.id, marks=14.0, tenant_id=tenant_id)
+        m3 = Mark(question_id=q1.id, student_id=s2.id, marks=4.0, tenant_id=tenant_id)  # Low score (<40%) for AI Remediation test
+        m4 = Mark(question_id=q2.id, student_id=s2.id, marks=6.0, tenant_id=tenant_id)
+        session.add_all([m1, m2, m3, m4])
+
+    await session.commit()
+
+    return {
+        "status": "seeded",
+        "department": dept.name,
+        "program": prog.name,
+        "regulation": reg.code,
+        "course": c1.code,
+    }

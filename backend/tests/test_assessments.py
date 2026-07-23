@@ -49,13 +49,18 @@ async def test_question_co_from_other_course_rejected(client, seed, reg1, course
 
 async def test_faculty_can_create_assessment(client, seed, reg1, course1, session_factory):
     from app.enums import Role
-    from app.models import User
+    from app.models import User, CourseAssignment
     from app.security import hash_password
     async with session_factory() as s:
-        s.add(User(email="fac@alpha.edu", password_hash=hash_password("pw"),
-                   role=Role.FACULTY, college_id=seed["c1"]))
+        fac = User(email="fac@alpha.edu", password_hash=hash_password("pw"),
+                   role=Role.FACULTY, college_id=seed["c1"])
+        s.add(fac)
+        await s.commit()
+        await s.refresh(fac)
+        s.add(CourseAssignment(user_id=fac.id, course_id=course1["course"], tenant_id=seed["c1"]))
         await s.commit()
     await _login(client, "fac@alpha.edu")
     r = await client.post(f"/courses/{course1['course']}/assessments",
                           json={"kind": "assignment", "name": "A1", "term": "2024-ODD"})
     assert r.status_code == 201, r.text
+
