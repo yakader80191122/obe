@@ -102,6 +102,9 @@ export default function StudentsPage() {
   async function loadInitialData() {
     setLoading(true);
     try {
+      const activeYearStr = typeof window !== "undefined" ? (localStorage.getItem("obe_academic_year") || "2026-2027") : "2026-2027";
+      const activeStartYear = Number(activeYearStr.split("-")[0]);
+
       const regs: Regulation[] = await api.listRegulations().catch(() => []);
       const progs: Program[] = await api.listPrograms().catch(() => []);
       setRegulations(regs);
@@ -113,24 +116,37 @@ export default function StudentsPage() {
         setBulkProgramId(progs[0].id);
       }
       
-      // Select the latest regulation batch year as default
-      const years = Array.from(new Set(regs.map((r: Regulation) => r.year))).sort((a: number, b: number) => b - a);
+      // Select the latest regulation batch year as default (filtered by current active academic year)
+      const years = Array.from(new Set(regs.map((r: Regulation) => r.year)))
+        .filter((y) => y <= activeStartYear)
+        .sort((a: number, b: number) => b - a);
+
+      let defaultYear: number | "" = "";
       if (years.length > 0) {
-        setSelectedBatchYear(years[0]);
-        setTargetBatchYear(years[0]);
-        setBulkBatchYear(years[0]);
+        defaultYear = years[0];
+        setSelectedBatchYear(defaultYear);
+        setTargetBatchYear(defaultYear);
+        setBulkBatchYear(defaultYear);
+      } else {
+        setSelectedBatchYear("");
+        setTargetBatchYear("");
+        setBulkBatchYear("");
       }
 
-      if (progs.length > 0 && regs.length > 0) {
-        const defaultReg = regs.find((r: Regulation) => r.program_id === progs[0].id && r.year === years[0]);
+      if (progs.length > 0 && regs.length > 0 && defaultYear !== "") {
+        const defaultReg = regs.find((r: Regulation) => r.program_id === progs[0].id && r.year === defaultYear);
         if (defaultReg) {
           const crs = await api.listCourses(defaultReg.id).catch(() => []);
           setCourses(crs);
           await fetchStudents(defaultReg.id);
         } else {
+          setStudents([]);
+          setCourses([]);
           setLoading(false);
         }
       } else {
+        setStudents([]);
+        setCourses([]);
         setLoading(false);
       }
     } catch (e) {
@@ -354,8 +370,10 @@ export default function StudentsPage() {
     }
   }
 
-  // Get list of batch years from regulations
-  const batchYears = Array.from(new Set(regulations.map((r) => r.year))).sort((a, b) => b - a);
+  const currentAcademicStartYear = Number(academicYear.split("-")[0]);
+  const batchYears = Array.from(new Set(regulations.map((r) => r.year)))
+    .filter((year) => year <= currentAcademicStartYear)
+    .sort((a, b) => b - a);
 
   return (
     <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
