@@ -86,6 +86,7 @@ export default function StudentsPage() {
         setAcademicYear(yr);
         setEnrollTerm(`${yr.split("-")[0]}-Odd`);
         setBulkTerm(`${yr.split("-")[0]}-Odd`);
+        loadInitialData();
       };
       window.addEventListener("academic_year_changed", listener);
       return () => window.removeEventListener("academic_year_changed", listener);
