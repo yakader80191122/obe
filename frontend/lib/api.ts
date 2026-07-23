@@ -66,6 +66,15 @@ export const api = {
     }),
   clearCoPsoWeight: (courseId: number, coId: number, psoId: number) =>
     req(`/courses/${courseId}/co-pso-map/${coId}/${psoId}`, { method: "DELETE" }),
+  getAssessment: (assessmentId: number) => req(`/assessments/${assessmentId}`),
+  createQuestion: (assessmentId: number, q: { co_id: number; number: string; max_marks: number; bloom: string }) =>
+    req(`/assessments/${assessmentId}/questions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(q),
+    }),
+  deleteQuestion: (assessmentId: number, questionId: number) =>
+    req(`/assessments/${assessmentId}/questions/${questionId}`, { method: "DELETE" }),
   getMarksGrid: (assessmentId: number) => req(`/assessments/${assessmentId}/marks`),
   saveMarks: (assessmentId: number,
               items: { question_id: number; student_id: number; marks: number }[]) =>

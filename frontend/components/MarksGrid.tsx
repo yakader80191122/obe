@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 
-export type Question = { id: number; number: string; max_marks: number };
+export type Question = { id: number; number: string; max_marks: number; co_id?: number; bloom?: string };
 export type Student = { id: number; roll_no: string; name: string };
 export type Mark = { question_id: number; student_id: number; marks: number };
 

@@ -73,3 +73,27 @@ async def list_questions(assessment_id: int,
             .where(Question.assessment_id == assessment_id).order_by(Question.id))
     return list((await session.execute(stmt)).scalars().all())
 
+
+@router.get("/assessments/{assessment_id}", response_model=AssessmentOut)
+async def get_assessment(assessment_id: int,
+                         tenant_id: int = Depends(get_tenant_id),
+                         session: AsyncSession = Depends(get_session),
+                         user: User = Depends(_staff)) -> Assessment:
+    assessment = await require_owned(session, Assessment, assessment_id, tenant_id)
+    await require_course_access(session, assessment.course_id, user, tenant_id)
+    return assessment
+
+
+@router.delete("/assessments/{assessment_id}/questions/{question_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_question(assessment_id: int, question_id: int,
+                          tenant_id: int = Depends(get_tenant_id),
+                          session: AsyncSession = Depends(get_session),
+                          user: User = Depends(_staff)):
+    assessment = await require_owned(session, Assessment, assessment_id, tenant_id)
+    await require_course_access(session, assessment.course_id, user, tenant_id)
+    question = await require_owned(session, Question, question_id, tenant_id)
+    if question.assessment_id != assessment_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Question not in this assessment")
+    await session.delete(question)
+    await session.commit()
+
