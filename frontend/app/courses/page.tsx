@@ -39,7 +39,7 @@ function CoursesCatalogBody() {
   const [code, setCode] = useState("");
   const [title, setTitle] = useState("");
   const [credits, setCredits] = useState(4);
-  const [part, setPart] = useState("MAJOR_CORE");
+  const [part, setPart] = useState("part_iii");
   const [semester, setSemester] = useState(1);
 
   useEffect(() => {
@@ -269,6 +269,21 @@ function CoursesCatalogBody() {
                     onChange={(e) => setTitle(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Course Part / Category</label>
+                  <select
+                    value={part}
+                    onChange={(e) => setPart(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
+                  >
+                    <option value="part_i">Part I - Foundation / Language</option>
+                    <option value="part_ii">Part II - English / Communication</option>
+                    <option value="part_iii">Part III - Core Subjects / Electives</option>
+                    <option value="part_iv">Part IV - Skill-based / Value Education</option>
+                    <option value="part_v">Part V - Extension / Co-curricular</option>
+                  </select>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
