@@ -1,0 +1,419 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
+
+type Student = {
+  id: number;
+  roll_no: string;
+  name: string;
+  regulation_id: number;
+};
+
+type Regulation = {
+  id: number;
+  code: string;
+  year: number;
+};
+
+type Course = {
+  id: number;
+  code: string;
+  title: string;
+};
+
+export default function StudentsPage() {
+  const [students, setStudents] = useState<Student[]>([]);
+  const [regulations, setRegulations] = useState<Regulation[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
+  
+  // Filters & State
+  const [academicYear, setAcademicYear] = useState("2026-2027");
+  const [selectedRegId, setSelectedRegId] = useState<number | "">("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState("");
+
+  // Create Student Modal State
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [rollNo, setRollNo] = useState("");
+  const [studentName, setStudentName] = useState("");
+  const [targetRegId, setTargetRegId] = useState<number | "">("");
+  const [busy, setBusy] = useState(false);
+
+  // Enrollment Modal State
+  const [isEnrollModalOpen, setIsEnrollModalOpen] = useState(false);
+  const [enrollStudentId, setEnrollStudentId] = useState<number | null>(null);
+  const [enrollCourseId, setEnrollCourseId] = useState<number | "">("");
+  const [enrollTerm, setEnrollTerm] = useState("2026-Odd");
+  const [enrollBusy, setEnrollBusy] = useState(false);
+
+  useEffect(() => {
+    loadInitialData();
+    if (typeof window !== "undefined") {
+      setAcademicYear(localStorage.getItem("obe_academic_year") || "2026-2027");
+      const listener = () => {
+        setAcademicYear(localStorage.getItem("obe_academic_year") || "2026-2027");
+      };
+      window.addEventListener("academic_year_changed", listener);
+      return () => window.removeEventListener("academic_year_changed", listener);
+    }
+  }, []);
+
+  async function loadInitialData() {
+    setLoading(true);
+    try {
+      const regs = await api.listRegulations().catch(() => []);
+      setRegulations(regs);
+      
+      if (regs.length > 0) {
+        const crs = await api.listCourses(regs[0].id).catch(() => []);
+        setCourses(crs);
+        setSelectedRegId(regs[0].id);
+        setTargetRegId(regs[0].id);
+        await fetchStudents(regs[0].id);
+      } else {
+        setLoading(false);
+      }
+    } catch (e) {
+      setError(String(e));
+      setLoading(false);
+    }
+  }
+
+  async function fetchStudents(regId: number) {
+    setLoading(true);
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/students?regulation_id=${regId}`, {
+        credentials: "include"
+      });
+      if (res.ok) {
+        setStudents(await res.json());
+      }
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleRegChange(regId: number) {
+    setSelectedRegId(regId);
+    setTargetRegId(regId);
+    await fetchStudents(regId);
+    const crs = await api.listCourses(regId).catch(() => []);
+    setCourses(crs);
+  }
+
+  async function handleCreateStudent(e: React.FormEvent) {
+    e.preventDefault();
+    if (!targetRegId) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/students`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          roll_no: rollNo,
+          name: studentName,
+          regulation_id: Number(targetRegId)
+        }),
+        credentials: "include"
+      });
+      if (!res.ok) throw new Error(await res.text());
+      
+      setRollNo("");
+      setStudentName("");
+      setIsModalOpen(false);
+      setToast("Student profile created successfully!");
+      if (selectedRegId) {
+        fetchStudents(Number(selectedRegId));
+      }
+    } catch (e: any) {
+      setError(e.message || String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleEnrollStudent(e: React.FormEvent) {
+    e.preventDefault();
+    if (!enrollStudentId || !enrollCourseId) return;
+    setEnrollBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/enrollments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          student_id: enrollStudentId,
+          course_id: Number(enrollCourseId),
+          term: enrollTerm
+        }),
+        credentials: "include"
+      });
+      if (!res.ok) throw new Error(await res.text());
+
+      setIsEnrollModalOpen(false);
+      setToast("Student enrolled in course successfully!");
+    } catch (e: any) {
+      setError(e.message || String(e));
+    } finally {
+      setEnrollBusy(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
+      {/* Ambient Glow */}
+      <div className="glow-effect top-10 left-1/3 !bg-[radial-gradient(circle,rgba(168,85,247,0.18)_0%,rgba(0,0,0,0)_70%)]"></div>
+
+      <div className="max-w-6xl mx-auto space-y-6 relative z-10">
+        {/* Toast */}
+        {toast && (
+          <div className="fixed top-20 right-5 z-[9999] animate-bounce p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold shadow-2xl flex items-center gap-3 backdrop-blur-md">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span>{toast}</span>
+            <button onClick={() => setToast("")} className="text-emerald-400 hover:text-white font-bold ml-2">
+              ✕
+            </button>
+          </div>
+        )}
+
+        {/* Header */}
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-6 rounded-3xl border border-slate-800 shadow-2xl">
+          <div className="flex items-center gap-4">
+            <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-blue-600 flex items-center justify-center font-bold text-2xl text-white shadow-lg shadow-purple-600/30">
+              🎓
+            </div>
+            <div>
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-2xl font-extrabold text-white tracking-tight">Student Roster Management</h1>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/15 border border-purple-500/30 text-purple-300">
+                  📅 Academic Year {academicYear}
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Manage Admission Profiles, Regulations Cohorts, and Course Enrollments
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <select
+              value={selectedRegId || ""}
+              onChange={(e) => handleRegChange(Number(e.target.value))}
+              className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-purple-300 focus:outline-none focus:border-purple-500"
+            >
+              {regulations.map((r) => (
+                <option key={r.id} value={r.id}>
+                  Regulation {r.code} ({r.year})
+                </option>
+              ))}
+            </select>
+
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-md shadow-purple-600/30 transition-all"
+            >
+              + Register Student
+            </button>
+          </div>
+        </header>
+
+        {error && (
+          <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold">
+            {error}
+          </div>
+        )}
+
+        {/* Student Table */}
+        <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+              <span>👤</span> Active Students ({students.length})
+            </h2>
+          </div>
+
+          {loading ? (
+            <div className="h-40 glass-card rounded-2xl animate-pulse"></div>
+          ) : students.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-400">
+              No students registered under this regulation.
+            </div>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-800 text-left text-slate-400">
+                  <th className="py-3 px-3">Roll Number</th>
+                  <th className="py-3 px-3">Student Name</th>
+                  <th className="py-3 px-3">Regulation Cohort</th>
+                  <th className="py-3 px-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {students.map((s) => (
+                  <tr key={s.id} className="hover:bg-slate-800/20 transition-colors">
+                    <td className="py-3.5 px-3 font-mono text-slate-200">{s.roll_no}</td>
+                    <td className="py-3.5 px-3 font-semibold text-slate-200">{s.name}</td>
+                    <td className="py-3.5 px-3">
+                      <span className="text-xs font-bold uppercase text-purple-400 px-2.5 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/20">
+                        {regulations.find((r) => r.id === s.regulation_id)?.code || "RCS2024"}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-3 text-right">
+                      <button
+                        onClick={() => {
+                          setEnrollStudentId(s.id);
+                          setIsEnrollModalOpen(true);
+                        }}
+                        className="border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-300 hover:bg-slate-800 transition-all"
+                      >
+                        ⚡ Enroll in Course
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        {/* Modal: Register Student */}
+        {isModalOpen && (
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 className="text-base font-bold text-white">Register Student Profile</h3>
+                <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white font-bold">
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateStudent} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Roll Number</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. 24CS001"
+                    value={rollNo}
+                    onChange={(e) => setRollNo(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Student Full Name</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Aarav Sharma"
+                    value={studentName}
+                    onChange={(e) => setStudentName(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Regulation cohort</label>
+                  <select
+                    value={targetRegId}
+                    onChange={(e) => setTargetRegId(Number(e.target.value))}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white uppercase font-semibold focus:outline-none focus:border-purple-500"
+                  >
+                    {regulations.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.code} ({r.year})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md shadow-purple-600/30 disabled:opacity-50"
+                  >
+                    {busy ? "Registering..." : "Register Profile"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: Enroll Student */}
+        {isEnrollModalOpen && (
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 className="text-base font-bold text-white">Enroll in Course</h3>
+                <button onClick={() => setIsEnrollModalOpen(false)} className="text-slate-400 hover:text-white font-bold">
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleEnrollStudent} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Course</label>
+                  <select
+                    required
+                    value={enrollCourseId}
+                    onChange={(e) => setEnrollCourseId(Number(e.target.value))}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
+                  >
+                    <option value="">-- Choose Course --</option>
+                    {courses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        [{c.code}] {c.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Term / Semester</label>
+                  <select
+                    value={enrollTerm}
+                    onChange={(e) => setEnrollTerm(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                  >
+                    <option value="2026-Odd">2026 - Odd Semester</option>
+                    <option value="2026-Even">2026 - Even Semester</option>
+                  </select>
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsEnrollModalOpen(false)}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={enrollBusy}
+                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md"
+                  >
+                    {enrollBusy ? "Enrolling..." : "Enroll Student"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

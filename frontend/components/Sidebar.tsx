@@ -82,6 +82,7 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
       items: [
         { label: "Org & Depts", href: "/org", icon: "🏢" },
         { label: "Courses & Matrix", href: "/courses", icon: "📚" },
+        { label: "Students & Roster", href: "/students", icon: "🎓" },
       ],
     },
     {
