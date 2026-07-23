@@ -423,73 +423,87 @@ export default function StudentsPage() {
         )}
 
         {/* Header */}
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-6 rounded-3xl border border-slate-800 shadow-2xl">
-          <div className="flex items-center gap-4">
-            <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-blue-600 flex items-center justify-center font-bold text-2xl text-white shadow-lg shadow-purple-600/30">
-              🎓
-            </div>
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h1 className="text-2xl font-extrabold text-white tracking-tight">Student Roster Management</h1>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/15 border border-purple-500/30 text-purple-300">
-                  📅 Academic Year {academicYear}
-                </span>
+        <header className="glass-panel p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-5">
+          {/* Row 1: Title & Info */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-blue-600 flex items-center justify-center font-bold text-2xl text-white shadow-lg shadow-purple-600/30">
+                🎓
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Manage Admission Profiles, Degree Cohorts, and Program Enrollments
-              </p>
+              <div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="text-2xl font-extrabold text-white tracking-tight">Student Roster Management</h1>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/15 border border-purple-500/30 text-purple-300">
+                    📅 Academic Year {academicYear}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Manage Admission Profiles, Degree Cohorts, and Program Enrollments
+                </p>
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            {/* Program Dropdown Filter */}
-            <select
-              value={selectedProgramId}
-              onChange={(e) => handleProgramFilterChange(Number(e.target.value))}
-              className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-purple-300 focus:outline-none focus:border-purple-500"
-            >
-              {programs.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+          {/* Row 2: Filters & Action Buttons */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-4 border-t border-slate-800/60">
+            {/* Left: Filter Selectors */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Filter Program</span>
+                <select
+                  value={selectedProgramId}
+                  onChange={(e) => handleProgramFilterChange(Number(e.target.value))}
+                  className="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs font-bold text-purple-300 focus:outline-none focus:border-purple-500 min-w-[200px]"
+                >
+                  {programs.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            {/* Semester Dropdown Filter */}
-            <select
-              value={selectedSemesterFilter}
-              onChange={(e) => setSelectedSemesterFilter(e.target.value === "" ? "" : e.target.value === "not_promoted" ? "not_promoted" : Number(e.target.value))}
-              className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-purple-300 focus:outline-none focus:border-purple-500"
-            >
-              <option value="">-- All Semesters --</option>
-              <option value="not_promoted">Not Enrolled Yet</option>
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
-                <option key={sem} value={sem}>
-                  Semester {sem}
-                </option>
-              ))}
-            </select>
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Filter Semester</span>
+                <select
+                  value={selectedSemesterFilter}
+                  onChange={(e) => setSelectedSemesterFilter(e.target.value === "" ? "" : e.target.value === "not_promoted" ? "not_promoted" : Number(e.target.value))}
+                  className="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs font-bold text-purple-300 focus:outline-none focus:border-purple-500 min-w-[180px]"
+                >
+                  <option value="">-- All Semesters --</option>
+                  <option value="not_promoted">Not Enrolled Yet</option>
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
+                    <option key={sem} value={sem}>
+                      Semester {sem}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-            <button
-              onClick={() => setIsBulkOpen(true)}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-200 transition-all flex items-center gap-1.5"
-            >
-              ⚡ Bulk Promote / Enroll
-            </button>
+            {/* Right: Action Buttons */}
+            <div className="flex flex-wrap items-center gap-2.5 lg:self-end">
+              <button
+                onClick={() => setIsBulkOpen(true)}
+                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-200 transition-all flex items-center gap-1.5"
+              >
+                ⚡ Bulk Promote / Enroll
+              </button>
 
-            <button
-              onClick={() => setIsBulkImportOpen(true)}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-200 transition-all flex items-center gap-1.5"
-            >
-              📤 Bulk Import (CSV)
-            </button>
+              <button
+                onClick={() => setIsBulkImportOpen(true)}
+                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-200 transition-all flex items-center gap-1.5"
+              >
+                📤 Bulk Import (CSV)
+              </button>
 
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-md shadow-purple-600/30 transition-all"
-            >
-              + Register Student
-            </button>
+              <button
+                onClick={() => setIsModalOpen(true)}
+                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-md shadow-purple-600/30 transition-all"
+              >
+                + Register Student
+              </button>
+            </div>
           </div>
         </header>
 
