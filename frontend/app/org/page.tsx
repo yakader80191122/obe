@@ -16,7 +16,7 @@ export default function OrgPage() {
   const [seeding, setSeeding] = useState(false);
   const [toast, setToast] = useState("");
 
-  const [academicYear, setAcademicYear] = useState("2024-2025");
+  const [academicYear, setAcademicYear] = useState("2026-2027");
 
   // Modal States
   const [isDeptModalOpen, setIsDeptModalOpen] = useState(false);
@@ -35,10 +35,10 @@ export default function OrgPage() {
   useEffect(() => {
     loadData();
     if (typeof window !== "undefined") {
-      const yr = localStorage.getItem("obe_academic_year") || "2024-2025";
+      const yr = localStorage.getItem("obe_academic_year") || "2026-2027";
       setAcademicYear(yr);
       const listener = () => {
-        setAcademicYear(localStorage.getItem("obe_academic_year") || "2024-2025");
+        setAcademicYear(localStorage.getItem("obe_academic_year") || "2026-2027");
       };
       window.addEventListener("academic_year_changed", listener);
       return () => window.removeEventListener("academic_year_changed", listener);
