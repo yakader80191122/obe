@@ -27,7 +27,7 @@ export default function AssessmentsCatalogPage() {
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCourseId, setSelectedCourseId] = useState<number | "">("");
-  const [kind, setKind] = useState("CAT");
+  const [kind, setKind] = useState("internal_test");
   const [name, setName] = useState("CAT-1");
   const [term, setTerm] = useState("2026-Odd");
 
@@ -220,10 +220,9 @@ export default function AssessmentsCatalogPage() {
                       onChange={(e) => setKind(e.target.value)}
                       className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
                     >
-                      <option value="CAT">Continuous Assessment (CAT)</option>
-                      <option value="ASSIGNMENT">Assignment</option>
-                      <option value="SEMESTER_EXAM">Semester Exam</option>
-                      <option value="QUIZ">Quiz</option>
+                      <option value="internal_test">Continuous Assessment (CAT)</option>
+                      <option value="assignment">Assignment</option>
+                      <option value="end_sem">Semester Exam</option>
                     </select>
                   </div>
 
