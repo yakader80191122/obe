@@ -49,12 +49,7 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
     router.push("/login");
   }
 
-  const [academicYear, setAcademicYear] = useState(() => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("obe_academic_year") || "2026-2027";
-    }
-    return "2026-2027";
-  });
+  const [academicYear, setAcademicYear] = useState("2026-2027");
 
   function handleYearChange(year: string) {
     setAcademicYear(year);
