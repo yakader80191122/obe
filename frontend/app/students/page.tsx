@@ -35,7 +35,7 @@ export default function StudentsPage() {
   const [programs, setPrograms] = useState<Program[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   
-  // Filters & State
+  // Filters & State - starts strictly as 2026-2027
   const [academicYear, setAcademicYear] = useState("2026-2027");
   const [selectedRegId, setSelectedRegId] = useState<number | "">("");
   const [loading, setLoading] = useState(true);
@@ -59,9 +59,9 @@ export default function StudentsPage() {
   useEffect(() => {
     loadInitialData();
     if (typeof window !== "undefined") {
-      const initYr = localStorage.getItem("obe_academic_year") || "2026-2027";
-      setAcademicYear(initYr);
-      setEnrollTerm(`${initYr.split("-")[0]}-Odd`);
+      // Force 2026-2027 active year on page load/refresh
+      setAcademicYear("2026-2027");
+      setEnrollTerm("2026-Odd");
       
       const listener = () => {
         const yr = localStorage.getItem("obe_academic_year") || "2026-2027";
@@ -148,7 +148,6 @@ export default function StudentsPage() {
       if (Number(targetRegId) === Number(selectedRegId)) {
         setStudents((prev) => [...prev, newStudentObj].sort((a, b) => a.roll_no.localeCompare(b.roll_no)));
       } else {
-        // Switch regulation filter to the one where student was created
         setSelectedRegId(Number(targetRegId));
         await fetchStudents(Number(targetRegId));
       }
@@ -270,6 +269,7 @@ export default function StudentsPage() {
                   <th className="py-3 px-3">Roll Number</th>
                   <th className="py-3 px-3">Student Name</th>
                   <th className="py-3 px-3">Degree Program</th>
+                  <th className="py-3 px-3">Current Semester</th>
                   <th className="py-3 px-3">Regulation Cohort</th>
                   <th className="py-3 px-3 text-right">Actions</th>
                 </tr>
@@ -278,12 +278,24 @@ export default function StudentsPage() {
                 {students.map((s) => {
                   const reg = regulations.find((r) => r.id === s.regulation_id);
                   const prog = programs.find((p) => p.id === reg?.program_id);
+                  
+                  // Calculate dynamic current semester based on selected academicYear
+                  const startYear = Number(academicYear.split("-")[0]);
+                  const regYear = reg?.year || 2024;
+                  const semMultiplier = enrollTerm.endsWith("Odd") ? 1 : 2;
+                  const calculatedSem = Math.max(1, (startYear - regYear) * 2 + semMultiplier);
+
                   return (
                     <tr key={s.id} className="hover:bg-slate-800/20 transition-colors">
                       <td className="py-3.5 px-3 font-mono text-slate-200">{s.roll_no}</td>
                       <td className="py-3.5 px-3 font-semibold text-slate-200">{s.name}</td>
                       <td className="py-3.5 px-3 text-slate-300 font-semibold text-xs">
                         {prog?.name || "B.Sc. Computer Science"}
+                      </td>
+                      <td className="py-3.5 px-3">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 border border-blue-500/30 text-blue-300">
+                          Semester {calculatedSem} 📖
+                        </span>
                       </td>
                       <td className="py-3.5 px-3">
                         <span className="text-xs font-bold uppercase text-purple-400 px-2.5 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/20">
