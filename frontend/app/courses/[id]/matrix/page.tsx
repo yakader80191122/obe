@@ -85,9 +85,9 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
   }
 
   return (
-    <main className="mx-auto mt-12 max-w-4xl p-6 md:p-10 space-y-8 text-slate-100 bg-[#090d16] min-h-screen">
+    <div className="space-y-6 max-w-5xl mx-auto">
       {/* Navigation Link Back */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <Link
           href="/courses"
           className="text-xs font-bold text-purple-400 hover:text-purple-300 flex items-center gap-1.5"
@@ -105,20 +105,20 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
       </div>
 
       <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
-        <h1 className="text-xl font-extrabold tracking-tight">CO Correlation Matrix</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-white">CO Correlation Matrix</h1>
         <p className="text-xs text-slate-400">
           Set the correlation weight (1–3) for each course outcome against every program outcome.
         </p>
 
-        <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-800">
+        <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-805">
           <CorrelationMatrix rowHead="CO \ PO" cos={cos} cols={pos} cells={poCells} onChange={onPoChange} />
         </div>
       </div>
 
       {psos.length > 0 && (
         <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
-          <h2 className="text-lg font-bold">CO–PSO Matrix</h2>
-          <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-800">
+          <h2 className="text-lg font-bold text-white">CO–PSO Matrix</h2>
+          <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-805">
             <CorrelationMatrix rowHead="CO \ PSO" cos={cos} cols={psos} cells={psoCells} onChange={onPsoChange} />
           </div>
         </div>
@@ -141,7 +141,7 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
                 placeholder="e.g. CO1"
                 value={newCoCode}
                 onChange={(e) => setNewCoCode(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white uppercase font-bold"
+                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs text-white uppercase font-bold focus:outline-none"
               />
             </div>
             <div className="col-span-2">
@@ -152,7 +152,7 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
                 placeholder="e.g. Apply control flow construct to write Python code"
                 value={newCoStatement}
                 onChange={(e) => setNewCoStatement(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs text-white focus:outline-none"
               />
             </div>
           </div>
@@ -166,6 +166,6 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
           </button>
         </form>
       </div>
-    </main>
+    </div>
   );
 }
