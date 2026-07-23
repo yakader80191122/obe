@@ -333,6 +333,8 @@ export default function OrgPage() {
                       onClick={() => {
                         setSelectedDeptFilter(null);
                         setSelectedProgFilter(null);
+                        setProgPage(1);
+                        setRegPage(1);
                       }}
                       className="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full hover:bg-purple-500/30 transition-all font-bold"
                     >
@@ -351,7 +353,9 @@ export default function OrgPage() {
                     key={d.id}
                     onClick={() => {
                       setSelectedDeptFilter(selectedDeptFilter === d.id ? null : d.id);
-                      setSelectedProgFilter(null); // clear subprogram filters
+                      setSelectedProgFilter(null);
+                      setProgPage(1);
+                      setRegPage(1);
                     }}
                     className={`p-4 rounded-2xl cursor-pointer flex items-center justify-between border transition-all ${
                       selectedDeptFilter === d.id
@@ -409,7 +413,10 @@ export default function OrgPage() {
                   </h2>
                   {selectedProgFilter !== null && (
                     <button
-                      onClick={() => setSelectedProgFilter(null)}
+                      onClick={() => {
+                        setSelectedProgFilter(null);
+                        setRegPage(1);
+                      }}
                       className="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full hover:bg-purple-500/30 transition-all font-bold"
                     >
                       Clear ✕
@@ -425,7 +432,10 @@ export default function OrgPage() {
                 {programs.map((p) => (
                   <div
                     key={p.id}
-                    onClick={() => setSelectedProgFilter(selectedProgFilter === p.id ? null : p.id)}
+                    onClick={() => {
+                      setSelectedProgFilter(selectedProgFilter === p.id ? null : p.id);
+                      setRegPage(1);
+                    }}
                     className={`p-4 rounded-2xl cursor-pointer flex items-center justify-between border transition-all ${
                       selectedProgFilter === p.id
                         ? "bg-purple-600/10 border-purple-500 shadow-lg shadow-purple-500/10"
