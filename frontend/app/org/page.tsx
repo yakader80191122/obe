@@ -131,9 +131,9 @@ export default function OrgPage() {
       <div className="glow-effect bottom-20 right-10 !bg-[radial-gradient(circle,rgba(168,85,247,0.18)_0%,rgba(0,0,0,0)_70%)]"></div>
 
       <div className="max-w-7xl mx-auto space-y-8 relative z-10">
-        {/* Toast Notification */}
-        {toast && (
-          <div className="fixed top-5 right-5 z-50 animate-bounce p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold shadow-2xl flex items-center gap-3 backdrop-blur-md">
+         {/* Toast Notification */}
+         {toast && (
+           <div className="fixed top-20 right-5 z-[9999] animate-bounce p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold shadow-2xl flex items-center gap-3 backdrop-blur-md">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
             <span>{toast}</span>
             <button onClick={() => setToast("")} className="text-emerald-400 hover:text-white font-bold ml-2">
