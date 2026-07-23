@@ -49,6 +49,16 @@ export default function MarksPage({ params }: { params: Promise<{ id: string }> 
     return () => { active = false; };
   }, [fetchAll, apply, loadMetaData]);
 
+  // Sync Bloom level with selected CO
+  useEffect(() => {
+    if (newQCoId && cos.length > 0) {
+      const selectedCo = cos.find((c) => c.id === Number(newQCoId));
+      if (selectedCo && selectedCo.bloom) {
+        setNewQBloom(selectedCo.bloom);
+      }
+    }
+  }, [newQCoId, cos]);
+
   async function onChange(questionId: number, studentId: number, marks: number) {
     await api.saveMarks(assessmentId, [{ question_id: questionId, student_id: studentId, marks }]);
     apply(await fetchAll());

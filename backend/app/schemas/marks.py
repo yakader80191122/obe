@@ -1,4 +1,5 @@
 from pydantic import BaseModel, ConfigDict, Field
+from app.enums import Bloom
 
 
 class MarkIn(BaseModel):
@@ -20,6 +21,8 @@ class QuestionCell(BaseModel):
     id: int
     number: str
     max_marks: float
+    co_id: int
+    bloom: Bloom
 
 
 class StudentCell(BaseModel):
