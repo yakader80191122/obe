@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_session
 from app.enums import Role
 from app.models import (
+    Assessment,
     CQIAction,
     Course,
     Department,
@@ -88,18 +89,20 @@ async def get_dashboard_summary(
 
     courses_summary = []
     for c in courses_res:
-        # Calculate real course attainment if marks exist
         c_marks = (
             await session.execute(
                 select(func.sum(Mark.marks))
                 .join(Question, Mark.question_id == Question.id)
-                .where(Question.course_id == c.id, Mark.tenant_id == tenant_id)
+                .join(Assessment, Question.assessment_id == Assessment.id)
+                .where(Assessment.course_id == c.id, Mark.tenant_id == tenant_id)
             )
         ).scalar() or 0.0
 
         c_q_max = (
             await session.execute(
-                select(func.sum(Question.max_marks)).where(Question.course_id == c.id, Question.tenant_id == tenant_id)
+                select(func.sum(Question.max_marks))
+                .join(Assessment, Question.assessment_id == Assessment.id)
+                .where(Assessment.course_id == c.id, Question.tenant_id == tenant_id)
             )
         ).scalar() or 0.0
 
