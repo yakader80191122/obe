@@ -77,15 +77,18 @@ export default function StudentsPage() {
   useEffect(() => {
     loadInitialData();
     if (typeof window !== "undefined") {
-      setAcademicYear("2026-2027");
-      setEnrollTerm("2026-Odd");
-      setBulkTerm("2026-Odd");
+      const initialYr = localStorage.getItem("obe_academic_year") || "2026-2027";
+      const startYear = initialYr.split("-")[0].trim();
+      setAcademicYear(initialYr);
+      setEnrollTerm(`${startYear}-Odd`);
+      setBulkTerm(`${startYear}-Odd`);
       
       const listener = () => {
         const yr = localStorage.getItem("obe_academic_year") || "2026-2027";
+        const yrStart = yr.split("-")[0].trim();
         setAcademicYear(yr);
-        setEnrollTerm(`${yr.split("-")[0]}-Odd`);
-        setBulkTerm(`${yr.split("-")[0]}-Odd`);
+        setEnrollTerm(`${yrStart}-Odd`);
+        setBulkTerm(`${yrStart}-Odd`);
         loadInitialData();
       };
       window.addEventListener("academic_year_changed", listener);
@@ -110,7 +113,7 @@ export default function StudentsPage() {
     setLoading(true);
     try {
       const activeYearStr = typeof window !== "undefined" ? (localStorage.getItem("obe_academic_year") || "2026-2027") : "2026-2027";
-      const activeStartYear = Number(activeYearStr.split("-")[0]);
+      const activeStartYear = Number(activeYearStr.split("-")[0].trim());
 
       const regs: Regulation[] = await api.listRegulations().catch(() => []);
       const progs: Program[] = await api.listPrograms().catch(() => []);
@@ -154,7 +157,7 @@ export default function StudentsPage() {
     setLoading(true);
     try {
       const activeYearStr = typeof window !== "undefined" ? (localStorage.getItem("obe_academic_year") || "2026-2027") : "2026-2027";
-      const activeStartYear = Number(activeYearStr.split("-")[0]);
+      const activeStartYear = Number(activeYearStr.split("-")[0].trim());
       
       const activeRegs = (regsList || regulations).filter((r) => r.program_id === progId && r.year <= activeStartYear);
       if (activeRegs.length === 0) {
@@ -196,7 +199,7 @@ export default function StudentsPage() {
     if (progId !== "") {
       // Load all courses for regulations of this program
       const activeYearStr = typeof window !== "undefined" ? (localStorage.getItem("obe_academic_year") || "2026-2027") : "2026-2027";
-      const activeStartYear = Number(activeYearStr.split("-")[0]);
+      const activeStartYear = Number(activeYearStr.split("-")[0].trim());
       const activeRegs = regulations.filter((r) => r.program_id === Number(progId) && r.year <= activeStartYear);
       const courseLists = await Promise.all(
         activeRegs.map(r => api.listCourses(r.id).catch(() => []))
@@ -371,7 +374,7 @@ export default function StudentsPage() {
     }
   }
 
-  const currentAcademicStartYear = Number(academicYear.split("-")[0]);
+  const currentAcademicStartYear = Number(academicYear.split("-")[0].trim());
   const batchYears = Array.from(new Set(regulations.map((r) => r.year)))
     .filter((year) => year <= currentAcademicStartYear)
     .sort((a, b) => b - a);
@@ -645,10 +648,10 @@ export default function StudentsPage() {
                     onChange={(e) => setEnrollTerm(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
                   >
-                    <option value={`${academicYear.split("-")[0]}-Odd`}>
+                    <option value={`${academicYear.split("-")[0].trim()}-Odd`}>
                       {academicYear} - Odd Semester
                     </option>
-                    <option value={`${academicYear.split("-")[0]}-Even`}>
+                    <option value={`${academicYear.split("-")[0].trim()}-Even`}>
                       {academicYear} - Even Semester
                     </option>
                   </select>
@@ -748,10 +751,10 @@ export default function StudentsPage() {
                     onChange={(e) => setBulkTerm(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
                   >
-                    <option value={`${academicYear.split("-")[0]}-Odd`}>
+                    <option value={`${academicYear.split("-")[0].trim()}-Odd`}>
                       {academicYear} - Odd Semester
                     </option>
-                    <option value={`${academicYear.split("-")[0]}-Even`}>
+                    <option value={`${academicYear.split("-")[0].trim()}-Even`}>
                       {academicYear} - Even Semester
                     </option>
                   </select>
