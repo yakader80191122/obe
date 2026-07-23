@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -69,3 +69,16 @@ async def list_cos(course_id: int,
     stmt = (scoped(select(CO), CO, tenant_id)
             .where(CO.course_id == course_id).order_by(CO.id))
     return list((await session.execute(stmt)).scalars().all())
+
+
+@router.delete("/courses/{course_id}/cos/{co_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_co(course_id: int, co_id: int,
+                    tenant_id: int = Depends(get_tenant_id),
+                    session: AsyncSession = Depends(get_session),
+                    _: object = Depends(_staff)):
+    await require_owned(session, Course, course_id, tenant_id)
+    co = await require_owned(session, CO, co_id, tenant_id)
+    if co.course_id != course_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "CO not in this course")
+    await session.delete(co)
+    await session.commit()

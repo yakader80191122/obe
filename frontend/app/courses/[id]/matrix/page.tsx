@@ -85,6 +85,16 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
     }
   }
 
+  async function handleDeleteCo(coId: number) {
+    if (!confirm("Are you sure you want to delete this Course Outcome? All its PO mapping values will also be deleted.")) return;
+    try {
+      await api.deleteCo(courseId, coId);
+      apply(await fetchAll());
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to delete Course Outcome");
+    }
+  }
+
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       {/* Navigation Link Back */}
@@ -124,6 +134,46 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
           </div>
         </div>
       )}
+
+      {/* Course Outcomes List (Descriptions & Delete) */}
+      <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
+        <h2 className="text-lg font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <span>📋</span> Registered Course Outcomes ({cos.length})
+        </h2>
+
+        {cos.length === 0 ? (
+          <p className="text-xs text-slate-500 italic">No outcomes added for this course yet. Use the form below to add one.</p>
+        ) : (
+          <div className="divide-y divide-slate-850">
+            {cos.map((co) => (
+              <div key={co.id} className="py-3.5 flex items-start justify-between gap-4 group">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-xs font-mono font-extrabold text-purple-400 px-2 py-0.5 rounded bg-purple-500/10 border border-purple-500/20">
+                      {co.code}
+                    </span>
+                    {co.bloom && (
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 py-0.5 rounded bg-slate-800 border border-slate-700/50">
+                        Bloom: {co.bloom.toUpperCase()}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs font-semibold text-slate-200 mt-1.5 leading-relaxed">
+                    {co.statement}
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => handleDeleteCo(co.id)}
+                  className="px-2.5 py-1.5 rounded-lg border border-rose-500/30 text-rose-400 hover:bg-rose-500 hover:text-white transition-all text-xs font-bold flex items-center gap-1 opacity-60 group-hover:opacity-100"
+                >
+                  🗑️ Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Add Course Outcome Form */}
       <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4 max-w-xl">

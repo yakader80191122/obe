@@ -1,6 +1,6 @@
 "use client";
 
-export type CO = { id: number; code: string };
+export type CO = { id: number; code: string; statement?: string; bloom?: string };
 export type Outcome = { id: number; code: string };
 export type Cell = { co_id: number; col_id: number; weight: number };
 

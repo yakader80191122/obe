@@ -44,6 +44,8 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code, statement, bloom }),
     }),
+  deleteCo: (courseId: number, coId: number) =>
+    req(`/courses/${courseId}/cos/${coId}`, { method: "DELETE" }),
   getCoPoMap: (courseId: number) => req(`/courses/${courseId}/co-po-map`),
   setCoPoWeight: (courseId: number, coId: number, poId: number, weight: number) =>
     req(`/courses/${courseId}/co-po-map`, {
