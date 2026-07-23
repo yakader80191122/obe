@@ -81,6 +81,39 @@ export default function OrgPage() {
     }
   }
 
+  async function handleDeleteDept(id: number) {
+    if (!confirm("Are you sure you want to delete this Department? This will delete all linked programs and regulations!")) return;
+    try {
+      await api.deleteDepartment(id);
+      setToast("Department deleted successfully!");
+      await loadData();
+    } catch (e: any) {
+      alert("Failed to delete Department. It might have active dependent courses or students.");
+    }
+  }
+
+  async function handleDeleteProg(id: number) {
+    if (!confirm("Are you sure you want to delete this Program?")) return;
+    try {
+      await api.deleteProgram(id);
+      setToast("Program deleted successfully!");
+      await loadData();
+    } catch (e: any) {
+      alert("Failed to delete Program. It might have active dependent regulations.");
+    }
+  }
+
+  async function handleDeleteReg(id: number) {
+    if (!confirm("Are you sure you want to delete this Regulation?")) return;
+    try {
+      await api.deleteRegulation(id);
+      setToast("Regulation deleted successfully!");
+      await loadData();
+    } catch (e: any) {
+      alert("Failed to delete Regulation. It might have active courses, marks, or students.");
+    }
+  }
+
   async function handleCreateDept(e: React.FormEvent) {
     e.preventDefault();
     if (!deptName || !deptCode) return;
@@ -230,9 +263,14 @@ export default function OrgPage() {
                     <h3 className="text-sm font-bold text-white">{d.name}</h3>
                     <span className="text-[10px] font-mono font-bold text-purple-400">{d.code}</span>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                    Active
-                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={() => handleDeleteDept(d.id)}
+                      className="text-[10px] uppercase tracking-wider font-extrabold text-rose-500 hover:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-1 rounded-lg transition-all"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -254,11 +292,19 @@ export default function OrgPage() {
                 <div key={p.id} className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
                   <div>
                     <h3 className="text-sm font-bold text-white">{p.name}</h3>
-                    <span className="text-[10px] text-slate-500">Dept ID #{p.department_id}</span>
+                    <span className="text-[10px] text-slate-500 font-medium">Dept ID #{p.department_id}</span>
                   </div>
-                  <Link href="/courses" className="text-xs font-bold text-cyan-400 hover:underline">
-                    View Courses ➔
-                  </Link>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <Link href="/courses" className="text-xs font-bold text-cyan-400 hover:underline">
+                      Courses
+                    </Link>
+                    <button
+                      onClick={() => handleDeleteProg(p.id)}
+                      className="text-[10px] uppercase tracking-wider font-extrabold text-rose-500 hover:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-1 rounded-lg transition-all"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -280,11 +326,19 @@ export default function OrgPage() {
                 <div key={r.id} className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
                   <div>
                     <h3 className="text-sm font-bold text-white">{r.code}</h3>
-                    <span className="text-[10px] text-slate-400">Year {r.year}</span>
+                    <span className="text-[10px] text-slate-400 font-medium">Year {r.year}</span>
                   </div>
-                  <Link href={`/regulations/${r.id}/cqi`} className="text-xs font-bold text-purple-300 hover:underline">
-                    CQI Matrix ➔
-                  </Link>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <Link href={`/regulations/${r.id}/cqi`} className="text-xs font-bold text-purple-300 hover:underline">
+                      CQI
+                    </Link>
+                    <button
+                      onClick={() => handleDeleteReg(r.id)}
+                      className="text-[10px] uppercase tracking-wider font-extrabold text-rose-500 hover:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-1 rounded-lg transition-all"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

@@ -38,7 +38,8 @@ export default function StudentsPage() {
   
   // Filters & State
   const [academicYear, setAcademicYear] = useState("2026-2027");
-  const [selectedRegId, setSelectedRegId] = useState<number | "">("");
+  const [selectedProgramId, setSelectedProgramId] = useState<number | "">("");
+  const [selectedBatchYear, setSelectedBatchYear] = useState<number | "">("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState("");
@@ -47,7 +48,8 @@ export default function StudentsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [rollNo, setRollNo] = useState("");
   const [studentName, setStudentName] = useState("");
-  const [targetRegId, setTargetRegId] = useState<number | "">("");
+  const [targetProgramId, setTargetProgramId] = useState<number | "">("");
+  const [targetBatchYear, setTargetBatchYear] = useState<number | "">("");
   const [busy, setBusy] = useState(false);
 
   // Enrollment Modal State
@@ -57,9 +59,10 @@ export default function StudentsPage() {
   const [enrollTerm, setEnrollTerm] = useState("2026-Odd");
   const [enrollBusy, setEnrollBusy] = useState(false);
 
-  // Bulk Promotion Modal State (Filtered by Program)
+  // Bulk Promotion Modal State
   const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [bulkProgramId, setBulkProgramId] = useState<number | "">("");
+  const [bulkBatchYear, setBulkBatchYear] = useState<number | "">("");
   const [bulkCourseId, setBulkCourseId] = useState<number | "">("");
   const [bulkTerm, setBulkTerm] = useState("2026-Odd");
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -82,26 +85,43 @@ export default function StudentsPage() {
     }
   }, []);
 
+  // Filter courses based on bulk promotion selections
+  const bulkCourses = courses.filter((c) => {
+    const matchingReg = regulations.find((r) => r.program_id === Number(bulkProgramId) && r.year === Number(bulkBatchYear));
+    return matchingReg ? c.semester > 0 : false; // we'll fetch them dynamically on program/batch selection
+  });
+
   async function loadInitialData() {
     setLoading(true);
     try {
-      const [regs, progs] = await Promise.all([
-        api.listRegulations().catch(() => []),
-        api.listPrograms().catch(() => []),
-      ]);
+      const regs: Regulation[] = await api.listRegulations().catch(() => []);
+      const progs: Program[] = await api.listPrograms().catch(() => []);
       setRegulations(regs);
       setPrograms(progs);
       
       if (progs.length > 0) {
+        setSelectedProgramId(progs[0].id);
+        setTargetProgramId(progs[0].id);
         setBulkProgramId(progs[0].id);
       }
       
-      if (regs.length > 0) {
-        const crs = await api.listCourses(regs[0].id).catch(() => []);
-        setCourses(crs);
-        setSelectedRegId(regs[0].id);
-        setTargetRegId(regs[0].id);
-        await fetchStudents(regs[0].id);
+      // Select the latest regulation batch year as default
+      const years = Array.from(new Set(regs.map((r: Regulation) => r.year))).sort((a: number, b: number) => b - a);
+      if (years.length > 0) {
+        setSelectedBatchYear(years[0]);
+        setTargetBatchYear(years[0]);
+        setBulkBatchYear(years[0]);
+      }
+
+      if (progs.length > 0 && regs.length > 0) {
+        const defaultReg = regs.find((r: Regulation) => r.program_id === progs[0].id && r.year === years[0]);
+        if (defaultReg) {
+          const crs = await api.listCourses(defaultReg.id).catch(() => []);
+          setCourses(crs);
+          await fetchStudents(defaultReg.id);
+        } else {
+          setLoading(false);
+        }
       } else {
         setLoading(false);
       }
@@ -127,33 +147,49 @@ export default function StudentsPage() {
     }
   }
 
-  async function handleRegChange(regId: number) {
-    setSelectedRegId(regId);
-    setTargetRegId(regId);
-    await fetchStudents(regId);
-    const crs = await api.listCourses(regId).catch(() => []);
-    setCourses(crs);
+  async function handleFilterChange(progId: number | "", yearVal: number | "") {
+    setSelectedProgramId(progId);
+    setSelectedBatchYear(yearVal);
+    
+    if (progId !== "" && yearVal !== "") {
+      const reg = regulations.find((r) => r.program_id === Number(progId) && r.year === Number(yearVal));
+      if (reg) {
+        await fetchStudents(reg.id);
+        const crs = await api.listCourses(reg.id).catch(() => []);
+        setCourses(crs);
+      } else {
+        setStudents([]);
+        setCourses([]);
+      }
+    }
   }
 
-  async function handleBulkProgramChange(progId: number) {
+  async function handleBulkSelectionsChange(progId: number | "", yearVal: number | "") {
     setBulkProgramId(progId);
-    // Find regulation for this program to load matching courses
-    const matchingReg = regulations.find((r) => r.program_id === progId);
-    if (matchingReg) {
-      const crs = await api.listCourses(matchingReg.id).catch(() => []);
-      setCourses(crs);
-    } else {
-      setCourses([]);
+    setBulkBatchYear(yearVal);
+    if (progId !== "" && yearVal !== "") {
+      const reg = regulations.find((r) => r.program_id === Number(progId) && r.year === Number(yearVal));
+      if (reg) {
+        const crs = await api.listCourses(reg.id).catch(() => []);
+        setCourses(crs);
+      } else {
+        setCourses([]);
+      }
     }
   }
 
   async function handleCreateStudent(e: React.FormEvent) {
     e.preventDefault();
-    if (!targetRegId) return;
+    if (!targetProgramId || !targetBatchYear) return;
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/regulations/${targetRegId}/students`, {
+      const matchingReg = regulations.find((r) => r.program_id === Number(targetProgramId) && r.year === Number(targetBatchYear));
+      if (!matchingReg) {
+        throw new Error("No active Regulation matches this Program and Admission Batch combo. Please create the regulation first.");
+      }
+
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/regulations/${matchingReg.id}/students`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -170,11 +206,12 @@ export default function StudentsPage() {
       setIsModalOpen(false);
       setToast("Student profile registered successfully!");
       
-      if (Number(targetRegId) === Number(selectedRegId)) {
+      if (Number(matchingReg.id) === Number(regulations.find((r) => r.program_id === Number(selectedProgramId) && r.year === Number(selectedBatchYear))?.id)) {
         setStudents((prev) => [...prev, newStudentObj].sort((a, b) => a.roll_no.localeCompare(b.roll_no)));
       } else {
-        setSelectedRegId(Number(targetRegId));
-        await fetchStudents(Number(targetRegId));
+        setSelectedProgramId(Number(targetProgramId));
+        setSelectedBatchYear(Number(targetBatchYear));
+        await fetchStudents(matchingReg.id);
       }
     } catch (e: any) {
       setError(e.message || String(e));
@@ -211,30 +248,28 @@ export default function StudentsPage() {
 
   async function handleBulkEnroll(e: React.FormEvent) {
     e.preventDefault();
-    if (!bulkProgramId || !bulkCourseId) return;
+    if (!bulkProgramId || !bulkBatchYear || !bulkCourseId) return;
     setBulkBusy(true);
     setError(null);
     try {
-      // 1. Find all regulations belonging to the selected degree program
-      const matchingRegs = regulations.filter((r) => r.program_id === Number(bulkProgramId));
-      
-      let allProgramStudents: Student[] = [];
-      for (const r of matchingRegs) {
-        const sRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/regulations/${r.id}/students`, {
-          credentials: "include"
-        });
-        if (sRes.ok) {
-          const list: Student[] = await sRes.json();
-          allProgramStudents = [...allProgramStudents, ...list];
-        }
+      const matchingReg = regulations.find((r) => r.program_id === Number(bulkProgramId) && r.year === Number(bulkBatchYear));
+      if (!matchingReg) {
+        throw new Error("No regulation exists for this Program & Batch combination");
       }
 
-      const studentIds = allProgramStudents.map((s) => s.id);
+      // 1. Fetch all students matching this specific Program and Batch regulation
+      const sRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/regulations/${matchingReg.id}/students`, {
+        credentials: "include"
+      });
+      if (!sRes.ok) throw new Error("Failed to load students for promotion");
+      const regStudents: Student[] = await sRes.json();
+      const studentIds = regStudents.map((s) => s.id);
+
       if (studentIds.length === 0) {
-        throw new Error("No students registered in this Program cohort to promote");
+        throw new Error("No students registered in this Program Batch cohort to promote");
       }
 
-      // 2. Bulk enroll student IDs
+      // 2. Post bulk enrollment
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/courses/${bulkCourseId}/enrollments/bulk`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -255,6 +290,9 @@ export default function StudentsPage() {
       setBulkBusy(false);
     }
   }
+
+  // Get list of batch years from regulations
+  const batchYears = Array.from(new Set(regulations.map((r) => r.year))).sort((a, b) => b - a);
 
   return (
     <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
@@ -293,14 +331,28 @@ export default function StudentsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {/* Program Dropdown Filter */}
             <select
-              value={selectedRegId || ""}
-              onChange={(e) => handleRegChange(Number(e.target.value))}
+              value={selectedProgramId}
+              onChange={(e) => handleFilterChange(Number(e.target.value), selectedBatchYear)}
               className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-purple-300 focus:outline-none focus:border-purple-500"
             >
-              {regulations.map((r) => (
-                <option key={r.id} value={r.id}>
-                  Regulation {r.code} ({r.year})
+              {programs.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+
+            {/* Batch Dropdown Filter */}
+            <select
+              value={selectedBatchYear}
+              onChange={(e) => handleFilterChange(selectedProgramId, Number(e.target.value))}
+              className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-purple-300 focus:outline-none focus:border-purple-500"
+            >
+              {batchYears.map((year) => (
+                <option key={year} value={year}>
+                  {year} Batch
                 </option>
               ))}
             </select>
@@ -339,7 +391,7 @@ export default function StudentsPage() {
             <div className="h-40 glass-card rounded-2xl animate-pulse"></div>
           ) : students.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-400">
-              No students registered under this regulation.
+              No students registered under this combination.
             </div>
           ) : (
             <table className="w-full text-sm">
@@ -425,15 +477,30 @@ export default function StudentsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Regulation cohort</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Degree Program</label>
                   <select
-                    value={targetRegId}
-                    onChange={(e) => setTargetRegId(Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white uppercase font-semibold focus:outline-none focus:border-purple-500"
+                    value={targetProgramId}
+                    onChange={(e) => setTargetProgramId(Number(e.target.value))}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-semibold focus:outline-none focus:border-purple-500"
                   >
-                    {regulations.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.code} ({r.year})
+                    {programs.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Admission Batch Year</label>
+                  <select
+                    value={targetBatchYear}
+                    onChange={(e) => setTargetBatchYear(Number(e.target.value))}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-semibold focus:outline-none focus:border-purple-500"
+                  >
+                    {batchYears.map((year) => (
+                      <option key={year} value={year}>
+                        Batch {year}
                       </option>
                     ))}
                   </select>
@@ -543,12 +610,28 @@ export default function StudentsPage() {
                   <select
                     required
                     value={bulkProgramId}
-                    onChange={(e) => handleBulkProgramChange(Number(e.target.value))}
+                    onChange={(e) => handleBulkSelectionsChange(Number(e.target.value), bulkBatchYear)}
                     className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
                   >
                     {programs.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Admission Batch</label>
+                  <select
+                    required
+                    value={bulkBatchYear}
+                    onChange={(e) => handleBulkSelectionsChange(bulkProgramId, Number(e.target.value))}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                  >
+                    {batchYears.map((year) => (
+                      <option key={year} value={year}>
+                        Batch {year}
                       </option>
                     ))}
                   </select>
@@ -563,9 +646,9 @@ export default function StudentsPage() {
                     className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
                   >
                     <option value="">-- Choose Course --</option>
-                    {courses.map((c) => (
+                    {bulkCourses.map((c) => (
                       <option key={c.id} value={c.id}>
-                        [{c.code}] {c.title} (Sem {c.semester})
+                        [{c.code}] {c.title} (Semester {c.semester})
                       </option>
                     ))}
                   </select>

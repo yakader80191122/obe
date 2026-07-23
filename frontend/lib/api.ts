@@ -170,6 +170,9 @@ export const api = {
   deleteCollege: (collegeId: number) =>
     req(`/colleges/${collegeId}`, { method: "DELETE" }),
   getDashboardSummary: () => req("/dashboard/summary"),
+  deleteDepartment: (deptId: number) => req(`/org/departments/${deptId}`, { method: "DELETE" }),
+  deleteProgram: (progId: number) => req(`/org/programs/${progId}`, { method: "DELETE" }),
+  deleteRegulation: (regId: number) => req(`/org/regulations/${regId}`, { method: "DELETE" }),
 };
 
 

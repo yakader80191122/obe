@@ -124,6 +124,54 @@ async def list_regulations(
     return list(result.scalars().all())
 
 
+@router.delete("/departments/{department_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_department(
+    department_id: int,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(_staff),
+):
+    dept = (await session.execute(
+        scoped(select(Department), Department, tenant_id).where(Department.id == department_id)
+    )).scalar_one_or_none()
+    if dept is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Department not found")
+    await session.delete(dept)
+    await session.commit()
+
+
+@router.delete("/programs/{program_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_program(
+    program_id: int,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(_staff),
+):
+    prog = (await session.execute(
+        scoped(select(Program), Program, tenant_id).where(Program.id == program_id)
+    )).scalar_one_or_none()
+    if prog is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Program not found")
+    await session.delete(prog)
+    await session.commit()
+
+
+@router.delete("/regulations/{regulation_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_regulation(
+    regulation_id: int,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(_staff),
+):
+    reg = (await session.execute(
+        scoped(select(Regulation), Regulation, tenant_id).where(Regulation.id == regulation_id)
+    )).scalar_one_or_none()
+    if reg is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Regulation not found")
+    await session.delete(reg)
+    await session.commit()
+
+
 @router.post("/seed", status_code=status.HTTP_201_CREATED)
 async def seed_tenant_academic_data(
     tenant_id: int = Depends(get_tenant_id),
