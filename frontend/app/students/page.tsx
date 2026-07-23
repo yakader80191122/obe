@@ -96,35 +96,6 @@ export default function StudentsPage() {
     }
   }, []);
 
-  const getCohortStatus = () => {
-    if (!bulkBatchYear) return null;
-    const activeYearStart = Number(academicYear.split("-")[0].trim());
-    const diffYears = activeYearStart - Number(bulkBatchYear);
-    if (diffYears < 0) return { yearText: "Not Admitted yet", semesterText: "N/A", calculatedSem: 1 };
-    
-    const yearOfStudy = diffYears + 1;
-    const isOdd = bulkTerm.endsWith("-Odd");
-    const calculatedSem = isOdd ? (yearOfStudy * 2 - 1) : (yearOfStudy * 2);
-    
-    const suffixes = ["th", "st", "nd", "rd", "th", "th", "th", "th", "th"];
-    const suffix = suffixes[yearOfStudy] || "th";
-    
-    return {
-      yearText: `${yearOfStudy}${suffix} Year`,
-      semesterText: `Semester ${calculatedSem}`,
-      calculatedSem: calculatedSem
-    };
-  };
-
-  const cohortStatus = getCohortStatus();
-
-  // Auto-default target semester based on cohort status
-  useEffect(() => {
-    if (cohortStatus && cohortStatus.semesterText !== "N/A") {
-      setBulkTargetSemester(cohortStatus.calculatedSem);
-    }
-  }, [bulkBatchYear, bulkTerm, academicYear]);
-
   // Filter courses based on bulk promotion selections
   const bulkCourses = courses.filter((c) => {
     const matchingReg = regulations.find((r) => r.program_id === Number(bulkProgramId) && r.year === Number(bulkBatchYear));
@@ -756,16 +727,6 @@ export default function StudentsPage() {
                     </select>
                   </div>
                 </div>
-
-                {cohortStatus && (
-                  <div className="p-3.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-[11px] text-purple-300 space-y-1">
-                    <span className="font-semibold block text-xs">ℹ️ Selected Cohort Status:</span>
-                    <p>
-                      Students admitted in <span className="text-white font-bold">{bulkBatchYear}</span> are currently in their{" "}
-                      <span className="text-white font-bold">{cohortStatus.yearText} ({cohortStatus.semesterText})</span> during this active academic term.
-                    </p>
-                  </div>
-                )}
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
