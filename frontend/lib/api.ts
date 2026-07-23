@@ -38,11 +38,11 @@ export const api = {
       body: JSON.stringify(c),
     }),
   listCos: (courseId: number) => req(`/courses/${courseId}/cos`),
-  createCo: (courseId: number, code: string, statement: string) =>
+  createCo: (courseId: number, code: string, statement: string, bloom: string) =>
     req(`/courses/${courseId}/cos`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, statement }),
+      body: JSON.stringify({ code, statement, bloom }),
     }),
   getCoPoMap: (courseId: number) => req(`/courses/${courseId}/co-po-map`),
   setCoPoWeight: (courseId: number, coId: number, poId: number, weight: number) =>

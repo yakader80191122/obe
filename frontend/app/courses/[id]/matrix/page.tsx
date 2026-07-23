@@ -19,6 +19,7 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
   // New CO Form State
   const [newCoCode, setNewCoCode] = useState("");
   const [newCoStatement, setNewCoStatement] = useState("");
+  const [newCoBloom, setNewCoBloom] = useState("k3");
   const [adding, setAdding] = useState(false);
 
   const fetchAll = useCallback(async (): Promise<MatrixData> => {
@@ -73,7 +74,7 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
     if (!newCoCode || !newCoStatement) return;
     setAdding(true);
     try {
-      await api.createCo(courseId, newCoCode.trim().toUpperCase(), newCoStatement.trim());
+      await api.createCo(courseId, newCoCode.trim().toUpperCase(), newCoStatement.trim(), newCoBloom);
       setNewCoCode("");
       setNewCoStatement("");
       apply(await fetchAll());
@@ -132,7 +133,7 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
         </p>
 
         <form onSubmit={handleAddCo} className="space-y-4">
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-4 gap-4">
             <div className="col-span-1">
               <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">CO Code</label>
               <input
@@ -144,6 +145,23 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
                 className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs text-white uppercase font-bold focus:outline-none"
               />
             </div>
+            
+            <div className="col-span-1">
+              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Bloom Level</label>
+              <select
+                value={newCoBloom}
+                onChange={(e) => setNewCoBloom(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-xs text-white focus:outline-none"
+              >
+                <option value="k1">K1 - Remember</option>
+                <option value="k2">K2 - Understand</option>
+                <option value="k3">K3 - Apply</option>
+                <option value="k4">K4 - Analyze</option>
+                <option value="k5">K5 - Evaluate</option>
+                <option value="k6">K6 - Create</option>
+              </select>
+            </div>
+
             <div className="col-span-2">
               <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">CO Statement / Description</label>
               <input
