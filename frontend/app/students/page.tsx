@@ -138,13 +138,19 @@ export default function StudentsPage() {
         credentials: "include"
       });
       if (!res.ok) throw new Error(await res.text());
+      const newStudentObj = await res.json();
       
       setRollNo("");
       setStudentName("");
       setIsModalOpen(false);
       setToast("Student profile created successfully!");
-      if (selectedRegId) {
-        fetchStudents(Number(selectedRegId));
+      
+      if (Number(targetRegId) === Number(selectedRegId)) {
+        setStudents((prev) => [...prev, newStudentObj].sort((a, b) => a.roll_no.localeCompare(b.roll_no)));
+      } else {
+        // Switch regulation filter to the one where student was created
+        setSelectedRegId(Number(targetRegId));
+        await fetchStudents(Number(targetRegId));
       }
     } catch (e: any) {
       setError(e.message || String(e));
