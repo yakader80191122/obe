@@ -85,7 +85,7 @@ async def marks_grid(assessment_id: int,
     await require_course_access(session, assessment.course_id, user, tenant_id)
     questions = list((await _questions_of(session, assessment_id, tenant_id)).values())
     questions.sort(key=lambda q: q.id)
-    students = await _enrolled_students(session, assessment.course_id, tenant_id)
+    students = await _enrolled_students(session, assessment.course_id, assessment.term, tenant_id)
     q_ids = [q.id for q in questions]
     marks = []
     if q_ids:
@@ -102,11 +102,13 @@ async def marks_grid(assessment_id: int,
 _XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
-async def _enrolled_students(session, course_id, tenant_id) -> list[Student]:
+async def _enrolled_students(session, course_id, term, tenant_id) -> list[Student]:
     return list((await session.execute(
         scoped(select(Student), Student, tenant_id)
         .join(Enrollment, Enrollment.student_id == Student.id)
-        .where(Enrollment.course_id == course_id).order_by(Student.roll_no)
+        .where(Enrollment.course_id == course_id, Enrollment.term == term)
+        .distinct()
+        .order_by(Student.roll_no)
     )).scalars().all())
 
 
