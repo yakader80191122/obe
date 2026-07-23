@@ -127,7 +127,7 @@ export default function UsersPage() {
       <div className="max-w-6xl mx-auto space-y-6 relative z-10">
         {/* Toast */}
         {toast && (
-          <div className="fixed top-5 right-5 z-50 animate-bounce p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold shadow-2xl flex items-center gap-3 backdrop-blur-md">
+          <div className="fixed top-20 right-5 z-[9999] animate-bounce p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold shadow-2xl flex items-center gap-3 backdrop-blur-md">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
             <span>{toast}</span>
             <button onClick={() => setToast("")} className="text-emerald-400 hover:text-white font-bold ml-2">
