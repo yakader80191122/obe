@@ -84,7 +84,7 @@ export default function StudentsPage() {
   async function fetchStudents(regId: number) {
     setLoading(true);
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/students?regulation_id=${regId}`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/regulations/${regId}/students`, {
         credentials: "include"
       });
       if (res.ok) {
@@ -111,13 +111,12 @@ export default function StudentsPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/students`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/regulations/${targetRegId}/students`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           roll_no: rollNo,
-          name: studentName,
-          regulation_id: Number(targetRegId)
+          name: studentName
         }),
         credentials: "include"
       });
