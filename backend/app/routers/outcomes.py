@@ -118,3 +118,42 @@ async def list_po_peo_map(regulation_id: int,
             .where(PO.regulation_id == regulation_id)
             .order_by(POPEOMap.id))
     return list((await session.execute(stmt)).scalars().all())
+
+
+@router.delete("/regulations/{regulation_id}/peos/{peo_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_peo(regulation_id: int, peo_id: int,
+                     tenant_id: int = Depends(get_tenant_id),
+                     session: AsyncSession = Depends(get_session),
+                     _: object = Depends(_staff)):
+    await require_owned(session, Regulation, regulation_id, tenant_id)
+    peo = await require_owned(session, PEO, peo_id, tenant_id)
+    if peo.regulation_id != regulation_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "PEO not in this regulation")
+    await session.delete(peo)
+    await session.commit()
+
+
+@router.delete("/regulations/{regulation_id}/pos/{po_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_po(regulation_id: int, po_id: int,
+                    tenant_id: int = Depends(get_tenant_id),
+                    session: AsyncSession = Depends(get_session),
+                    _: object = Depends(_staff)):
+    await require_owned(session, Regulation, regulation_id, tenant_id)
+    po = await require_owned(session, PO, po_id, tenant_id)
+    if po.regulation_id != regulation_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "PO not in this regulation")
+    await session.delete(po)
+    await session.commit()
+
+
+@router.delete("/regulations/{regulation_id}/psos/{pso_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_pso(regulation_id: int, pso_id: int,
+                     tenant_id: int = Depends(get_tenant_id),
+                     session: AsyncSession = Depends(get_session),
+                     _: object = Depends(_staff)):
+    await require_owned(session, Regulation, regulation_id, tenant_id)
+    pso = await require_owned(session, PSO, pso_id, tenant_id)
+    if pso.regulation_id != regulation_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "PSO not in this regulation")
+    await session.delete(pso)
+    await session.commit()

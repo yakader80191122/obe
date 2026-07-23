@@ -27,6 +27,8 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code, statement }),
     }),
+  deletePo: (regId: number, poId: number) =>
+    req(`/regulations/${regId}/pos/${poId}`, { method: "DELETE" }),
   listCourses: (regId: number) => req(`/regulations/${regId}/courses`),
   getCourse: (courseId: number) => req(`/courses/${courseId}`),
   createCourse: (regId: number, c: {
