@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 
 type Course = {
@@ -20,15 +21,21 @@ type Regulation = {
   year: number;
 };
 
-export default function CoursesCatalogPage() {
+function CoursesCatalogBody() {
+  const searchParams = useSearchParams();
+  const initialRegId = searchParams.get("regulation_id") ? Number(searchParams.get("regulation_id")) : "";
+
   const [courses, setCourses] = useState<Course[]>([]);
   const [regulations, setRegulations] = useState<Regulation[]>([]);
   const [loading, setLoading] = useState(true);
   const [academicYear, setAcademicYear] = useState("2026-2027");
 
+  // Filtering State
+  const [filterRegId, setFilterRegId] = useState<number | "">(initialRegId);
+
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedRegId, setSelectedRegId] = useState<number | "">("");
+  const [selectedRegId, setSelectedRegId] = useState<number | "">(initialRegId);
   const [code, setCode] = useState("");
   const [title, setTitle] = useState("");
   const [credits, setCredits] = useState(4);
@@ -46,6 +53,13 @@ export default function CoursesCatalogPage() {
       return () => window.removeEventListener("academic_year_changed", listener);
     }
   }, []);
+
+  // Update selectedRegId in modal if filter changes
+  useEffect(() => {
+    if (filterRegId !== "") {
+      setSelectedRegId(filterRegId);
+    }
+  }, [filterRegId]);
 
   async function loadData() {
     setLoading(true);
@@ -86,6 +100,11 @@ export default function CoursesCatalogPage() {
     }
   }
 
+  // Filter courses by selected regulation
+  const displayedCourses = filterRegId
+    ? courses.filter((c) => c.regulation_id === filterRegId)
+    : courses;
+
   return (
     <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
       {/* Ambient Glow */}
@@ -111,12 +130,31 @@ export default function CoursesCatalogPage() {
             </div>
           </div>
 
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-md shadow-purple-600/30 transition-all shrink-0 flex items-center gap-1.5"
-          >
-            + Create New Course
-          </button>
+          <div className="flex flex-wrap items-center gap-4">
+            {/* Regulation Filter Dropdown */}
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-semibold text-slate-400">Regulation:</label>
+              <select
+                value={filterRegId}
+                onChange={(e) => setFilterRegId(e.target.value === "" ? "" : Number(e.target.value))}
+                className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-200 focus:outline-none focus:border-purple-500"
+              >
+                <option value="">All Regulations</option>
+                {regulations.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.code} ({r.year})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-md shadow-purple-600/30 transition-all shrink-0 flex items-center gap-1.5"
+            >
+              + Create New Course
+            </button>
+          </div>
         </header>
 
         {/* Courses Grid */}
@@ -126,14 +164,14 @@ export default function CoursesCatalogPage() {
               <div key={i} className="h-44 glass-card rounded-3xl animate-pulse"></div>
             ))}
           </div>
-        ) : courses.length === 0 ? (
+        ) : displayedCourses.length === 0 ? (
           <div className="glass-panel p-8 rounded-3xl border border-slate-800 text-center space-y-4 max-w-lg mx-auto">
             <div className="w-16 h-16 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-3xl mx-auto">
               📚
             </div>
-            <h3 className="text-lg font-bold text-white">No Courses Created Yet</h3>
+            <h3 className="text-lg font-bold text-white">No Courses Found</h3>
             <p className="text-xs text-slate-400">
-              Click "+ Create New Course" or seed standard academic data from the Org Hierarchy page.
+              No courses match the selected criteria. Create a course or select a different regulation.
             </p>
             <button
               onClick={() => setIsModalOpen(true)}
@@ -144,7 +182,7 @@ export default function CoursesCatalogPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {courses.map((c) => (
+            {displayedCourses.map((c) => (
               <div key={c.id} className="glass-card p-6 rounded-3xl space-y-4 flex flex-col justify-between group">
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
@@ -281,5 +319,13 @@ export default function CoursesCatalogPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function CoursesCatalogPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#090d16] flex items-center justify-center text-white">Loading Course Catalog...</div>}>
+      <CoursesCatalogBody />
+    </Suspense>
   );
 }

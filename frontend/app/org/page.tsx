@@ -429,39 +429,48 @@ export default function OrgPage() {
               </div>
 
               <div className="space-y-3">
-                {programs.map((p) => (
-                  <div
-                    key={p.id}
-                    onClick={() => {
-                      setSelectedProgFilter(selectedProgFilter === p.id ? null : p.id);
-                      setRegPage(1);
-                    }}
-                    className={`p-4 rounded-2xl cursor-pointer flex items-center justify-between border transition-all ${
-                      selectedProgFilter === p.id
-                        ? "bg-purple-600/10 border-purple-500 shadow-lg shadow-purple-500/10"
-                        : "bg-slate-900/80 border-slate-800 hover:border-slate-700"
-                    }`}
-                  >
-                    <div>
-                      <h3 className="text-sm font-bold text-white">{p.name}</h3>
-                      <span className="text-[10px] text-slate-500 font-medium">Dept ID #{p.department_id}</span>
+                {programs
+                  .filter((p) => selectedDeptFilter === null || p.department_id === selectedDeptFilter)
+                  .map((p) => {
+                    const matchingReg = regulations.find((r) => r.program_id === p.id);
+                    return (
+                    <div
+                      key={p.id}
+                      onClick={() => {
+                        setSelectedProgFilter(selectedProgFilter === p.id ? null : p.id);
+                        setRegPage(1);
+                      }}
+                      className={`p-4 rounded-2xl cursor-pointer flex items-center justify-between border transition-all ${
+                        selectedProgFilter === p.id
+                          ? "bg-purple-600/10 border-purple-500 shadow-lg shadow-purple-500/10"
+                          : "bg-slate-900/80 border-slate-800 hover:border-slate-700"
+                      }`}
+                    >
+                      <div>
+                        <h3 className="text-sm font-bold text-white">{p.name}</h3>
+                        <span className="text-[10px] text-slate-500 font-medium">Dept ID #{p.department_id}</span>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0">
+                        <Link
+                          href={matchingReg ? `/courses?regulation_id=${matchingReg.id}` : "/courses"}
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-xs font-bold text-cyan-400 hover:underline"
+                        >
+                          Courses
+                        </Link>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteProg(p.id);
+                          }}
+                          className="text-[10px] uppercase tracking-wider font-extrabold text-rose-500 hover:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-1 rounded-lg transition-all"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <Link href="/courses" className="text-xs font-bold text-cyan-400 hover:underline">
-                        Courses
-                      </Link>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteProg(p.id);
-                        }}
-                        className="text-[10px] uppercase tracking-wider font-extrabold text-rose-500 hover:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-1 rounded-lg transition-all"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
