@@ -6,7 +6,7 @@ from app.models import (
     COPOMap, Student, Enrollment, Assessment, Question, Mark, CQIAction
 )
 from app.security import hash_password
-from app.enums import Role, CoursePart, Bloom, AssessmentKind
+from app.enums import Role, CoursePart, Bloom, AssessmentKind, CQIStatus
 
 async def seed():
     async with SessionFactory() as session:
@@ -151,7 +151,7 @@ async def seed():
                 term="2026-Odd",
                 diagnosis="Low attainment in CO2 (Analyze) for CS101: Programming in Python (52.5% vs 70.0% target).",
                 action="Conduct 2 mandatory Python OOP lab tutorials & peer-assisted code reviews.",
-                status="proposed",
+                status=CQIStatus.DRAFT,
                 tenant_id=cid,
             ))
 
