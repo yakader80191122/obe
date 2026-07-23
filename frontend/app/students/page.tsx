@@ -14,6 +14,13 @@ type Regulation = {
   id: number;
   code: string;
   year: number;
+  program_id: number;
+};
+
+type Program = {
+  id: number;
+  name: string;
+  department_id: number;
 };
 
 type Course = {
@@ -25,6 +32,7 @@ type Course = {
 export default function StudentsPage() {
   const [students, setStudents] = useState<Student[]>([]);
   const [regulations, setRegulations] = useState<Regulation[]>([]);
+  const [programs, setPrograms] = useState<Program[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   
   // Filters & State
@@ -63,8 +71,12 @@ export default function StudentsPage() {
   async function loadInitialData() {
     setLoading(true);
     try {
-      const regs = await api.listRegulations().catch(() => []);
+      const [regs, progs] = await Promise.all([
+        api.listRegulations().catch(() => []),
+        api.listPrograms().catch(() => []),
+      ]);
       setRegulations(regs);
+      setPrograms(progs);
       
       if (regs.length > 0) {
         const crs = await api.listCourses(regs[0].id).catch(() => []);
@@ -142,12 +154,11 @@ export default function StudentsPage() {
     setEnrollBusy(true);
     setError(null);
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/enrollments`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/courses/${enrollCourseId}/enrollments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           student_id: enrollStudentId,
-          course_id: Number(enrollCourseId),
           term: enrollTerm
         }),
         credentials: "include"
@@ -247,33 +258,41 @@ export default function StudentsPage() {
                 <tr className="border-b border-slate-800 text-left text-slate-400">
                   <th className="py-3 px-3">Roll Number</th>
                   <th className="py-3 px-3">Student Name</th>
+                  <th className="py-3 px-3">Degree Program</th>
                   <th className="py-3 px-3">Regulation Cohort</th>
                   <th className="py-3 px-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {students.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-800/20 transition-colors">
-                    <td className="py-3.5 px-3 font-mono text-slate-200">{s.roll_no}</td>
-                    <td className="py-3.5 px-3 font-semibold text-slate-200">{s.name}</td>
-                    <td className="py-3.5 px-3">
-                      <span className="text-xs font-bold uppercase text-purple-400 px-2.5 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/20">
-                        {regulations.find((r) => r.id === s.regulation_id)?.code || "RCS2024"}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-3 text-right">
-                      <button
-                        onClick={() => {
-                          setEnrollStudentId(s.id);
-                          setIsEnrollModalOpen(true);
-                        }}
-                        className="border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-300 hover:bg-slate-800 transition-all"
-                      >
-                        ⚡ Enroll in Course
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {students.map((s) => {
+                  const reg = regulations.find((r) => r.id === s.regulation_id);
+                  const prog = programs.find((p) => p.id === reg?.program_id);
+                  return (
+                    <tr key={s.id} className="hover:bg-slate-800/20 transition-colors">
+                      <td className="py-3.5 px-3 font-mono text-slate-200">{s.roll_no}</td>
+                      <td className="py-3.5 px-3 font-semibold text-slate-200">{s.name}</td>
+                      <td className="py-3.5 px-3 text-slate-300 font-semibold text-xs">
+                        {prog?.name || "B.Sc. Computer Science"}
+                      </td>
+                      <td className="py-3.5 px-3">
+                        <span className="text-xs font-bold uppercase text-purple-400 px-2.5 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/20">
+                          {reg?.code || "RCS2024"}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-3 text-right">
+                        <button
+                          onClick={() => {
+                            setEnrollStudentId(s.id);
+                            setIsEnrollModalOpen(true);
+                          }}
+                          className="border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-300 hover:bg-slate-800 transition-all"
+                        >
+                          ⚡ Enroll in Course
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}
@@ -296,7 +315,7 @@ export default function StudentsPage() {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. 24CS001"
+                    placeholder="e.g. 24CS005"
                     value={rollNo}
                     onChange={(e) => setRollNo(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
@@ -308,7 +327,7 @@ export default function StudentsPage() {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Aarav Sharma"
+                    placeholder="e.g. Rohan Verma"
                     value={studentName}
                     onChange={(e) => setStudentName(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
