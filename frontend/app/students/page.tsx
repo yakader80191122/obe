@@ -35,7 +35,7 @@ export default function StudentsPage() {
   const [programs, setPrograms] = useState<Program[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   
-  // Filters & State - starts strictly as 2026-2027
+  // Filters & State
   const [academicYear, setAcademicYear] = useState("2026-2027");
   const [selectedRegId, setSelectedRegId] = useState<number | "">("");
   const [loading, setLoading] = useState(true);
@@ -56,17 +56,25 @@ export default function StudentsPage() {
   const [enrollTerm, setEnrollTerm] = useState("2026-Odd");
   const [enrollBusy, setEnrollBusy] = useState(false);
 
+  // Bulk Enrollment Modal State
+  const [isBulkOpen, setIsBulkOpen] = useState(false);
+  const [bulkRegId, setBulkRegId] = useState<number | "">("");
+  const [bulkCourseId, setBulkCourseId] = useState<number | "">("");
+  const [bulkTerm, setBulkTerm] = useState("2026-Odd");
+  const [bulkBusy, setBulkBusy] = useState(false);
+
   useEffect(() => {
     loadInitialData();
     if (typeof window !== "undefined") {
-      // Force 2026-2027 active year on page load/refresh
       setAcademicYear("2026-2027");
       setEnrollTerm("2026-Odd");
+      setBulkTerm("2026-Odd");
       
       const listener = () => {
         const yr = localStorage.getItem("obe_academic_year") || "2026-2027";
         setAcademicYear(yr);
         setEnrollTerm(`${yr.split("-")[0]}-Odd`);
+        setBulkTerm(`${yr.split("-")[0]}-Odd`);
       };
       window.addEventListener("academic_year_changed", listener);
       return () => window.removeEventListener("academic_year_changed", listener);
@@ -88,6 +96,7 @@ export default function StudentsPage() {
         setCourses(crs);
         setSelectedRegId(regs[0].id);
         setTargetRegId(regs[0].id);
+        setBulkRegId(regs[0].id);
         await fetchStudents(regs[0].id);
       } else {
         setLoading(false);
@@ -122,6 +131,12 @@ export default function StudentsPage() {
     setCourses(crs);
   }
 
+  async function handleBulkRegChange(regId: number) {
+    setBulkRegId(regId);
+    const crs = await api.listCourses(regId).catch(() => []);
+    setCourses(crs);
+  }
+
   async function handleCreateStudent(e: React.FormEvent) {
     e.preventDefault();
     if (!targetRegId) return;
@@ -143,7 +158,7 @@ export default function StudentsPage() {
       setRollNo("");
       setStudentName("");
       setIsModalOpen(false);
-      setToast("Student profile created successfully!");
+      setToast("Student profile registered successfully!");
       
       if (Number(targetRegId) === Number(selectedRegId)) {
         setStudents((prev) => [...prev, newStudentObj].sort((a, b) => a.roll_no.localeCompare(b.roll_no)));
@@ -184,6 +199,46 @@ export default function StudentsPage() {
     }
   }
 
+  async function handleBulkEnroll(e: React.FormEvent) {
+    e.preventDefault();
+    if (!bulkRegId || !bulkCourseId) return;
+    setBulkBusy(true);
+    setError(null);
+    try {
+      // 1. Fetch all students for this regulation
+      const sRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/regulations/${bulkRegId}/students`, {
+        credentials: "include"
+      });
+      if (!sRes.ok) throw new Error("Failed to load students for promotion");
+      const regStudents: Student[] = await sRes.json();
+      const studentIds = regStudents.map((s) => s.id);
+
+      if (studentIds.length === 0) {
+        throw new Error("No students found in this regulation cohort to promote");
+      }
+
+      // 2. POST bulk enrollments
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/courses/${bulkCourseId}/enrollments/bulk`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          student_ids: studentIds,
+          term: bulkTerm
+        }),
+        credentials: "include"
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+
+      setIsBulkOpen(false);
+      setToast(`Successfully promoted & enrolled ${data.enrolled_count} students!`);
+    } catch (e: any) {
+      setError(e.message || String(e));
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
       {/* Ambient Glow */}
@@ -215,12 +270,12 @@ export default function StudentsPage() {
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Manage Admission Profiles, Regulations Cohorts, and Course Enrollments
+                Manage Admission Profiles, Regulations Cohorts, and Bulk Course Promotions
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <select
               value={selectedRegId || ""}
               onChange={(e) => handleRegChange(Number(e.target.value))}
@@ -232,6 +287,13 @@ export default function StudentsPage() {
                 </option>
               ))}
             </select>
+
+            <button
+              onClick={() => setIsBulkOpen(true)}
+              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-200 transition-all flex items-center gap-1.5"
+            >
+              ⚡ Bulk Promote / Enroll
+            </button>
 
             <button
               onClick={() => setIsModalOpen(true)}
@@ -279,7 +341,6 @@ export default function StudentsPage() {
                   const reg = regulations.find((r) => r.id === s.regulation_id);
                   const prog = programs.find((p) => p.id === reg?.program_id);
                   
-                  // Calculate dynamic current semester based on selected academicYear
                   const startYear = Number(academicYear.split("-")[0]);
                   const regYear = reg?.year || 2024;
                   const semMultiplier = enrollTerm.endsWith("Odd") ? 1 : 2;
@@ -452,6 +513,88 @@ export default function StudentsPage() {
                     className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md"
                   >
                     {enrollBusy ? "Enrolling..." : "Enroll Student"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: Bulk Promote / Enroll */}
+        {isBulkOpen && (
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 className="text-base font-bold text-white">Bulk Program Promotion & Course Enrollment</h3>
+                <button onClick={() => setIsBulkOpen(false)} className="text-slate-400 hover:text-white font-bold">
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleBulkEnroll} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Regulation Batch</label>
+                  <select
+                    required
+                    value={bulkRegId}
+                    onChange={(e) => handleBulkRegChange(Number(e.target.value))}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                  >
+                    {regulations.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        Regulation {r.code} ({r.year})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Promotion Course</label>
+                  <select
+                    required
+                    value={bulkCourseId}
+                    onChange={(e) => setBulkCourseId(Number(e.target.value))}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                  >
+                    <option value="">-- Choose Course --</option>
+                    {courses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        [{c.code}] {c.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Term / Semester</label>
+                  <select
+                    value={bulkTerm}
+                    onChange={(e) => setBulkTerm(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                  >
+                    <option value={`${academicYear.split("-")[0]}-Odd`}>
+                      {academicYear} - Odd Semester
+                    </option>
+                    <option value={`${academicYear.split("-")[0]}-Even`}>
+                      {academicYear} - Even Semester
+                    </option>
+                  </select>
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsBulkOpen(false)}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={bulkBusy}
+                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md"
+                  >
+                    {bulkBusy ? "Promoting..." : "⚡ Promote & Enroll Bulk"}
                   </button>
                 </div>
               </form>
