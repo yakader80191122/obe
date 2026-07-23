@@ -96,6 +96,35 @@ export default function StudentsPage() {
     }
   }, []);
 
+  // Helper to calculate status for visual comparison
+  const getCohortDisplayStatus = (batchYearVal: number | "", termVal: string, isTarget: boolean, targetSemVal?: number) => {
+    if (!batchYearVal) return { label: "N/A", semester: "N/A" };
+    
+    const startYear = Number(termVal.split("-")[0].trim());
+    const diffYears = startYear - Number(batchYearVal);
+    if (diffYears < 0) return { label: "Not Admitted Yet", semester: "N/A" };
+
+    const yearOfStudy = diffYears + 1;
+    const suffix = ["th", "st", "nd", "rd", "th", "th", "th", "th", "th"][yearOfStudy] || "th";
+    
+    let semester = "N/A";
+    if (isTarget && targetSemVal) {
+      semester = `Semester ${targetSemVal}`;
+    } else {
+      const isOdd = termVal.endsWith("-Odd");
+      const calculatedSem = isOdd ? (yearOfStudy * 2 - 1) : (yearOfStudy * 2);
+      semester = `Semester ${calculatedSem}`;
+    }
+    
+    return {
+      label: `${yearOfStudy}${suffix} Year`,
+      semester: semester
+    };
+  };
+
+  const currentStatus = getCohortDisplayStatus(bulkBatchYear, `${academicYear.split("-")[0].trim()}-Odd`, false);
+  const targetStatus = getCohortDisplayStatus(bulkBatchYear, bulkTerm, true, bulkTargetSemester);
+
   // Filter courses based on bulk promotion selections
   const bulkCourses = courses.filter((c) => {
     const matchingReg = regulations.find((r) => r.program_id === Number(bulkProgramId) && r.year === Number(bulkBatchYear));
@@ -727,6 +756,37 @@ export default function StudentsPage() {
                     </select>
                   </div>
                 </div>
+
+                {bulkBatchYear && (
+                  <div className="glass-panel p-4 rounded-2xl border border-slate-800 bg-slate-900/50 space-y-3">
+                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                      🔄 Promotion Journey Summary
+                    </span>
+                    <div className="grid grid-cols-2 gap-4 text-xs">
+                      {/* Current Status */}
+                      <div className="space-y-1 border-r border-slate-850 pr-2">
+                        <span className="text-slate-500 text-[10px] uppercase font-bold block">Current State</span>
+                        <div className="font-semibold text-slate-200">
+                          📅 {academicYear}
+                        </div>
+                        <div className="text-purple-400 font-bold text-sm">
+                          🎓 {currentStatus.label} ({currentStatus.semester})
+                        </div>
+                      </div>
+
+                      {/* Promoted Target Status */}
+                      <div className="space-y-1 pl-2">
+                        <span className="text-slate-500 text-[10px] uppercase font-bold block">Target Promoted State</span>
+                        <div className="font-semibold text-slate-200">
+                          📅 {bulkTerm.split("-")[0]}-{Number(bulkTerm.split("-")[0]) + 1} Term
+                        </div>
+                        <div className="text-emerald-400 font-bold text-sm">
+                          🎓 {targetStatus.label} ({targetStatus.semester})
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
