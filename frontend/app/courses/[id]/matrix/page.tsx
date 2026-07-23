@@ -1,5 +1,6 @@
 "use client";
 import { use, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { api } from "@/lib/api";
 import { CorrelationMatrix, type CO, type Outcome, type Cell } from "@/components/CorrelationMatrix";
 
@@ -13,9 +14,16 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
   const [psos, setPsos] = useState<Outcome[]>([]);
   const [poCells, setPoCells] = useState<Cell[]>([]);
   const [psoCells, setPsoCells] = useState<Cell[]>([]);
+  const [regId, setRegId] = useState<number | null>(null);
+
+  // New CO Form State
+  const [newCoCode, setNewCoCode] = useState("");
+  const [newCoStatement, setNewCoStatement] = useState("");
+  const [adding, setAdding] = useState(false);
 
   const fetchAll = useCallback(async (): Promise<MatrixData> => {
     const course = await api.getCourse(courseId);
+    setRegId(course.regulation_id);
     const [co, poMap, psoMap, po, pso] = await Promise.all([
       api.listCos(courseId),
       api.getCoPoMap(courseId),
@@ -60,23 +68,104 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
     apply(await fetchAll());
   }
 
+  async function handleAddCo(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newCoCode || !newCoStatement) return;
+    setAdding(true);
+    try {
+      await api.createCo(courseId, newCoCode.trim().toUpperCase(), newCoStatement.trim());
+      setNewCoCode("");
+      setNewCoStatement("");
+      apply(await fetchAll());
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to add Course Outcome");
+    } finally {
+      setAdding(false);
+    }
+  }
+
   return (
-    <main className="mx-auto mt-12 max-w-4xl">
-      <h1 className="text-xl font-semibold">CO Correlation Matrix</h1>
-      <p className="mt-2 text-sm text-gray-600">
-        Set the correlation weight (1–3) for each course outcome against every program outcome.
-      </p>
-      <div className="mt-4 overflow-x-auto">
-        <CorrelationMatrix rowHead="CO \ PO" cos={cos} cols={pos} cells={poCells} onChange={onPoChange} />
+    <main className="mx-auto mt-12 max-w-4xl p-6 md:p-10 space-y-8 text-slate-100 bg-[#090d16] min-h-screen">
+      {/* Navigation Link Back */}
+      <div className="flex justify-between items-center">
+        <Link
+          href="/courses"
+          className="text-xs font-bold text-purple-400 hover:text-purple-300 flex items-center gap-1.5"
+        >
+          ← Back to Course Catalog
+        </Link>
+        {regId && (
+          <Link
+            href={`/regulations/${regId}/outcomes`}
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-200 transition-all flex items-center gap-1.5"
+          >
+            ⚙️ Configure Program Outcomes (POs) ➔
+          </Link>
+        )}
       </div>
+
+      <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
+        <h1 className="text-xl font-extrabold tracking-tight">CO Correlation Matrix</h1>
+        <p className="text-xs text-slate-400">
+          Set the correlation weight (1–3) for each course outcome against every program outcome.
+        </p>
+
+        <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-800">
+          <CorrelationMatrix rowHead="CO \ PO" cos={cos} cols={pos} cells={poCells} onChange={onPoChange} />
+        </div>
+      </div>
+
       {psos.length > 0 && (
-        <section>
-          <h2 className="mt-8 text-lg font-semibold">CO–PSO Matrix</h2>
-          <div className="mt-4 overflow-x-auto">
+        <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
+          <h2 className="text-lg font-bold">CO–PSO Matrix</h2>
+          <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-800">
             <CorrelationMatrix rowHead="CO \ PSO" cos={cos} cols={psos} cells={psoCells} onChange={onPsoChange} />
           </div>
-        </section>
+        </div>
       )}
+
+      {/* Add Course Outcome Form */}
+      <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4 max-w-xl">
+        <h3 className="text-sm font-bold uppercase tracking-wider text-purple-400">Add Course Outcome (CO)</h3>
+        <p className="text-xs text-slate-400">
+          Add specific learning outcomes for this course. Once added, they will appear dynamically in the matrix above.
+        </p>
+
+        <form onSubmit={handleAddCo} className="space-y-4">
+          <div className="grid grid-cols-3 gap-4">
+            <div className="col-span-1">
+              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">CO Code</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. CO1"
+                value={newCoCode}
+                onChange={(e) => setNewCoCode(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white uppercase font-bold"
+              />
+            </div>
+            <div className="col-span-2">
+              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">CO Statement / Description</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Apply control flow construct to write Python code"
+                value={newCoStatement}
+                onChange={(e) => setNewCoStatement(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={adding}
+            className="px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-md transition-all disabled:opacity-50"
+          >
+            {adding ? "Adding..." : "+ Add Course Outcome"}
+          </button>
+        </form>
+      </div>
     </main>
   );
 }
