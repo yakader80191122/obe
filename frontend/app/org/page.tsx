@@ -92,7 +92,7 @@ export default function OrgPage() {
   async function fetchDepts() {
     setLoading(true);
     try {
-      const list = await api.listDepartments(deptPage, 10).catch(() => []);
+      const list = await api.listDepartments(deptPage, 5).catch(() => []);
       setDepts(list);
     } finally {
       setLoading(false);
@@ -102,7 +102,7 @@ export default function OrgPage() {
   async function fetchPrograms() {
     setLoading(true);
     try {
-      const list = await api.listPrograms(progPage, 10, selectedDeptFilter || undefined).catch(() => []);
+      const list = await api.listPrograms(progPage, 5, selectedDeptFilter || undefined).catch(() => []);
       setPrograms(list);
     } finally {
       setLoading(false);
@@ -114,18 +114,17 @@ export default function OrgPage() {
     try {
       let list = [];
       if (selectedProgFilter) {
-        list = await api.listRegulations(regPage, 10, selectedProgFilter).catch(() => []);
+        list = await api.listRegulations(regPage, 5, selectedProgFilter).catch(() => []);
       } else if (selectedDeptFilter) {
-        // If department filter is set but no program clicked, fetch regulations program-by-program
         const matchingProgs = await api.listPrograms(1, 100, selectedDeptFilter).catch(() => []);
         const allRegs = [];
         for (const p of matchingProgs) {
           const rList = await api.listRegulations(1, 50, p.id).catch(() => []);
           allRegs.push(...rList);
         }
-        list = allRegs.slice((regPage - 1) * 10, regPage * 10);
+        list = allRegs.slice((regPage - 1) * 5, regPage * 5);
       } else {
-        list = await api.listRegulations(regPage, 10).catch(() => []);
+        list = await api.listRegulations(regPage, 5).catch(() => []);
       }
       setRegulations(list);
     } finally {
@@ -391,7 +390,7 @@ export default function OrgPage() {
               </button>
               <span className="text-xs font-semibold text-slate-500">Page {deptPage}</span>
               <button
-                disabled={depts.length < 10}
+                disabled={depts.length < 5}
                 onClick={() => setDeptPage((p) => p + 1)}
                 className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-900 border border-slate-800 text-slate-400 hover:text-white disabled:opacity-30"
               >
@@ -467,7 +466,7 @@ export default function OrgPage() {
               </button>
               <span className="text-xs font-semibold text-slate-500">Page {progPage}</span>
               <button
-                disabled={programs.length < 10}
+                disabled={programs.length < 5}
                 onClick={() => setProgPage((p) => p + 1)}
                 className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-900 border border-slate-800 text-slate-400 hover:text-white disabled:opacity-30"
               >
@@ -522,7 +521,7 @@ export default function OrgPage() {
               </button>
               <span className="text-xs font-semibold text-slate-500">Page {regPage}</span>
               <button
-                disabled={regulations.length < 10}
+                disabled={regulations.length < 5}
                 onClick={() => setRegPage((p) => p + 1)}
                 className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-900 border border-slate-800 text-slate-400 hover:text-white disabled:opacity-30"
               >
