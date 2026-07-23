@@ -28,6 +28,7 @@ type Course = {
   code: string;
   title: string;
   semester: number;
+  regulation_id: number;
 };
 
 export default function StudentsPage() {
@@ -39,7 +40,6 @@ export default function StudentsPage() {
   // Filters & State
   const [academicYear, setAcademicYear] = useState("2026-2027");
   const [selectedProgramId, setSelectedProgramId] = useState<number | "">("");
-  const [selectedBatchYear, setSelectedBatchYear] = useState<number | "">("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState("");
@@ -96,7 +96,14 @@ export default function StudentsPage() {
   // Filter courses based on bulk promotion selections
   const bulkCourses = courses.filter((c) => {
     const matchingReg = regulations.find((r) => r.program_id === Number(bulkProgramId) && r.year === Number(bulkBatchYear));
-    return matchingReg ? c.semester > 0 : false; // we'll fetch them dynamically on program/batch selection
+    return matchingReg && c.regulation_id === matchingReg.id;
+  });
+
+  // Get courses matching selected student's regulation
+  const enrollCourses = courses.filter((c) => {
+    if (!enrollStudentId) return false;
+    const s = students.find((st) => st.id === enrollStudentId);
+    return s && c.regulation_id === s.regulation_id;
   });
 
   async function loadInitialData() {
@@ -114,36 +121,24 @@ export default function StudentsPage() {
         setSelectedProgramId(progs[0].id);
         setTargetProgramId(progs[0].id);
         setBulkProgramId(progs[0].id);
-      }
-      
-      // Select the latest regulation batch year as default (filtered by current active academic year)
-      const years = Array.from(new Set(regs.map((r: Regulation) => r.year)))
-        .filter((y) => y <= activeStartYear)
-        .sort((a: number, b: number) => b - a);
+        setBulkImportProgramId(progs[0].id);
+        
+        // Find latest batch year for this program to set as default in modal dropdowns
+        const progRegs = regs.filter((r) => r.program_id === progs[0].id && r.year <= activeStartYear);
+        const latestYear = progRegs.length > 0 ? Math.max(...progRegs.map(r => r.year)) : activeStartYear;
+        setTargetBatchYear(latestYear);
+        setBulkBatchYear(latestYear);
+        setBulkImportBatchYear(latestYear);
 
-      let defaultYear: number | "" = "";
-      if (years.length > 0) {
-        defaultYear = years[0];
-        setSelectedBatchYear(defaultYear);
-        setTargetBatchYear(defaultYear);
-        setBulkBatchYear(defaultYear);
-      } else {
-        setSelectedBatchYear("");
-        setTargetBatchYear("");
-        setBulkBatchYear("");
-      }
+        // Load all courses for the selected program's regulations
+        const activeRegIds = progRegs.map(r => r.id);
+        const courseLists = await Promise.all(
+          activeRegIds.map(regId => api.listCourses(regId).catch(() => []))
+        );
+        setCourses(courseLists.flat());
 
-      if (progs.length > 0 && regs.length > 0 && defaultYear !== "") {
-        const defaultReg = regs.find((r: Regulation) => r.program_id === progs[0].id && r.year === defaultYear);
-        if (defaultReg) {
-          const crs = await api.listCourses(defaultReg.id).catch(() => []);
-          setCourses(crs);
-          await fetchStudents(defaultReg.id);
-        } else {
-          setStudents([]);
-          setCourses([]);
-          setLoading(false);
-        }
+        // Fetch students for all regulations under this program
+        await fetchStudentsForProgram(progs[0].id, regs);
       } else {
         setStudents([]);
         setCourses([]);
@@ -155,15 +150,40 @@ export default function StudentsPage() {
     }
   }
 
-  async function fetchStudents(regId: number) {
+  async function fetchStudentsForProgram(progId: number, regsList?: Regulation[]) {
     setLoading(true);
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/regulations/${regId}/students`, {
-        credentials: "include"
-      });
-      if (res.ok) {
-        setStudents(await res.json());
+      const activeYearStr = typeof window !== "undefined" ? (localStorage.getItem("obe_academic_year") || "2026-2027") : "2026-2027";
+      const activeStartYear = Number(activeYearStr.split("-")[0]);
+      
+      const activeRegs = (regsList || regulations).filter((r) => r.program_id === progId && r.year <= activeStartYear);
+      if (activeRegs.length === 0) {
+        setStudents([]);
+        return;
       }
+      
+      const studentLists = await Promise.all(
+        activeRegs.map(async (r) => {
+          const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/regulations/${r.id}/students`, {
+            credentials: "include"
+          });
+          return res.ok ? await res.json() : [];
+        })
+      );
+      
+      const allStudents = studentLists.flat();
+      
+      // Sort by regulation year descending, then roll_no ascending
+      allStudents.sort((a, b) => {
+        const regA = regulations.find(r => r.id === a.regulation_id);
+        const regB = regulations.find(r => r.id === b.regulation_id);
+        const yearA = regA ? regA.year : 0;
+        const yearB = regB ? regB.year : 0;
+        if (yearB !== yearA) return yearB - yearA;
+        return a.roll_no.localeCompare(b.roll_no);
+      });
+
+      setStudents(allStudents);
     } catch (e) {
       setError(String(e));
     } finally {
@@ -171,20 +191,22 @@ export default function StudentsPage() {
     }
   }
 
-  async function handleFilterChange(progId: number | "", yearVal: number | "") {
+  async function handleProgramFilterChange(progId: number | "") {
     setSelectedProgramId(progId);
-    setSelectedBatchYear(yearVal);
-    
-    if (progId !== "" && yearVal !== "") {
-      const reg = regulations.find((r) => r.program_id === Number(progId) && r.year === Number(yearVal));
-      if (reg) {
-        await fetchStudents(reg.id);
-        const crs = await api.listCourses(reg.id).catch(() => []);
-        setCourses(crs);
-      } else {
-        setStudents([]);
-        setCourses([]);
-      }
+    if (progId !== "") {
+      // Load all courses for regulations of this program
+      const activeYearStr = typeof window !== "undefined" ? (localStorage.getItem("obe_academic_year") || "2026-2027") : "2026-2027";
+      const activeStartYear = Number(activeYearStr.split("-")[0]);
+      const activeRegs = regulations.filter((r) => r.program_id === Number(progId) && r.year <= activeStartYear);
+      const courseLists = await Promise.all(
+        activeRegs.map(r => api.listCourses(r.id).catch(() => []))
+      );
+      setCourses(courseLists.flat());
+
+      await fetchStudentsForProgram(Number(progId));
+    } else {
+      setStudents([]);
+      setCourses([]);
     }
   }
 
@@ -195,9 +217,8 @@ export default function StudentsPage() {
       const reg = regulations.find((r) => r.program_id === Number(progId) && r.year === Number(yearVal));
       if (reg) {
         const crs = await api.listCourses(reg.id).catch(() => []);
+        // update main courses state as well
         setCourses(crs);
-      } else {
-        setCourses([]);
       }
     }
   }
@@ -223,19 +244,17 @@ export default function StudentsPage() {
         credentials: "include"
       });
       if (!res.ok) throw new Error(await res.text());
-      const newStudentObj = await res.json();
       
       setRollNo("");
       setStudentName("");
       setIsModalOpen(false);
       setToast("Student profile registered successfully!");
       
-      if (Number(matchingReg.id) === Number(regulations.find((r) => r.program_id === Number(selectedProgramId) && r.year === Number(selectedBatchYear))?.id)) {
-        setStudents((prev) => [...prev, newStudentObj].sort((a, b) => a.roll_no.localeCompare(b.roll_no)));
+      if (Number(targetProgramId) === Number(selectedProgramId)) {
+        await fetchStudentsForProgram(Number(selectedProgramId));
       } else {
         setSelectedProgramId(Number(targetProgramId));
-        setSelectedBatchYear(Number(targetBatchYear));
-        await fetchStudents(matchingReg.id);
+        await fetchStudentsForProgram(Number(targetProgramId));
       }
     } catch (e: any) {
       setError(e.message || String(e));
@@ -262,7 +281,7 @@ export default function StudentsPage() {
       if (!res.ok) throw new Error(await res.text());
 
       setIsEnrollModalOpen(false);
-      setToast("Student enrolled in course successfully!");
+      setToast("✓ Enrolled successfully!");
     } catch (e: any) {
       setError(e.message || String(e));
     } finally {
@@ -270,44 +289,27 @@ export default function StudentsPage() {
     }
   }
 
-  async function handleBulkEnroll(e: React.FormEvent) {
+  async function handleBulkPromote(e: React.FormEvent) {
     e.preventDefault();
     if (!bulkProgramId || !bulkBatchYear || !bulkCourseId) return;
     setBulkBusy(true);
     setError(null);
     try {
-      const matchingReg = regulations.find((r) => r.program_id === Number(bulkProgramId) && r.year === Number(bulkBatchYear));
-      if (!matchingReg) {
-        throw new Error("No regulation exists for this Program & Batch combination");
-      }
-
-      // 1. Fetch all students matching this specific Program and Batch regulation
-      const sRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/regulations/${matchingReg.id}/students`, {
-        credentials: "include"
-      });
-      if (!sRes.ok) throw new Error("Failed to load students for promotion");
-      const regStudents: Student[] = await sRes.json();
-      const studentIds = regStudents.map((s) => s.id);
-
-      if (studentIds.length === 0) {
-        throw new Error("No students registered in this Program Batch cohort to promote");
-      }
-
-      // 2. Post bulk enrollment
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/courses/${bulkCourseId}/enrollments/bulk`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          student_ids: studentIds,
-          term: bulkTerm
+          program_id: Number(bulkProgramId),
+          batch_year: Number(bulkBatchYear),
+          term: bulkTerm,
         }),
         credentials: "include"
       });
       if (!res.ok) throw new Error(await res.text());
-      const data = await res.json();
 
+      const data = await res.json();
       setIsBulkOpen(false);
-      setToast(`Successfully promoted & enrolled ${data.enrolled_count} students!`);
+      setToast(`✓ Successfully enrolled ${data.count} students in selected course!`);
     } catch (e: any) {
       setError(e.message || String(e));
     } finally {
@@ -356,12 +358,11 @@ export default function StudentsPage() {
       setBulkCsvData("");
       setIsBulkImportOpen(false);
 
-      if (Number(matchingReg.id) === Number(regulations.find((r) => r.program_id === Number(selectedProgramId) && r.year === Number(selectedBatchYear))?.id)) {
-        await fetchStudents(matchingReg.id);
+      if (Number(bulkImportProgramId) === Number(selectedProgramId)) {
+        await fetchStudentsForProgram(Number(selectedProgramId));
       } else {
         setSelectedProgramId(Number(bulkImportProgramId));
-        setSelectedBatchYear(Number(bulkImportBatchYear));
-        await fetchStudents(matchingReg.id);
+        await fetchStudentsForProgram(Number(bulkImportProgramId));
       }
     } catch (e: any) {
       setError(e.message || String(e));
@@ -415,25 +416,12 @@ export default function StudentsPage() {
             {/* Program Dropdown Filter */}
             <select
               value={selectedProgramId}
-              onChange={(e) => handleFilterChange(Number(e.target.value), selectedBatchYear)}
+              onChange={(e) => handleProgramFilterChange(Number(e.target.value))}
               className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-purple-300 focus:outline-none focus:border-purple-500"
             >
               {programs.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
-                </option>
-              ))}
-            </select>
-
-            {/* Batch Dropdown Filter */}
-            <select
-              value={selectedBatchYear}
-              onChange={(e) => handleFilterChange(selectedProgramId, Number(e.target.value))}
-              className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-purple-300 focus:outline-none focus:border-purple-500"
-            >
-              {batchYears.map((year) => (
-                <option key={year} value={year}>
-                  {year} Batch
                 </option>
               ))}
             </select>
@@ -506,7 +494,7 @@ export default function StudentsPage() {
                       </td>
                       <td className="py-3.5 px-3">
                         <span className="text-xs font-bold uppercase text-purple-400 px-2.5 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/20">
-                          {reg?.code || "RCS2024"}
+                          {reg?.code || "RCS2024"} (Batch {reg?.year || "2024"})
                         </span>
                       </td>
                       <td className="py-3.5 px-3 text-right">
@@ -540,15 +528,51 @@ export default function StudentsPage() {
               </div>
 
               <form onSubmit={handleCreateStudent} className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Target Program</label>
+                    <select
+                      required
+                      value={targetProgramId}
+                      onChange={(e) => setTargetProgramId(Number(e.target.value))}
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                    >
+                      <option value="">-- Choose Program --</option>
+                      {programs.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Admission Batch Year</label>
+                    <select
+                      required
+                      value={targetBatchYear}
+                      onChange={(e) => setTargetBatchYear(Number(e.target.value))}
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                    >
+                      <option value="">-- Choose Batch --</option>
+                      {batchYears.map((year) => (
+                        <option key={year} value={year}>
+                          {year} Batch
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1.5">Roll Number</label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. 24CS005"
+                    placeholder="e.g. 24CS001"
                     value={rollNo}
                     onChange={(e) => setRollNo(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono uppercase"
                   />
                 </div>
 
@@ -557,41 +581,11 @@ export default function StudentsPage() {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Rohan Verma"
+                    placeholder="e.g. Aarav Sharma"
                     value={studentName}
                     onChange={(e) => setStudentName(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Degree Program</label>
-                  <select
-                    value={targetProgramId}
-                    onChange={(e) => setTargetProgramId(Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-semibold focus:outline-none focus:border-purple-500"
-                  >
-                    {programs.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Admission Batch Year</label>
-                  <select
-                    value={targetBatchYear}
-                    onChange={(e) => setTargetBatchYear(Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-semibold focus:outline-none focus:border-purple-500"
-                  >
-                    {batchYears.map((year) => (
-                      <option key={year} value={year}>
-                        Batch {year}
-                      </option>
-                    ))}
-                  </select>
                 </div>
 
                 <div className="flex justify-end gap-3 pt-2">
@@ -605,9 +599,9 @@ export default function StudentsPage() {
                   <button
                     type="submit"
                     disabled={busy}
-                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md shadow-purple-600/30 disabled:opacity-50"
+                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md shadow-purple-600/30"
                   >
-                    {busy ? "Registering..." : "Register Profile"}
+                    {busy ? "Registering..." : "Save Profile"}
                   </button>
                 </div>
               </form>
@@ -620,7 +614,7 @@ export default function StudentsPage() {
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 className="text-base font-bold text-white">Enroll in Course</h3>
+                <h3 className="text-base font-bold text-white">Course Enrollment</h3>
                 <button onClick={() => setIsEnrollModalOpen(false)} className="text-slate-400 hover:text-white font-bold">
                   ✕
                 </button>
@@ -633,12 +627,12 @@ export default function StudentsPage() {
                     required
                     value={enrollCourseId}
                     onChange={(e) => setEnrollCourseId(Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
                   >
                     <option value="">-- Choose Course --</option>
-                    {courses.map((c) => (
+                    {enrollCourses.map((c) => (
                       <option key={c.id} value={c.id}>
-                        [{c.code}] {c.title}
+                        [{c.code}] {c.title} (Semester {c.semester})
                       </option>
                     ))}
                   </select>
@@ -673,7 +667,7 @@ export default function StudentsPage() {
                     disabled={enrollBusy}
                     className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md"
                   >
-                    {enrollBusy ? "Enrolling..." : "Enroll Student"}
+                    {enrollBusy ? "Enrolling..." : "⚡ Enroll Student"}
                   </button>
                 </div>
               </form>
@@ -681,52 +675,57 @@ export default function StudentsPage() {
           </div>
         )}
 
-        {/* Modal: Bulk Promote / Enroll */}
+        {/* Modal: Bulk Promotion */}
         {isBulkOpen && (
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 className="text-base font-bold text-white">Bulk Program Promotion & Course Enrollment</h3>
+                <div>
+                  <h3 className="text-base font-bold text-white">Bulk Enroll / Promote</h3>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Enroll an entire cohort batch into a course</p>
+                </div>
                 <button onClick={() => setIsBulkOpen(false)} className="text-slate-400 hover:text-white font-bold">
                   ✕
                 </button>
               </div>
 
-              <form onSubmit={handleBulkEnroll} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Degree Program</label>
-                  <select
-                    required
-                    value={bulkProgramId}
-                    onChange={(e) => handleBulkSelectionsChange(Number(e.target.value), bulkBatchYear)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
-                  >
-                    {programs.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
+              <form onSubmit={handleBulkPromote} className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Program</label>
+                    <select
+                      required
+                      value={bulkProgramId}
+                      onChange={(e) => handleBulkSelectionsChange(Number(e.target.value), bulkBatchYear)}
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                    >
+                      {programs.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Admission Batch</label>
+                    <select
+                      required
+                      value={bulkBatchYear}
+                      onChange={(e) => handleBulkSelectionsChange(bulkProgramId, Number(e.target.value))}
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                    >
+                      {batchYears.map((year) => (
+                        <option key={year} value={year}>
+                          {year} Batch
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Admission Batch</label>
-                  <select
-                    required
-                    value={bulkBatchYear}
-                    onChange={(e) => handleBulkSelectionsChange(bulkProgramId, Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
-                  >
-                    {batchYears.map((year) => (
-                      <option key={year} value={year}>
-                        Batch {year}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Promotion Course</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Target Course</label>
                   <select
                     required
                     value={bulkCourseId}
@@ -778,6 +777,7 @@ export default function StudentsPage() {
             </div>
           </div>
         )}
+
         {/* Modal: Bulk Import Students */}
         {isBulkImportOpen && (
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
