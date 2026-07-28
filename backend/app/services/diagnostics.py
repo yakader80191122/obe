@@ -76,7 +76,7 @@ async def compute_course_heatmap(
         .where(Enrollment.course_id == course_id)
         .order_by(Student.roll_no)
     )
-    students = list((await session.execute(students_stmt)).scalars().all())
+    students = list((await session.execute(students_stmt)).scalars().unique().all())
 
     # Fetch Assessments & Questions
     assessments_stmt = (
@@ -107,6 +107,11 @@ async def compute_course_heatmap(
     student_marks: dict[int, dict[int, float]] = {}
     for m in marks:
         student_marks.setdefault(m.student_id, {})[m.question_id] = m.marks
+
+    # Fetch Attainment Config for target_pct threshold
+    from app.services.attainment import config_for_regulation
+    cfg = await config_for_regulation(session, tenant_id, course.regulation_id)
+    target_pct = cfg.target_pct if cfg is not None else 60.0
 
     at_risk_list: list[dict[str, Any]] = []
     bloom_totals: dict[str, float] = {b.value: 0.0 for b in Bloom}
@@ -139,12 +144,12 @@ async def compute_course_heatmap(
             if b_max > 0:
                 s_bloom_pct[b_key] = round((s_bloom_obtained[b_key] / b_max) * 100.0, 1)
 
-        # Flag as at-risk if overall score < 40% or any Bloom level < 40%
-        has_bloom_deficit = any(pct < 40.0 for pct in s_bloom_pct.values())
-        at_risk = overall_pct < 40.0 or has_bloom_deficit
+        # Flag as at-risk if overall score < target_pct or any Bloom level < target_pct
+        has_bloom_deficit = any(pct < target_pct for pct in s_bloom_pct.values())
+        at_risk = overall_pct < target_pct or has_bloom_deficit
 
         if at_risk:
-            low_b = [b for b, pct in s_bloom_pct.items() if pct < 40.0]
+            low_b = [b for b, pct in s_bloom_pct.items() if pct < target_pct]
             at_risk_list.append(
                 {
                     "student_id": s.id,

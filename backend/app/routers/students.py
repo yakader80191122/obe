@@ -58,7 +58,7 @@ async def list_students(regulation_id: int,
 
 @router.get("/org/programs/{program_id}/active-roster")
 async def get_active_roster(program_id: int,
-                            term: str,
+                            term: str | None = None,
                             tenant_id: int = Depends(get_tenant_id),
                             session: AsyncSession = Depends(get_session),
                             _: object = Depends(_staff)):
@@ -79,10 +79,10 @@ async def get_active_roster(program_id: int,
         .order_by(Student.roll_no)
     )).scalars().all()
     
-    enrollments = (await session.execute(
-        scoped(select(Enrollment), Enrollment, tenant_id)
-        .where(Enrollment.term == term)
-    )).scalars().all()
+    enroll_stmt = scoped(select(Enrollment), Enrollment, tenant_id)
+    if term:
+        enroll_stmt = enroll_stmt.where(Enrollment.term == term)
+    enrollments = (await session.execute(enroll_stmt)).scalars().all()
     
     student_enrollments = {}
     for e in enrollments:
@@ -98,19 +98,22 @@ async def get_active_roster(program_id: int,
     out = []
     for s in students:
         enrolled_courses = student_enrollments.get(s.id, [])
-        active_sem = None
-        for c_id in enrolled_courses:
-            sem = course_semesters.get(c_id)
-            if sem is not None:
-                active_sem = sem
-                break
-                
+        student_sems = sorted(list(set(
+            course_semesters[c_id]
+            for c_id in enrolled_courses
+            if course_semesters.get(c_id) is not None
+        )))
+        active_sem = student_sems[-1] if student_sems else None
+        past_sems = [sem for sem in student_sems if sem < active_sem] if active_sem else []
+        
         out.append({
             "id": s.id,
             "roll_no": s.roll_no,
             "name": s.name,
             "regulation_id": s.regulation_id,
             "active_semester": active_sem,
+            "past_semesters": past_sems,
+            "enrolled_course_ids": enrolled_courses,
             "batch_year": next((r.year for r in regs if r.id == s.regulation_id), None)
         })
         

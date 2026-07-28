@@ -42,12 +42,14 @@ interface StudentProgress {
 }
 
 export default function RemediationPage() {
+  const [regulations, setRegulations] = useState<{ id: number; code: string; year: number }[]>([]);
   const [regId, setRegId] = useState<number>(1);
   const [courses, setCourses] = useState<{ id: number; code: string; title: string }[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
 
   const [heatmap, setHeatmap] = useState<HeatmapData | null>(null);
   const [remediation, setRemediation] = useState<RemediationPlan | null>(null);
+  const [loadingConfig, setLoadingConfig] = useState(true);
   const [loadingHeatmap, setLoadingHeatmap] = useState(false);
   const [generatingAi, setGeneratingAi] = useState(false);
   const [activeTab, setActiveTab] = useState<"teacher" | "student">("teacher");
@@ -60,7 +62,25 @@ export default function RemediationPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    loadCourses(regId);
+    setLoadingConfig(true);
+    api.listRegulations()
+      .then((regs) => {
+        setRegulations(regs);
+        if (regs.length > 0) {
+          setRegId(regs[0].id);
+        } else {
+          setLoadingConfig(false);
+        }
+      })
+      .catch(() => {
+        setLoadingConfig(false);
+      });
+  }, []);
+
+  useEffect(() => {
+    if (regId) {
+      loadCourses(regId);
+    }
   }, [regId]);
 
   async function loadCourses(rId: number) {
@@ -69,7 +89,7 @@ export default function RemediationPage() {
       setCourses(data);
       if (data.length > 0) {
         setSelectedCourseId(data[0].id);
-        fetchHeatmap(data[0].id);
+        await fetchHeatmap(data[0].id);
       } else {
         setCourses([]);
         setSelectedCourseId(null);
@@ -77,6 +97,8 @@ export default function RemediationPage() {
       }
     } catch {
       setError("Failed to load courses. Please select a valid regulation.");
+    } finally {
+      setLoadingConfig(false);
     }
   }
 
@@ -132,6 +154,15 @@ export default function RemediationPage() {
     K6: "bg-amber-500/15 text-amber-400 border-amber-500/30",
   };
 
+  const bloomDescMap: Record<string, string> = {
+    K1: "Remember",
+    K2: "Understand",
+    K3: "Apply",
+    K4: "Analyze",
+    K5: "Evaluate",
+    K6: "Create",
+  };
+
   return (
     <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
       {/* Ambient Lighting */}
@@ -160,15 +191,22 @@ export default function RemediationPage() {
 
           {/* Regulation & Course Selector */}
           <div className="flex items-center gap-3">
-            <div>
-              <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Regulation ID</label>
-              <input
-                type="number"
-                value={regId}
-                onChange={(e) => setRegId(parseInt(e.target.value, 10) || 1)}
-                className="w-20 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-purple-500"
-              />
-            </div>
+            {regulations.length > 0 && (
+              <div>
+                <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Select Regulation</label>
+                <select
+                  value={regId}
+                  onChange={(e) => setRegId(Number(e.target.value))}
+                  className="px-4 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-purple-500 min-w-[150px]"
+                >
+                  {regulations.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.code} ({r.year})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div>
               <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Target Course</label>
@@ -216,12 +254,14 @@ export default function RemediationPage() {
             )}
           </div>
 
-          {loadingHeatmap ? (
-            <div className="glass-panel p-12 text-center text-slate-500 text-sm rounded-3xl">
-              Computing course failure heatmap...
+          {loadingConfig || loadingHeatmap ? (
+            <div className="glass-panel p-12 text-center text-slate-500 text-sm rounded-3xl animate-pulse space-y-4">
+              <div className="h-4 bg-slate-800/80 rounded-full w-2/3 mx-auto"></div>
+              <div className="h-4 bg-slate-800/80 rounded-full w-1/2 mx-auto"></div>
+              <div className="pt-2 text-xs text-purple-400 font-bold uppercase tracking-wider">Analyzing Bloom Taxonomy Performance...</div>
             </div>
           ) : !heatmap ? (
-            <div className="glass-panel p-12 text-center text-slate-500 text-sm rounded-3xl">
+            <div className="glass-panel p-12 text-center text-slate-550 text-sm rounded-3xl">
               No course selected or no assessment data available.
             </div>
           ) : (
@@ -229,17 +269,22 @@ export default function RemediationPage() {
               {/* Cohort Bloom Taxonomy Overview Metrics */}
               <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
                 {["K1", "K2", "K3", "K4", "K5", "K6"].map((bloomKey) => {
-                  const avg = heatmap.bloom_averages[bloomKey] ?? 100.0;
+                  const avg = heatmap.bloom_averages[bloomKey] ?? heatmap.bloom_averages[bloomKey.toLowerCase()] ?? 100.0;
                   const isLow = avg < 50.0;
                   return (
-                    <div key={bloomKey} className="glass-card p-4 rounded-2xl border border-slate-800 text-center">
-                      <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full border ${bloomColorMap[bloomKey]}`}>
-                        {bloomKey}
-                      </span>
-                      <h4 className={`text-xl font-extrabold mt-2 ${isLow ? "text-rose-400" : "text-emerald-400"}`}>
+                    <div key={bloomKey} className="glass-card p-4 rounded-2xl border border-slate-800 text-center flex flex-col justify-between min-h-[110px]">
+                      <div>
+                        <span className={`px-2.5 py-0.5 text-[9px] font-bold rounded-full border block w-max mx-auto mb-1 ${bloomColorMap[bloomKey]}`}>
+                          {bloomKey}
+                        </span>
+                        <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">
+                          {bloomDescMap[bloomKey]}
+                        </span>
+                      </div>
+                      <h4 className={`text-xl font-extrabold my-1 ${isLow ? "text-rose-400" : "text-emerald-400"}`}>
                         {avg}%
                       </h4>
-                      <p className="text-[10px] text-slate-500 mt-1">Cohort Average</p>
+                      <p className="text-[9px] text-slate-500">Cohort Average</p>
                     </div>
                   );
                 })}
@@ -283,8 +328,8 @@ export default function RemediationPage() {
                             <td className="py-3 px-4">
                               <div className="flex flex-wrap gap-1.5">
                                 {s.weak_bloom_levels.map((b) => (
-                                  <span key={b} className={`px-2 py-0.5 text-[10px] font-bold rounded-full border ${bloomColorMap[b] || "bg-rose-500/15 text-rose-400"}`}>
-                                    {b} Deficit
+                                  <span key={b} className={`px-2 py-0.5 text-[10px] font-bold rounded-full border ${bloomColorMap[b.toUpperCase()] || "bg-rose-500/15 text-rose-400"}`}>
+                                    {b.toUpperCase()} Deficit
                                   </span>
                                 ))}
                               </div>
@@ -293,7 +338,12 @@ export default function RemediationPage() {
                               <button
                                 onClick={() => {
                                   setSearchStudentId(s.student_id.toString());
-                                  api.getStudentProgress(s.student_id).then(setStudentProgress);
+                                  api.getStudentProgress(s.student_id).then((data) => {
+                                    setStudentProgress(data);
+                                    setTimeout(() => {
+                                      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+                                    }, 100);
+                                  });
                                 }}
                                 className="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
                               >

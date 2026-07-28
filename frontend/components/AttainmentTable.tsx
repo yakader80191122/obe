@@ -1,3 +1,5 @@
+"use client";
+
 export type COAttainment = {
   co_id: number;
   code: string;
@@ -10,41 +12,64 @@ export type COAttainment = {
   students_external: number;
 };
 
-const fmt = (n: number | null) => (n === null ? "—" : n.toFixed(2));
 const fmtPct = (n: number | null) => (n === null ? null : `${n.toFixed(1)}%`);
 
-// Shows the attainment band level with the raw cohort-average % that drove it, muted.
 function LevelCell({ level, pct }: { level: number | null; pct: number | null }) {
   const p = fmtPct(pct);
+  if (level === null) {
+    return <td className="py-4 px-4 text-slate-500">—</td>;
+  }
   return (
-    <td className="py-2 pr-4">
-      {fmt(level)}
-      {p && <span className="ml-1.5 text-xs text-muted-foreground">{p}</span>}
+    <td className="py-4 px-4">
+      <span className="font-bold text-slate-200">{level.toFixed(2)}</span>
+      {p && (
+        <span className="ml-2 px-1.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-slate-900 border border-slate-800 text-slate-400 font-mono">
+          {p}
+        </span>
+      )}
     </td>
   );
 }
 
 export function AttainmentTable({ rows }: { rows: COAttainment[] }) {
   return (
-    <table className="w-full text-sm border-collapse">
+    <table className="w-full text-left text-sm border-collapse">
       <thead>
-        <tr className="border-b text-left">
-          <th className="py-2 pr-4">CO</th>
-          <th className="py-2 pr-4">Internal</th>
-          <th className="py-2 pr-4">End-sem</th>
-          <th className="py-2 pr-4">Attainment</th>
-          <th className="py-2 pr-4">Students (int/ext)</th>
+        <tr className="border-b border-slate-800 text-slate-400 text-xs font-semibold uppercase tracking-wider">
+          <th className="py-3 px-4">CO Outcome</th>
+          <th className="py-3 px-4">Internal Attainment</th>
+          <th className="py-3 px-4">End-Sem Attainment</th>
+          <th className="py-3 px-4">Blended Attainment</th>
+          <th className="py-3 px-4">Enrolled Students (Int/Ext)</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody className="divide-y divide-slate-800/40">
         {rows.map((r) => (
-          <tr key={r.co_id} className="border-b">
-            <td className="py-2 pr-4 font-medium">{r.code}</td>
+          <tr key={r.co_id} className="hover:bg-slate-800/20 transition-colors">
+            <td className="py-4 px-4 font-bold text-slate-100 font-mono">
+              <span className="px-2 py-1 rounded bg-slate-900 border border-slate-800">
+                {r.code}
+              </span>
+            </td>
             <LevelCell level={r.internal_level} pct={r.internal_pct} />
             <LevelCell level={r.external_level} pct={r.external_pct} />
-            <td className="py-2 pr-4 font-semibold">{fmt(r.level)}</td>
-            <td className="py-2 pr-4 text-muted-foreground">
-              {r.students_internal}/{r.students_external}
+            <td className="py-4 px-4">
+              {r.level !== null ? (
+                <span className={`px-2.5 py-1 rounded-xl text-xs font-extrabold font-mono border ${
+                  r.level >= 2.0
+                    ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
+                    : r.level >= 1.5
+                    ? "bg-amber-500/10 border-amber-500/20 text-amber-400"
+                    : "bg-rose-500/10 border-rose-500/20 text-rose-400"
+                }`}>
+                  {r.level.toFixed(2)}
+                </span>
+              ) : (
+                <span className="text-slate-500">—</span>
+              )}
+            </td>
+            <td className="py-4 px-4 font-semibold text-slate-400 font-mono">
+              {r.students_internal} Int / {r.students_external} Ext
             </td>
           </tr>
         ))}

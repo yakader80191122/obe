@@ -136,6 +136,10 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ user_id: userId }),
     }),
+  unassignFaculty: (courseId: number, userId: number) =>
+    req(`/courses/${courseId}/faculty/${userId}`, {
+      method: "DELETE",
+    }),
   createDepartment: (d: { name: string; code: string }) =>
     req("/org/departments", {
       method: "POST",

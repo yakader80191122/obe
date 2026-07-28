@@ -10,6 +10,8 @@ type Student = {
   regulation_id: number;
   active_semester?: number | null;
   batch_year?: number | null;
+  past_semesters?: number[];
+  enrolled_course_ids?: number[];
 };
 
 type Regulation = {
@@ -100,24 +102,27 @@ export default function StudentsPage() {
   }, []);
 
   // Helper to calculate status for visual comparison
-  const getCohortDisplayStatus = (batchYearVal: number | "", termVal: string, isTarget: boolean, targetSemVal?: number) => {
+  const getCohortDisplayStatus = (batchYearVal: number | "", termVal: string, isTarget: boolean, targetSemVal?: number, actualSemVal?: number | null) => {
     if (!batchYearVal) return { label: "N/A", semester: "N/A" };
     
-    const startYear = Number(termVal.split("-")[0].trim());
-    const diffYears = startYear - Number(batchYearVal);
-    if (diffYears < 0) return { label: "Not Admitted Yet", semester: "N/A" };
+    let semesterNum = 1;
+    if (isTarget && targetSemVal) {
+      semesterNum = targetSemVal;
+    } else if (!isTarget && actualSemVal) {
+      semesterNum = actualSemVal;
+    } else {
+      const startYear = Number(termVal.split("-")[0].trim());
+      const diffYears = startYear - Number(batchYearVal);
+      if (diffYears < 0) return { label: "Not Admitted Yet", semester: "N/A" };
+      const yearOfStudyTemp = diffYears + 1;
+      const isOdd = termVal.endsWith("-Odd");
+      semesterNum = isOdd ? (yearOfStudyTemp * 2 - 1) : (yearOfStudyTemp * 2);
+    }
 
-    const yearOfStudy = diffYears + 1;
+    const yearOfStudy = Math.ceil(semesterNum / 2);
     const suffix = ["th", "st", "nd", "rd", "th", "th", "th", "th", "th"][yearOfStudy] || "th";
     
-    let semester = "N/A";
-    if (isTarget && targetSemVal) {
-      semester = `Semester ${targetSemVal}`;
-    } else {
-      const isOdd = termVal.endsWith("-Odd");
-      const calculatedSem = isOdd ? (yearOfStudy * 2 - 1) : (yearOfStudy * 2);
-      semester = `Semester ${calculatedSem}`;
-    }
+    let semester = `Semester ${semesterNum}`;
     
     return {
       label: `${yearOfStudy}${suffix} Year`,
@@ -125,7 +130,17 @@ export default function StudentsPage() {
     };
   };
 
-  const currentStatus = getCohortDisplayStatus(bulkBatchYear, `${academicYear.split("-")[0].trim()}-Odd`, false);
+  // Get all active semesters for the current selected program/batch cohort to show dynamic current semester
+  const batchStudents = students.filter((s) => {
+    const reg = regulations.find((r) => r.id === s.regulation_id);
+    return reg && reg.program_id === Number(bulkProgramId) && (s.batch_year === Number(bulkBatchYear) || reg.year === Number(bulkBatchYear));
+  });
+  const activeSemesters = batchStudents
+    .map((s) => s.active_semester)
+    .filter((sem): sem is number => sem !== null && sem !== undefined);
+  const batchCurrentSemester = activeSemesters.length > 0 ? Math.max(...activeSemesters) : null;
+
+  const currentStatus = getCohortDisplayStatus(bulkBatchYear, `${academicYear.split("-")[0].trim()}-Odd`, false, undefined, batchCurrentSemester);
   const targetStatus = getCohortDisplayStatus(bulkBatchYear, bulkTerm, true, bulkTargetSemester);
 
   // Filter courses based on bulk promotion selections
@@ -195,11 +210,7 @@ export default function StudentsPage() {
   async function fetchStudentsForProgram(progId: number, regsList?: Regulation[]) {
     setLoading(true);
     try {
-      const activeYearStr = typeof window !== "undefined" ? (localStorage.getItem("obe_academic_year") || "2026-2027") : "2026-2027";
-      const startYear = activeYearStr.split("-")[0].trim();
-      const term = `${startYear}-Odd`;
-      
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/org/programs/${progId}/active-roster?term=${term}`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/org/programs/${progId}/active-roster`, {
         credentials: "include"
       });
       if (res.ok) {
@@ -245,9 +256,23 @@ export default function StudentsPage() {
       const reg = regulations.find((r) => r.program_id === Number(progId) && r.year === Number(yearVal));
       if (reg) {
         const crs = await api.listCourses(reg.id).catch(() => []);
-        // update main courses state as well
         setCourses(crs);
       }
+      // Auto-calculate the target term based on target semester and yearVal
+      const targetYearOfStudy = Math.ceil(bulkTargetSemester / 2);
+      const isOdd = bulkTargetSemester % 2 !== 0;
+      const targetStartYear = Number(yearVal) + (targetYearOfStudy - 1);
+      setBulkTerm(`${targetStartYear}-${isOdd ? "Odd" : "Even"}`);
+    }
+  }
+
+  function handleBulkTargetSemesterChange(targetSem: number) {
+    setBulkTargetSemester(targetSem);
+    if (bulkBatchYear !== "") {
+      const targetYearOfStudy = Math.ceil(targetSem / 2);
+      const isOdd = targetSem % 2 !== 0;
+      const targetStartYear = Number(bulkBatchYear) + (targetYearOfStudy - 1);
+      setBulkTerm(`${targetStartYear}-${isOdd ? "Odd" : "Even"}`);
     }
   }
 
@@ -479,6 +504,8 @@ export default function StudentsPage() {
                   ))}
                 </select>
               </div>
+
+
             </div>
 
             {/* Right: Action Buttons */}
@@ -536,6 +563,7 @@ export default function StudentsPage() {
                   <th className="py-3 px-3">Degree Program</th>
                   <th className="py-3 px-3">Regulation Cohort</th>
                   <th className="py-3 px-3">Active Semester</th>
+                  <th className="py-3 px-3">Past Semesters</th>
                   <th className="py-3 px-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -565,6 +593,19 @@ export default function StudentsPage() {
                           <span className="text-[10px] font-bold uppercase text-slate-500 px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700/50">
                             Not Enrolled
                           </span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-3">
+                        {s.past_semesters && s.past_semesters.length > 0 ? (
+                          <div className="flex flex-wrap gap-1">
+                            {s.past_semesters.map((sem) => (
+                              <span key={sem} className="text-[10px] font-bold uppercase text-slate-400 px-2 py-0.5 rounded bg-slate-900 border border-slate-800">
+                                Sem {sem}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-500 italic">—</span>
                         )}
                       </td>
                       <td className="py-3.5 px-3 text-right">
@@ -700,11 +741,15 @@ export default function StudentsPage() {
                     className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
                   >
                     <option value="">-- Choose Course --</option>
-                    {enrollCourses.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        [{c.code}] {c.title} (Semester {c.semester})
-                      </option>
-                    ))}
+                    {enrollCourses.map((c) => {
+                      const currentStudent = students.find((s) => s.id === enrollStudentId);
+                      const isAlreadyEnrolled = currentStudent?.enrolled_course_ids?.includes(c.id) ?? false;
+                      return (
+                        <option key={c.id} value={c.id} disabled={isAlreadyEnrolled}>
+                          [{c.code}] {c.title} (Semester {c.semester}) {isAlreadyEnrolled ? "— Already Enrolled ✓" : ""}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
 
@@ -831,7 +876,7 @@ export default function StudentsPage() {
                     <select
                       required
                       value={bulkTargetSemester}
-                      onChange={(e) => setBulkTargetSemester(Number(e.target.value))}
+                      onChange={(e) => handleBulkTargetSemesterChange(Number(e.target.value))}
                       className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
                     >
                       {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (

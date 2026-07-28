@@ -121,7 +121,7 @@ async def marks_template(assessment_id: int,
     await require_course_access(session, assessment.course_id, user, tenant_id)
     questions = sorted((await _questions_of(session, assessment_id, tenant_id)).values(),
                        key=lambda q: q.id)
-    students = await _enrolled_students(session, assessment.course_id, tenant_id)
+    students = await _enrolled_students(session, assessment.course_id, assessment.term, tenant_id)
     data = build_template(
         assessment.name,
         [(q.id, q.number, q.max_marks) for q in questions],

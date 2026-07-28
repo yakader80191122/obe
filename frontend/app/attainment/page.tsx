@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { type COAttainment } from "@/components/AttainmentTable";
 
 type Course = {
   id: number;
@@ -10,12 +11,51 @@ type Course = {
   title: string;
   semester: number;
   credits: number;
+  regulation_id: number;
 };
 
 export default function AttainmentOverviewPage() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [academicYear, setAcademicYear] = useState("2026-2027");
+  const [attainmentMap, setAttainmentMap] = useState<Record<number, COAttainment[]>>({});
+  const [configMap, setConfigMap] = useState<Record<number, { target_level: number }>>({});
+
+  async function loadData() {
+    setLoading(true);
+    try {
+      const regList = await api.listRegulations().catch(() => []);
+      const configs = await Promise.all(
+        regList.map((r: { id: number }) => api.getAttainmentConfig(r.id).catch(() => null))
+      );
+      const confMap: Record<number, { target_level: number }> = {};
+      regList.forEach((r: { id: number }, idx: number) => {
+        if (configs[idx]) {
+          confMap[r.id] = { target_level: configs[idx].target_level };
+        }
+      });
+      setConfigMap(confMap);
+
+      if (regList.length > 0) {
+        const cLists = await Promise.all(
+          regList.map((r: { id: number }) => api.listCourses(r.id).catch(() => []))
+        );
+        const allCourses = cLists.flat();
+        setCourses(allCourses);
+
+        const attList = await Promise.all(
+          allCourses.map((c: Course) => api.getCourseAttainment(c.id).catch(() => []))
+        );
+        const attMap: Record<number, COAttainment[]> = {};
+        allCourses.forEach((c: Course, idx: number) => {
+          attMap[c.id] = attList[idx];
+        });
+        setAttainmentMap(attMap);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
     loadData();
@@ -28,21 +68,6 @@ export default function AttainmentOverviewPage() {
       return () => window.removeEventListener("academic_year_changed", listener);
     }
   }, []);
-
-  async function loadData() {
-    setLoading(true);
-    try {
-      const regList = await api.listRegulations().catch(() => []);
-      if (regList.length > 0) {
-        const cLists = await Promise.all(
-          regList.map((r: { id: number }) => api.listCourses(r.id).catch(() => []))
-        );
-        setCourses(cLists.flat());
-      }
-    } finally {
-      setLoading(false);
-    }
-  }
 
   return (
     <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
@@ -101,52 +126,60 @@ export default function AttainmentOverviewPage() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {courses.map((c, idx) => {
-              // Simulated dynamic score for visualization
-              const score = idx === 2 ? 64.0 : idx === 1 ? 81.2 : 88.5;
-              const isMet = score >= 70.0;
-              return (
-                <div key={c.id} className="glass-card p-6 rounded-3xl space-y-4 flex flex-col justify-between group">
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-xs font-mono font-extrabold text-emerald-400 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                        {c.code}
-                      </span>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
-                          isMet
-                            ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                            : "bg-amber-500/15 text-amber-400 border-amber-500/30"
-                        }`}
-                      >
-                        {isMet ? "Target Met 🟢" : "Action Needed 🔴"}
-                      </span>
-                    </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {courses.map((c) => {
+          const rows = attainmentMap[c.id] || [];
+          const levels = rows.map((r) => r.level).filter((l) => l !== null);
+          const targetLevel = configMap[c.regulation_id]?.target_level ?? 2.0;
 
-                    <h3 className="text-lg font-bold text-white group-hover:text-emerald-300 transition-colors">
-                      {c.title}
-                    </h3>
-                    <p className="text-xs font-semibold text-slate-400 mt-1">
-                      Semester {c.semester} • {c.credits} Credits
-                    </p>
-                  </div>
+          const hasData = levels.length > 0;
+          const avgLevel = hasData ? levels.reduce((a, b) => a + b, 0) / levels.length : 0.0;
+          const isMet = hasData && avgLevel >= targetLevel;
+          const scorePct = hasData ? Math.min(100, Math.max(0, (avgLevel / targetLevel) * 100)) : 0.0;
 
-                  {/* Progress Bar */}
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between text-xs font-bold">
-                      <span className="text-slate-400">Direct Attainment:</span>
-                      <span className={isMet ? "text-emerald-400 font-mono" : "text-amber-400 font-mono"}>
-                        {score.toFixed(1)}%
-                      </span>
-                    </div>
-                    <div className="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-800">
-                      <div
-                        className={`h-full rounded-full ${isMet ? "bg-emerald-500" : "bg-amber-500"}`}
-                        style={{ width: `${score}%` }}
-                      ></div>
-                    </div>
-                  </div>
+          return (
+            <div key={c.id} className="glass-card p-6 rounded-3xl space-y-4 flex flex-col justify-between group">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="text-xs font-mono font-extrabold text-emerald-400 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                    {c.code}
+                  </span>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                      !hasData
+                        ? "bg-slate-500/15 text-slate-400 border-slate-500/30"
+                        : isMet
+                        ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                        : "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                    }`}
+                  >
+                    {!hasData ? "No Data ⚪" : isMet ? "Target Met 🟢" : "Gap Detected 🔴"}
+                  </span>
+                </div>
+
+                <h3 className="text-lg font-bold text-white group-hover:text-emerald-300 transition-colors">
+                  {c.title}
+                </h3>
+                <p className="text-xs font-semibold text-slate-400 mt-1">
+                  Semester {c.semester} • {c.credits} Credits
+                </p>
+              </div>
+
+              {/* Progress Bar */}
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-xs font-bold">
+                  <span className="text-slate-400">Blended Attainment:</span>
+                  <span className={!hasData ? "text-slate-400 font-mono" : isMet ? "text-emerald-400 font-mono" : "text-rose-400 font-mono"}>
+                    {hasData ? `${avgLevel.toFixed(2)} / ${targetLevel.toFixed(2)}` : "No Evaluated COs"}
+                  </span>
+                </div>
+                <div className="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-800">
+                  <div
+                    className={`h-full rounded-full ${!hasData ? "bg-slate-700" : isMet ? "bg-emerald-500" : "bg-rose-500"}`}
+                    style={{ width: `${scorePct}%` }}
+                  ></div>
+                </div>
+              </div>
 
                   {/* Links */}
                   <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs font-bold">
