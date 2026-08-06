@@ -89,6 +89,7 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
       title: "MARKS & ATTAINMENT",
       items: [
         { label: "Assessments & Marks", href: "/assessments", icon: "📝" },
+        { label: "Rubrics Templates", href: "/rubrics", icon: "📋" },
         { label: "CO-PO Attainment", href: "/attainment", icon: "🎯" },
       ],
     },

@@ -13,7 +13,7 @@ describe("CQIActionCard", () => {
   it("renders the gap and calls onApprove with edited text", () => {
     const onDecision = vi.fn();
     render(<CQIActionCard action={draft} onDecision={onDecision} />);
-    expect(screen.getByText("CO2")).toBeInTheDocument();
+    expect(screen.getByText(/CO2/)).toBeInTheDocument();
     expect(screen.getByText(/1\.00/)).toBeInTheDocument();  // observed level
     expect(screen.getByText(/2\.00/)).toBeInTheDocument();  // target level
     const diagnosisField = screen.getByDisplayValue("weak on K3");

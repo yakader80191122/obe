@@ -129,6 +129,11 @@ async def create_college_admin(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "College not found")
     dup = (await session.execute(select(User).where(User.email == body.email))).scalar_one_or_none()
     if dup is not None:
+        if dup.college_id == college_id:
+            dup.password_hash = hash_password(body.password)
+            await session.commit()
+            await session.refresh(dup)
+            return dup
         raise HTTPException(status.HTTP_409_CONFLICT, "Email already exists")
     user = User(
         email=body.email,

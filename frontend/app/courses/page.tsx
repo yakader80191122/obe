@@ -19,6 +19,13 @@ type Regulation = {
   id: number;
   code: string;
   year: number;
+  program_id: number;
+};
+
+type Program = {
+  id: number;
+  name: string;
+  department_id: number;
 };
 
 function CoursesCatalogBody() {
@@ -27,11 +34,14 @@ function CoursesCatalogBody() {
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [regulations, setRegulations] = useState<Regulation[]>([]);
+  const [programs, setPrograms] = useState<Program[]>([]);
   const [loading, setLoading] = useState(true);
   const [academicYear, setAcademicYear] = useState("2026-2027");
 
   // Filtering State
+  const [filterProgramId, setFilterProgramId] = useState<number | "">("");
   const [filterRegId, setFilterRegId] = useState<number | "">(initialRegId);
+  const [filterSemester, setFilterSemester] = useState<number | "">("");
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -65,7 +75,9 @@ function CoursesCatalogBody() {
     setLoading(true);
     try {
       const regList = await api.listRegulations().catch(() => []);
+      const progList = await api.listPrograms().catch(() => []);
       setRegulations(regList);
+      setPrograms(progList);
 
       if (regList.length > 0) {
         const cLists = await Promise.all(
@@ -100,10 +112,31 @@ function CoursesCatalogBody() {
     }
   }
 
-  // Filter courses by selected regulation
-  const displayedCourses = filterRegId
-    ? courses.filter((c) => c.regulation_id === filterRegId)
-    : courses;
+  function handleProgramFilterChange(progId: number | "") {
+    setFilterProgramId(progId);
+    if (progId !== "") {
+      const matchingRegs = regulations.filter((r) => r.program_id === progId);
+      const isCurrentRegValid = matchingRegs.some((r) => r.id === filterRegId);
+      if (!isCurrentRegValid) {
+        setFilterRegId("");
+      }
+    }
+  }
+
+  // Get active semesters dynamically
+  const activeSemesters = Array.from(new Set(courses.map((c) => c.semester))).sort((a, b) => a - b);
+
+  // Filter regulations shown in dropdown based on program selection
+  const visibleRegulations = regulations.filter((r) => filterProgramId === "" || r.program_id === filterProgramId);
+
+  // Filter courses by selected program, regulation, and semester
+  const displayedCourses = courses.filter((c) => {
+    const reg = regulations.find((r) => r.id === c.regulation_id);
+    const matchesProg = filterProgramId === "" || (reg && reg.program_id === filterProgramId);
+    const matchesReg = filterRegId === "" || c.regulation_id === filterRegId;
+    const matchesSem = filterSemester === "" || c.semester === filterSemester;
+    return matchesProg && matchesReg && matchesSem;
+  });
 
   return (
     <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
@@ -131,6 +164,23 @@ function CoursesCatalogBody() {
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
+            {/* Program Filter Dropdown */}
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-semibold text-slate-400">Program:</label>
+              <select
+                value={filterProgramId}
+                onChange={(e) => handleProgramFilterChange(e.target.value === "" ? "" : Number(e.target.value))}
+                className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-200 focus:outline-none focus:border-purple-500"
+              >
+                <option value="">All Programs</option>
+                {programs.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {/* Regulation Filter Dropdown */}
             <div className="flex items-center gap-2">
               <label className="text-xs font-semibold text-slate-400">Regulation:</label>
@@ -140,9 +190,26 @@ function CoursesCatalogBody() {
                 className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-200 focus:outline-none focus:border-purple-500"
               >
                 <option value="">All Regulations</option>
-                {regulations.map((r) => (
+                {visibleRegulations.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.code} ({r.year})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Semester Filter Dropdown */}
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-semibold text-slate-400">Semester:</label>
+              <select
+                value={filterSemester}
+                onChange={(e) => setFilterSemester(e.target.value === "" ? "" : Number(e.target.value))}
+                className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-200 focus:outline-none focus:border-purple-500"
+              >
+                <option value="">All Semesters</option>
+                {activeSemesters.map((sem) => (
+                  <option key={sem} value={sem}>
+                    Semester {sem}
                   </option>
                 ))}
               </select>
@@ -182,39 +249,43 @@ function CoursesCatalogBody() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {displayedCourses.map((c) => (
-              <div key={c.id} className="glass-card p-6 rounded-3xl space-y-4 flex flex-col justify-between group">
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-xs font-mono font-extrabold text-purple-400 px-2.5 py-1 rounded-lg bg-purple-500/10 border border-purple-500/20">
-                      {c.code}
-                    </span>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase">
-                      Sem {c.semester} • {c.credits} Credits
-                    </span>
+            {displayedCourses.map((c) => {
+              const yrOfStudy = Math.ceil(c.semester / 2);
+              const suffixes = ["", "st", "nd", "rd", "th", "th", "th", "th", "th"];
+              return (
+                <div key={c.id} className="glass-card p-6 rounded-3xl space-y-4 flex flex-col justify-between group">
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="text-xs font-mono font-extrabold text-purple-400 px-2.5 py-1 rounded-lg bg-purple-500/10 border border-purple-500/20">
+                        {c.code}
+                      </span>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase">
+                        {yrOfStudy}{suffixes[yrOfStudy] || "th"} Year (Sem {c.semester}) • {c.credits} Credits
+                      </span>
+                    </div>
+                    <h3 className="text-lg font-bold text-white group-hover:text-purple-300 transition-colors">
+                      {c.title}
+                    </h3>
                   </div>
-                  <h3 className="text-lg font-bold text-white group-hover:text-purple-300 transition-colors">
-                    {c.title}
-                  </h3>
-                </div>
 
-                <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs font-bold">
-                  <Link
-                    href={`/courses/${c.id}/matrix`}
-                    className="px-3 py-1.5 rounded-xl bg-purple-600/20 text-purple-300 border border-purple-500/30 hover:bg-purple-600/30 transition-all flex items-center gap-1"
-                  >
-                    <span>🎯</span> CO-PO Matrix ➔
-                  </Link>
+                  <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs font-bold">
+                    <Link
+                      href={`/courses/${c.id}/matrix`}
+                      className="px-3 py-1.5 rounded-xl bg-purple-600/20 text-purple-300 border border-purple-500/30 hover:bg-purple-600/30 transition-all flex items-center gap-1"
+                    >
+                      <span>🎯</span> Mapping Matrix ➔
+                    </Link>
 
-                  <Link
-                    href={`/courses/${c.id}/attainment`}
-                    className="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition-all"
-                  >
-                    📊 Attainment
-                  </Link>
+                    <Link
+                      href={`/courses/${c.id}/attainment`}
+                      className="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition-all"
+                    >
+                      📊 Attainment scores
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 

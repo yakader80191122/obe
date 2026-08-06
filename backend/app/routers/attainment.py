@@ -48,6 +48,7 @@ async def put_config(regulation_id: int, body: AttainmentConfigIn,
 
 @router.get("/courses/{course_id}/attainment", response_model=list[COAttainmentOut])
 async def course_attainment(course_id: int,
+                            term: str | None = None,
                             tenant_id: int = Depends(get_tenant_id),
                             session: AsyncSession = Depends(get_session),
                             _: object = Depends(_staff)) -> list[COAttainmentOut]:
@@ -55,7 +56,7 @@ async def course_attainment(course_id: int,
     codes = dict((await session.execute(
         scoped(select(CO.id, CO.code), CO, tenant_id).where(CO.course_id == course_id)
     )).all())
-    results = await compute_course_co(session, tenant_id, course)
+    results = await compute_course_co(session, tenant_id, course, term)
     return [COAttainmentOut(code=codes.get(r.co_id, ""), **{
         k: getattr(r, k) for k in (
             "co_id", "level", "internal_level", "external_level",

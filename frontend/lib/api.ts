@@ -90,7 +90,8 @@ export const api = {
     fd.append("file", file);
     return req(`/assessments/${assessmentId}/marks/import`, { method: "POST", body: fd });
   },
-  getCourseAttainment: (courseId: number) => req(`/courses/${courseId}/attainment`),
+  getCourseAttainment: (courseId: number, term?: string) =>
+    req(`/courses/${courseId}/attainment${term ? `?term=${term}` : ""}`),
   getPoAttainment: (regId: number) => req(`/regulations/${regId}/attainment/po`),
   getAttainmentConfig: (regId: number) => req(`/regulations/${regId}/attainment-config`),
   saveAttainmentConfig: (regId: number, cfg: Record<string, number | string>) =>
@@ -198,6 +199,14 @@ export const api = {
   deleteDepartment: (deptId: number) => req(`/org/departments/${deptId}`, { method: "DELETE" }),
   deleteProgram: (progId: number) => req(`/org/programs/${progId}`, { method: "DELETE" }),
   deleteRegulation: (regId: number) => req(`/org/regulations/${regId}`, { method: "DELETE" }),
+  listRubrics: () => req("/rubrics"),
+  createRubric: (r: { name: string; description?: string; criteria: any[] }) =>
+    req("/rubrics", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(r),
+    }),
+  deleteRubric: (id: number) => req(`/rubrics/${id}`, { method: "DELETE" }),
 };
 
 

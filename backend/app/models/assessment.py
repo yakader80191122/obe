@@ -1,7 +1,7 @@
 from sqlalchemy import (
     CheckConstraint, Enum as SAEnum, Float, ForeignKey, String, UniqueConstraint,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.enums import AssessmentKind, Bloom
 from app.models.base import Base, TenantMixin, TimestampMixin
@@ -29,6 +29,35 @@ class Enrollment(Base, TenantMixin, TimestampMixin):
     term: Mapped[str] = mapped_column(String(20))
 
 
+class Rubric(Base, TenantMixin, TimestampMixin):
+    __tablename__ = "rubrics"
+    __table_args__ = (UniqueConstraint("name", "tenant_id", name="uq_rubric_name_tenant"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str | None] = mapped_column(String(255))
+    
+    criteria: Mapped[list["RubricCriterion"]] = relationship(back_populates="rubric", cascade="all, delete-orphan", lazy="selectin")
+
+
+class RubricCriterion(Base, TenantMixin, TimestampMixin):
+    __tablename__ = "rubric_criteria"
+    __table_args__ = (
+        UniqueConstraint("rubric_id", "name", name="uq_criterion_rubric_name"),
+        CheckConstraint("max_marks > 0", name="ck_criterion_max_marks"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rubric_id: Mapped[int] = mapped_column(ForeignKey("rubrics.id", ondelete="CASCADE"), index=True)
+    co_id: Mapped[int] = mapped_column(ForeignKey("cos.id"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str | None] = mapped_column(String(255))
+    max_marks: Mapped[float] = mapped_column(Float)
+    bloom: Mapped[Bloom] = mapped_column(SAEnum(Bloom, name="bloom"))
+
+    rubric: Mapped["Rubric"] = relationship(back_populates="criteria")
+
+
 class Assessment(Base, TenantMixin, TimestampMixin):
     __tablename__ = "assessments"
     __table_args__ = (
@@ -40,6 +69,7 @@ class Assessment(Base, TenantMixin, TimestampMixin):
     kind: Mapped[AssessmentKind] = mapped_column(SAEnum(AssessmentKind, name="assessment_kind"))
     name: Mapped[str] = mapped_column(String(120))
     term: Mapped[str] = mapped_column(String(20))
+    rubric_id: Mapped[int | None] = mapped_column(ForeignKey("rubrics.id", ondelete="SET NULL"), nullable=True)
 
 
 class Question(Base, TenantMixin, TimestampMixin):

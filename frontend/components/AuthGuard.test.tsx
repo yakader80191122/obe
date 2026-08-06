@@ -32,10 +32,82 @@ describe("AuthGuard", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it("skips the auth check and does not redirect when already on /signup", () => {
+    pathnameMock.mockReturnValue("/signup");
+    render(<AuthGuard><div>child</div></AuthGuard>);
+    expect(screen.getByText("child")).toBeInTheDocument();
+    expect(meMock).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it("redirects to /login when api.me() rejects with a 401 on another route", async () => {
     pathnameMock.mockReturnValue("/org");
     meMock.mockRejectedValue(new Error("401"));
     render(<AuthGuard><div>child</div></AuthGuard>);
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
   });
+
+  it("redirects SUPER_ADMIN to /colleges when on a tenant route", async () => {
+    pathnameMock.mockReturnValue("/dashboard");
+    meMock.mockResolvedValue({ role: "SUPER_ADMIN" });
+    render(<AuthGuard><div>child</div></AuthGuard>);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/colleges"));
+  });
+
+  it("does not redirect SUPER_ADMIN when already on /colleges", async () => {
+    pathnameMock.mockReturnValue("/colleges");
+    meMock.mockResolvedValue({ role: "SUPER_ADMIN" });
+    render(<AuthGuard><div>child</div></AuthGuard>);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("redirects tenant users to /dashboard when accessing /colleges", async () => {
+    pathnameMock.mockReturnValue("/colleges");
+    meMock.mockResolvedValue({ role: "IQAC" });
+    render(<AuthGuard><div>child</div></AuthGuard>);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
+  });
+
+  it("does not redirect IQAC or HOD when on /org, /students, or /users", async () => {
+    const roles = ["IQAC", "HOD"];
+    const paths = ["/org", "/students", "/users"];
+
+    for (const role of roles) {
+      for (const path of paths) {
+        replace.mockClear();
+        pathnameMock.mockReturnValue(path);
+        meMock.mockResolvedValue({ role });
+        render(<AuthGuard><div>child</div></AuthGuard>);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        expect(replace).not.toHaveBeenCalled();
+      }
+    }
+  });
+
+  it("redirects FACULTY to /dashboard when accessing /org, /students, or /users", async () => {
+    const paths = ["/org", "/students", "/users", "/org/departments", "/students/roster", "/users/settings"];
+
+    for (const path of paths) {
+      replace.mockClear();
+      pathnameMock.mockReturnValue(path);
+      meMock.mockResolvedValue({ role: "FACULTY" });
+      render(<AuthGuard><div>child</div></AuthGuard>);
+      await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
+    }
+  });
+
+  it("does not redirect FACULTY when accessing permitted routes", async () => {
+    const paths = ["/dashboard", "/courses", "/assessments", "/attainment", "/remediation", "/cqi"];
+
+    for (const path of paths) {
+      replace.mockClear();
+      pathnameMock.mockReturnValue(path);
+      meMock.mockResolvedValue({ role: "FACULTY" });
+      render(<AuthGuard><div>child</div></AuthGuard>);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(replace).not.toHaveBeenCalled();
+    }
+  });
 });
+

@@ -33,6 +33,7 @@ class AssessmentIn(BaseModel):
     kind: AssessmentKind
     name: str
     term: str
+    rubric_id: int | None = None
 
 
 class AssessmentOut(BaseModel):
@@ -42,6 +43,7 @@ class AssessmentOut(BaseModel):
     kind: AssessmentKind
     name: str
     term: str
+    rubric_id: int | None = None
 
 
 class QuestionIn(BaseModel):
@@ -59,3 +61,36 @@ class QuestionOut(BaseModel):
     number: str
     max_marks: float
     bloom: Bloom
+
+
+class RubricCriterionIn(BaseModel):
+    name: str
+    description: str | None = None
+    max_marks: float
+    co_id: int
+    bloom: Bloom
+
+
+class RubricCriterionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    rubric_id: int
+    co_id: int
+    name: str
+    description: str | None = None
+    max_marks: float
+    bloom: Bloom
+
+
+class RubricIn(BaseModel):
+    name: str
+    description: str | None = None
+    criteria: list[RubricCriterionIn]
+
+
+class RubricOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
+    description: str | None = None
+    criteria: list[RubricCriterionOut] = []

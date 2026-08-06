@@ -173,10 +173,22 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
       </div>
 
       <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
-        <h1 className="text-2xl font-extrabold tracking-tight text-white">CO Correlation Matrix</h1>
-        <p className="text-xs text-slate-400">
-          Set the correlation weight (1–3) for each course outcome against every program outcome.
-        </p>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-white">CO Correlation Matrix</h1>
+            <p className="text-xs text-slate-400 mt-1">
+              Set the correlation weight (1–3) for each course outcome against every program outcome.
+            </p>
+          </div>
+          <div className="text-[11px] leading-relaxed max-w-md p-3.5 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-purple-300">
+            <span className="font-bold block mb-1">💡 What are Matrix mapping levels?</span>
+            Set the correlation between a Course Outcome (CO) and Program Outcome (PO): 
+            <strong className="text-white ml-1">3</strong> (High relation / central topic), 
+            <strong className="text-white ml-1">2</strong> (Medium / active practice), or 
+            <strong className="text-white ml-1">1</strong> (Low / conceptual intro). 
+            Leave blank if they are unrelated.
+          </div>
+        </div>
 
         <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-805">
           <CorrelationMatrix rowHead="CO \ PO" cos={cos} cols={pos} cells={poCells} onChange={onPoChange} />

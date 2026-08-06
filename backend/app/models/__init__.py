@@ -1,5 +1,5 @@
 from app.models.access import CourseAssignment
-from app.models.assessment import Assessment, Enrollment, Mark, Question, Student
+from app.models.assessment import Assessment, Enrollment, Mark, Question, Student, Rubric, RubricCriterion
 from app.models.attainment import AttainmentConfig
 from app.models.base import Base
 from app.models.courses import CO, COPOMap, COPSOMap, Course
@@ -14,6 +14,7 @@ __all__ = [
     "PEO", "PO", "PSO", "POPEOMap",
     "Course", "CO", "COPOMap", "COPSOMap",
     "Student", "Enrollment", "Assessment", "Question", "Mark",
+    "Rubric", "RubricCriterion",
     "AttainmentConfig",
     "CQIAction",
     "User",

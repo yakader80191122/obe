@@ -207,6 +207,7 @@ export default function SuperAdminCollegesPage() {
     if (!selectedCollege || !adminEmail || !adminPassword) return;
     setBootstrapping(true);
     setError("");
+    const hasExistingAdmin = !!collegeAdmins[selectedCollege.id];
     try {
       await api.createCollegeAdmin(selectedCollege.id, {
         email: adminEmail,
@@ -229,13 +230,19 @@ export default function SuperAdminCollegesPage() {
       const newLog: AuditLog = {
         id: Date.now().toString(),
         time: "Just now",
-        action: `IQAC Admin Bootstrapped (${adminEmail})`,
+        action: hasExistingAdmin
+          ? `IQAC Admin Password Reset (${adminEmail})`
+          : `IQAC Admin Bootstrapped (${adminEmail})`,
         college: selectedCollege.name,
         type: "success",
       };
       setAuditLogs((prev) => [newLog, ...prev.slice(0, 4)]);
 
-      setSuccessToast(`✓ IQAC Admin Account successfully created for ${selectedCollege.name}! (${adminEmail})`);
+      if (hasExistingAdmin) {
+        setSuccessToast(`✓ IQAC Admin password successfully reset for ${selectedCollege.name}!`);
+      } else {
+        setSuccessToast(`✓ IQAC Admin Account successfully created for ${selectedCollege.name}! (${adminEmail})`);
+      }
       setAdminEmail("");
       setAdminPassword("pw123");
       setSelectedCollege(null);
@@ -272,7 +279,7 @@ export default function SuperAdminCollegesPage() {
       <div className="max-w-7xl mx-auto space-y-8 relative z-10">
         {/* Top Floating Toast Notifications */}
         {successToast && (
-          <div className="fixed top-5 right-5 z-50 animate-bounce p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold shadow-2xl flex items-center gap-3 backdrop-blur-md">
+          <div className="fixed top-20 right-5 z-[9999] animate-bounce p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold shadow-2xl flex items-center gap-3 backdrop-blur-md">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
             <span>{successToast}</span>
             <button onClick={() => setSuccessToast("")} className="text-emerald-400 hover:text-white font-bold ml-2">
@@ -282,7 +289,7 @@ export default function SuperAdminCollegesPage() {
         )}
 
         {error && (
-          <div className="fixed top-5 right-5 z-50 p-4 rounded-2xl bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-bold shadow-2xl flex items-center gap-3 backdrop-blur-md">
+          <div className="fixed top-20 right-5 z-[9999] p-4 rounded-2xl bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-bold shadow-2xl flex items-center gap-3 backdrop-blur-md">
             <span>⛔ {error}</span>
             <button onClick={() => setError("")} className="text-rose-400 hover:text-white font-bold ml-2">
               ✕
@@ -506,6 +513,7 @@ export default function SuperAdminCollegesPage() {
                                     onClick={() => {
                                       setSelectedCollege(c);
                                       setAdminEmail(adminUser);
+                                      setAdminPassword(""); // Clear password field for reset
                                     }}
                                     title="Reset Password or Re-bootstrap Admin"
                                     className="text-slate-400 hover:text-emerald-300 transition-colors ml-1 font-bold text-xs"
@@ -518,6 +526,7 @@ export default function SuperAdminCollegesPage() {
                                   onClick={() => {
                                     setSelectedCollege(c);
                                     setAdminEmail(`iqac@${c.code.toLowerCase()}.edu`);
+                                    setAdminPassword("pw123"); // Reset default password
                                   }}
                                   className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 transition-all"
                                 >
@@ -632,7 +641,9 @@ export default function SuperAdminCollegesPage() {
             <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div>
-                  <h3 className="text-base font-bold text-white">Bootstrap IQAC Admin</h3>
+                  <h3 className="text-base font-bold text-white">
+                    {collegeAdmins[selectedCollege.id] ? "Manage IQAC Admin Password" : "Bootstrap IQAC Admin"}
+                  </h3>
                   <p className="text-xs text-purple-400 font-mono mt-0.5">{selectedCollege.name} ({selectedCollege.code})</p>
                 </div>
                 <button onClick={() => setSelectedCollege(null)} className="text-slate-400 hover:text-white font-bold">
@@ -654,7 +665,9 @@ export default function SuperAdminCollegesPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Initial Password</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    {collegeAdmins[selectedCollege.id] ? "New Password" : "Initial Password"}
+                  </label>
                   <input
                     type="text"
                     required
@@ -677,7 +690,7 @@ export default function SuperAdminCollegesPage() {
                     disabled={bootstrapping}
                     className="px-5 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 text-white hover:opacity-95 shadow-md shadow-purple-600/30 disabled:opacity-50"
                   >
-                    {bootstrapping ? "Saving Admin..." : "Save IQAC Admin"}
+                    {bootstrapping ? "Saving Admin..." : collegeAdmins[selectedCollege.id] ? "Reset Admin Password" : "Save IQAC Admin"}
                   </button>
                 </div>
               </form>

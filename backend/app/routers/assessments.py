@@ -4,12 +4,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.enums import Role
-from app.models import CO, Assessment, Course, Question
+from app.models import CO, Assessment, Course, Question, Rubric, RubricCriterion
 from app.schemas.assessment import (
     AssessmentIn, AssessmentOut, QuestionIn, QuestionOut,
 )
 from app.tenancy import get_tenant_id, require_course_access, require_owned, require_roles, scoped
 from app.models import User
+from sqlalchemy.orm import selectinload
 
 router = APIRouter(tags=["assessments"])
 _staff = require_roles(Role.IQAC, Role.HOD, Role.FACULTY)
@@ -23,9 +24,47 @@ async def create_assessment(course_id: int, body: AssessmentIn,
                             user: User = Depends(_staff)) -> Assessment:
     await require_owned(session, Course, course_id, tenant_id)
     await require_course_access(session, course_id, user, tenant_id)
-    row = Assessment(course_id=course_id, kind=body.kind, name=body.name,
-                     term=body.term, tenant_id=tenant_id)
+    
+    row = Assessment(
+        course_id=course_id, 
+        kind=body.kind, 
+        name=body.name,
+        term=body.term, 
+        rubric_id=body.rubric_id,
+        tenant_id=tenant_id
+    )
     session.add(row)
+    await session.flush()
+
+    if body.rubric_id:
+        # Verify rubric ownership and load criteria
+        await require_owned(session, Rubric, body.rubric_id, tenant_id)
+        stmt = select(Rubric).where(Rubric.id == body.rubric_id).options(selectinload(Rubric.criteria))
+        rubric_with_crit = (await session.execute(stmt)).scalar()
+        
+        # Populate questions from criteria
+        if rubric_with_crit and rubric_with_crit.criteria:
+            for criterion in rubric_with_crit.criteria:
+                # Resolve the correct CO ID for the current course
+                crit_co = await require_owned(session, CO, criterion.co_id, tenant_id)
+                if crit_co.course_id != course_id:
+                    # Look up a CO in the current course with the same code (e.g. "CO1")
+                    same_code_stmt = select(CO).where(CO.course_id == course_id, CO.code == crit_co.code)
+                    matching_co = (await session.execute(same_code_stmt)).scalar()
+                    co_to_use_id = matching_co.id if matching_co else criterion.co_id
+                else:
+                    co_to_use_id = criterion.co_id
+
+                q = Question(
+                    assessment_id=row.id,
+                    co_id=co_to_use_id,
+                    number=criterion.name,
+                    max_marks=criterion.max_marks,
+                    bloom=criterion.bloom,
+                    tenant_id=tenant_id
+                )
+                session.add(q)
+                
     await session.commit()
     await session.refresh(row)
     return row

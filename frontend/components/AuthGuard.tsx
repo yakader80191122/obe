@@ -3,21 +3,41 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { api } from "@/lib/api";
 
+const PUBLIC_ROUTES = ["/login", "/signup"];
+
+const isRestrictedForFaculty = (path: string) => {
+  const restrictedPrefixes = ["/org", "/students", "/users"];
+  return restrictedPrefixes.some(
+    (prefix) => path === prefix || path.startsWith(prefix + "/")
+  );
+};
+
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
-    if (pathname === "/login") return;
+    if (PUBLIC_ROUTES.includes(pathname)) return;
     let active = true;
     api.me()
       .then((user) => {
         if (!active) return;
-        const isSuperAdmin = user.role?.toUpperCase() === "SUPER_ADMIN";
-        if (isSuperAdmin && !pathname.startsWith("/colleges")) {
-          router.replace("/colleges");
-        } else if (!isSuperAdmin && (pathname.startsWith("/colleges") || pathname === "/")) {
-          router.replace("/dashboard");
+        const roleUpper = user.role?.toUpperCase();
+        const isSuperAdmin = roleUpper === "SUPER_ADMIN";
+
+        if (isSuperAdmin) {
+          const isCollegesRoute = pathname === "/colleges" || pathname.startsWith("/colleges/");
+          if (!isCollegesRoute) {
+            router.replace("/colleges");
+          }
+        } else {
+          // Tenant-scoped user (IQAC, HOD, FACULTY)
+          const isCollegesRoute = pathname === "/colleges" || pathname.startsWith("/colleges/");
+          if (isCollegesRoute || pathname === "/") {
+            router.replace("/dashboard");
+          } else if (roleUpper === "FACULTY" && isRestrictedForFaculty(pathname)) {
+            router.replace("/dashboard");
+          }
         }
       })
       .catch((e: unknown) => {
@@ -31,3 +51,4 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   return <>{children}</>;
 }
+

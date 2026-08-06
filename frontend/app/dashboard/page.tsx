@@ -151,6 +151,116 @@ export default function CollegeDashboardPage() {
           </div>
         </div>
 
+        {/* OBE Implementation Health & Setup Checklist */}
+        <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div>
+              <h2 className="text-base font-extrabold text-white flex items-center gap-2">
+                <span>📋</span> OBE Setup Health Checklist
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">Track what academic setups or data inputs are missing in your plan</p>
+            </div>
+            <span className="text-[10px] font-bold text-slate-400 uppercase bg-slate-900 border border-slate-800 px-3 py-1 rounded-full">
+              Real-Time Scan
+            </span>
+          </div>
+
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="h-20 bg-slate-900 rounded-2xl animate-pulse"></div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4 text-xs">
+              {/* Step 1: Departments */}
+              <div className={`p-4 rounded-2xl border transition-all ${
+                deptCount > 0 
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                  : "bg-slate-900/60 border-slate-800 text-slate-400"
+              }`}>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-bold text-sm">1. Departments</span>
+                  <span>{deptCount > 0 ? "✅" : "❌"}</span>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  {deptCount > 0 
+                    ? `Configured ${deptCount} department(s)` 
+                    : "Missing: Onboard departments under Org & Depts"}
+                </p>
+              </div>
+
+              {/* Step 2: Programs */}
+              <div className={`p-4 rounded-2xl border transition-all ${
+                progCount > 0 
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                  : "bg-slate-900/60 border-slate-800 text-slate-400"
+              }`}>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-bold text-sm">2. Programs</span>
+                  <span>{progCount > 0 ? "✅" : "❌"}</span>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  {progCount > 0 
+                    ? `Configured ${progCount} degree program(s)` 
+                    : "Missing: Define program curriculums"}
+                </p>
+              </div>
+
+              {/* Step 3: Courses */}
+              <div className={`p-4 rounded-2xl border transition-all ${
+                courseCount > 0 
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                  : "bg-slate-900/60 border-slate-800 text-slate-400"
+              }`}>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-bold text-sm">3. Course Catalog</span>
+                  <span>{courseCount > 0 ? "✅" : "❌"}</span>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  {courseCount > 0 
+                    ? `Registered ${courseCount} course(s)` 
+                    : "Missing: Register courses in catalog"}
+                </p>
+              </div>
+
+              {/* Step 4: Students */}
+              <div className={`p-4 rounded-2xl border transition-all ${
+                studentCount > 0 
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                  : "bg-slate-900/60 border-slate-800 text-slate-400"
+              }`}>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-bold text-sm">4. Roster</span>
+                  <span>{studentCount > 0 ? "✅" : "❌"}</span>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  {studentCount > 0 
+                    ? `Enrolled ${studentCount} student(s)` 
+                    : "Missing: Upload student roster"}
+                </p>
+              </div>
+
+              {/* Step 5: CQI Engine */}
+              <div className={`p-4 rounded-2xl border transition-all ${
+                cqiCount > 0 
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                  : "bg-slate-900/60 border-slate-800 text-slate-400"
+              }`}>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-bold text-sm">5. CQI AI Engine</span>
+                  <span>{cqiCount > 0 ? "✅" : "⚠️"}</span>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  {cqiCount > 0 
+                    ? `Generated ${cqiCount} quality action(s)` 
+                    : "Recommendation: Run AI gap diagnostics"}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* Main Operational Hubs */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Quick Access Modules */}

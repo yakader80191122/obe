@@ -20,6 +20,7 @@ export default function AttainmentOverviewPage() {
   const [academicYear, setAcademicYear] = useState("2026-2027");
   const [attainmentMap, setAttainmentMap] = useState<Record<number, COAttainment[]>>({});
   const [configMap, setConfigMap] = useState<Record<number, { target_level: number }>>({});
+  const [showGuide, setShowGuide] = useState(false);
 
   async function loadData() {
     setLoading(true);
@@ -95,12 +96,76 @@ export default function AttainmentOverviewPage() {
           </div>
 
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => setShowGuide(!showGuide)}
+              className="px-4 py-2 rounded-2xl bg-slate-900 border border-slate-800 text-xs font-bold hover:bg-slate-850 hover:border-emerald-500/30 text-emerald-400 transition-all flex items-center gap-2 cursor-pointer"
+            >
+              <span>💡</span> {showGuide ? "Hide Guide" : "Calculation Guide"}
+            </button>
             <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 text-xs font-bold flex items-center gap-3">
               <span className="text-slate-400">Target Threshold:</span>
               <span className="text-emerald-400 font-mono text-sm">70.0%</span>
             </div>
           </div>
         </header>
+
+        {/* Expandable Attainment & Credits Calculation Guide */}
+        {showGuide && (
+          <div className="glass-panel p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-4 animate-fade-in bg-slate-900/40">
+            <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+              <span className="text-lg">💡</span>
+              <h2 className="text-base font-bold text-white">OBE Attainment & Curricular Weighting Guide</h2>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs leading-relaxed">
+              {/* Credits Section */}
+              <div className="space-y-2 p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+                <h3 className="font-bold text-emerald-300 flex items-center gap-1.5 text-sm">
+                  <span>📚</span> Course Credits (e.g., 5 Credits)
+                </h3>
+                <p className="text-slate-400">
+                  Credits measure a course's workload and contact hours (e.g., core math has 5 credits; lab has 2 credits).
+                </p>
+                <div className="text-[11px] text-slate-300 bg-slate-950 p-2 rounded-xl font-mono mt-2">
+                  <strong>Role in Calculations:</strong> Credits act as weighting multipliers. Higher credit courses contribute more to Program Outcome (PO) rollup levels, matching NAAC guidelines.
+                </div>
+              </div>
+
+              {/* Correlation Section */}
+              <div className="space-y-2 p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+                <h3 className="font-bold text-cyan-300 flex items-center gap-1.5 text-sm">
+                  <span>🎯</span> Correlation Mappings (1, 2, 3)
+                </h3>
+                <p className="text-slate-400">
+                  Determines how strongly a Course Outcome (CO) aligns with a Program Outcome (PO):
+                </p>
+                <ul className="list-disc list-inside space-y-1 text-slate-400 mt-1 pl-1">
+                  <li><strong className="text-slate-300">3 (High):</strong> Essential core mapping.</li>
+                  <li><strong className="text-slate-300">2 (Medium):</strong> Significant practice.</li>
+                  <li><strong className="text-slate-300">1 (Low):</strong> Introductory concept.</li>
+                </ul>
+              </div>
+
+              {/* Attainment Levels Section */}
+              <div className="space-y-2 p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+                <h3 className="font-bold text-purple-300 flex items-center gap-1.5 text-sm">
+                  <span>📊</span> Attainment Target Levels (1 to 3)
+                </h3>
+                <p className="text-slate-400">
+                  Raw scores are converted to a standard 3-point attainment scale (NAAC):
+                </p>
+                <ul className="list-disc list-inside space-y-1 text-slate-400 mt-1 pl-1">
+                  <li><strong className="text-slate-300">Level 3 (High):</strong> ≥ 70% of students met target mark.</li>
+                  <li><strong className="text-slate-300">Level 2 (Medium):</strong> ≥ 60% of students met target.</li>
+                  <li><strong className="text-slate-300">Level 1 (Low):</strong> ≥ 50% of students met target.</li>
+                </ul>
+                <p className="text-slate-500 text-[10px] mt-1 italic">
+                  A target of 2.00 means the course must achieve Moderate (Level 2) attainment.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Course Attainment Cards */}
         {loading ? (

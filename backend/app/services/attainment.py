@@ -35,13 +35,16 @@ async def config_for_regulation(
 
 
 async def _co_inputs_for_course(
-    session: AsyncSession, tenant_id: int, course_id: int
+    session: AsyncSession, tenant_id: int, course_id: int, term: str | None = None
 ) -> list[COInput]:
-    rows = (await session.execute(
+    stmt = (
         scoped(select(Question, Assessment.kind), Question, tenant_id)
         .join(Assessment, Assessment.id == Question.assessment_id)
         .where(Assessment.course_id == course_id)
-    )).all()
+    )
+    if term:
+        stmt = stmt.where(Assessment.term == term)
+    rows = (await session.execute(stmt)).all()
     q_ids = [q.id for q, _ in rows]
     marks_by_q: dict[int, dict[int, float]] = defaultdict(dict)
     if q_ids:
@@ -62,21 +65,21 @@ async def _co_inputs_for_course(
 
 
 async def compute_course_co(
-    session: AsyncSession, tenant_id: int, course: Course
+    session: AsyncSession, tenant_id: int, course: Course, term: str | None = None
 ) -> list[COResult]:
     cfg = await config_for_regulation(session, tenant_id, course.regulation_id)
     params = params_from_config(cfg)
-    inputs = await _co_inputs_for_course(session, tenant_id, course.id)
+    inputs = await _co_inputs_for_course(session, tenant_id, course.id, term)
     results = [co_attainment(ci, params) for ci in inputs]
     return sorted(results, key=lambda r: r.co_id)
 
 
 async def co_breakdowns_for_course(
-    session: AsyncSession, tenant_id: int, course: Course
+    session: AsyncSession, tenant_id: int, course: Course, term: str | None = None
 ) -> dict[int, COBreakdown]:
     cfg = await config_for_regulation(session, tenant_id, course.regulation_id)
     params = params_from_config(cfg)
-    inputs = await _co_inputs_for_course(session, tenant_id, course.id)
+    inputs = await _co_inputs_for_course(session, tenant_id, course.id, term)
     return {ci.co_id: co_breakdown(ci, params) for ci in inputs}
 
 

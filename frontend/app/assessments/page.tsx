@@ -21,6 +21,7 @@ type Course = {
 export default function AssessmentsCatalogPage() {
   const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
+  const [rubrics, setRubrics] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [academicYear, setAcademicYear] = useState("2026-2027");
 
@@ -30,6 +31,8 @@ export default function AssessmentsCatalogPage() {
   const [kind, setKind] = useState("internal_test");
   const [name, setName] = useState("CAT-1");
   const [term, setTerm] = useState("2026-Odd");
+  const [useRubric, setUseRubric] = useState(false);
+  const [selectedRubricId, setSelectedRubricId] = useState<number | "">("");
 
   useEffect(() => {
     loadData();
@@ -47,6 +50,9 @@ export default function AssessmentsCatalogPage() {
     setLoading(true);
     try {
       const regList = await api.listRegulations().catch(() => []);
+      const rubricList = await api.listRubrics().catch(() => []);
+      setRubrics(rubricList);
+
       if (regList.length > 0) {
         const cLists = await Promise.all(
           regList.map((r: { id: number }) => api.listCourses(r.id).catch(() => []))
@@ -80,13 +86,20 @@ export default function AssessmentsCatalogPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ kind, name, term }),
+          body: JSON.stringify({
+            kind,
+            name,
+            term,
+            rubric_id: useRubric && selectedRubricId ? Number(selectedRubricId) : null,
+          }),
         }
       );
       if (!res.ok) throw new Error("Failed to create assessment");
       const newAsm = await res.json();
       setAssessments((prev) => [...prev, newAsm]);
       setIsModalOpen(false);
+      setUseRubric(false);
+      setSelectedRubricId("");
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Failed to create assessment");
     }
@@ -249,6 +262,37 @@ export default function AssessmentsCatalogPage() {
                     onChange={(e) => setName(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
                   />
+                </div>
+
+                <div className="space-y-3 p-3.5 rounded-2xl bg-slate-950 border border-slate-850">
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={useRubric}
+                      onChange={(e) => setUseRubric(e.target.checked)}
+                      className="rounded bg-slate-900 border-slate-700 text-purple-600 focus:ring-0 cursor-pointer"
+                    />
+                    <span>Evaluate using Rubric template</span>
+                  </label>
+
+                  {useRubric && (
+                    <div>
+                      <label className="block text-[10px] text-slate-400 font-bold uppercase mb-1">Select Rubric Template</label>
+                      <select
+                        required={useRubric}
+                        value={selectedRubricId}
+                        onChange={(e) => setSelectedRubricId(e.target.value === "" ? "" : Number(e.target.value))}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-purple-500"
+                      >
+                        <option value="">-- Choose Rubric Template --</option>
+                        {rubrics.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.name} ({r.criteria.length} criteria)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex justify-end gap-3 pt-2">

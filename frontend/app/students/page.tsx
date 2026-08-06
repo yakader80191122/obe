@@ -45,9 +45,17 @@ export default function StudentsPage() {
   const [academicYear, setAcademicYear] = useState("2026-2027");
   const [selectedProgramId, setSelectedProgramId] = useState<number | "">("");
   const [selectedSemesterFilter, setSelectedSemesterFilter] = useState<number | "" | "not_promoted">("");
+  const [selectedBatchFilter, setSelectedBatchFilter] = useState<number | "">("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState("");
+
+  // Multi-select & Bulk Enrollment States
+  const [selectedStudentIds, setSelectedStudentIds] = useState<Set<number>>(new Set());
+  const [isBulkEnrollModalOpen, setIsBulkEnrollModalOpen] = useState(false);
+  const [bulkEnrollCourseId, setBulkEnrollCourseId] = useState<number | "">("");
+  const [bulkEnrollTerm, setBulkEnrollTerm] = useState("2026-Odd");
+  const [bulkEnrollBusy, setBulkEnrollBusy] = useState(false);
 
   // Create Student Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -86,6 +94,7 @@ export default function StudentsPage() {
       const startYear = initialYr.split("-")[0].trim();
       setAcademicYear(initialYr);
       setEnrollTerm(`${startYear}-Odd`);
+      setBulkEnrollTerm(`${startYear}-Odd`);
       setBulkTerm(`${startYear}-Odd`);
       
       const listener = () => {
@@ -93,6 +102,7 @@ export default function StudentsPage() {
         const yrStart = yr.split("-")[0].trim();
         setAcademicYear(yr);
         setEnrollTerm(`${yrStart}-Odd`);
+        setBulkEnrollTerm(`${yrStart}-Odd`);
         setBulkTerm(`${yrStart}-Odd`);
         loadInitialData();
       };
@@ -149,12 +159,19 @@ export default function StudentsPage() {
     return matchingReg && c.regulation_id === matchingReg.id;
   });
 
-  // Filter students based on selected semester filter
+  // Filter students based on selected semester and batch filters
   const displayedStudents = students.filter((s) => {
-    if (selectedSemesterFilter === "") return true;
-    if (selectedSemesterFilter === "not_promoted") return s.active_semester === null || s.active_semester === undefined;
-    return s.active_semester === Number(selectedSemesterFilter);
+    const matchesSem = selectedSemesterFilter === ""
+      ? true
+      : selectedSemesterFilter === "not_promoted"
+      ? (s.active_semester === null || s.active_semester === undefined)
+      : s.active_semester === Number(selectedSemesterFilter);
+    const matchesBatch = selectedBatchFilter === "" || s.batch_year === Number(selectedBatchFilter);
+    return matchesSem && matchesBatch;
   });
+
+  const activeBatchYears = Array.from(new Set(students.map((s) => s.batch_year).filter(Boolean))) as number[];
+  activeBatchYears.sort((a, b) => b - a);
 
   // Get courses matching selected student's regulation
   const enrollCourses = courses.filter((c) => {
@@ -162,6 +179,10 @@ export default function StudentsPage() {
     const s = students.find((st) => st.id === enrollStudentId);
     return s && c.regulation_id === s.regulation_id;
   });
+
+  const selectedStudentsList = students.filter((s) => selectedStudentIds.has(s.id));
+  const selectedRegIds = Array.from(new Set(selectedStudentsList.map((s) => s.regulation_id)));
+  const bulkEnrollCourses = courses.filter((c) => selectedRegIds.includes(c.regulation_id));
 
   async function loadInitialData() {
     setLoading(true);
@@ -234,6 +255,8 @@ export default function StudentsPage() {
 
   async function handleProgramFilterChange(progId: number | "") {
     setSelectedProgramId(progId);
+    setSelectedStudentIds(new Set());
+    setSelectedBatchFilter("");
     if (progId !== "") {
       // Load all courses for regulations of this program
       const activeRegs = regulations.filter((r) => r.program_id === Number(progId));
@@ -339,6 +362,62 @@ export default function StudentsPage() {
       setError(e.message || String(e));
     } finally {
       setEnrollBusy(false);
+    }
+  }
+
+  function getYearAndSemLabel(semesterNum: number | null | undefined) {
+    if (!semesterNum) return "Not Enrolled";
+    const yearOfStudy = Math.ceil(semesterNum / 2);
+    const suffixes = ["th", "st", "nd", "rd", "th", "th", "th", "th", "th"];
+    const suffix = suffixes[yearOfStudy] || "th";
+    return `${yearOfStudy}${suffix} Year (Semester ${semesterNum})`;
+  }
+
+  function formatTerm(termCode: string, targetSemester?: number) {
+    if (!termCode) return "";
+    const parts = termCode.split("-");
+    if (parts.length !== 2) return termCode;
+    const yearStart = Number(parts[0]);
+    if (isNaN(yearStart)) return termCode;
+    const isOdd = parts[1].toLowerCase() === "odd";
+    
+    let yearLabel = "";
+    if (targetSemester) {
+      const studyYear = Math.ceil(targetSemester / 2);
+      const suffixes = ["th", "st", "nd", "rd", "th", "th", "th", "th", "th"];
+      const suffix = suffixes[studyYear] || "th";
+      yearLabel = `${studyYear}${suffix} Year — `;
+    }
+    return `${yearStart} - ${yearStart + 1} (${yearLabel}${isOdd ? "Odd Sem" : "Even Sem"})`;
+  }
+
+  async function handleBulkEnrollStudents(e: React.FormEvent) {
+    e.preventDefault();
+    if (selectedStudentIds.size === 0 || !bulkEnrollCourseId) return;
+    setBulkEnrollBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/courses/${bulkEnrollCourseId}/enrollments/bulk`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          student_ids: Array.from(selectedStudentIds),
+          term: bulkEnrollTerm,
+        }),
+        credentials: "include"
+      });
+      if (!res.ok) throw new Error(await res.text());
+
+      const data = await res.json();
+      setIsBulkEnrollModalOpen(false);
+      setSelectedStudentIds(new Set());
+      setBulkEnrollCourseId("");
+      setToast(`✓ Successfully enrolled ${data.enrolled_count} students!`);
+      await loadInitialData();
+    } catch (e: any) {
+      setError(e.message || String(e));
+    } finally {
+      setBulkEnrollBusy(false);
     }
   }
 
@@ -492,20 +571,44 @@ export default function StudentsPage() {
                 <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Filter Semester</span>
                 <select
                   value={selectedSemesterFilter}
-                  onChange={(e) => setSelectedSemesterFilter(e.target.value === "" ? "" : e.target.value === "not_promoted" ? "not_promoted" : Number(e.target.value))}
+                  onChange={(e) => {
+                    setSelectedSemesterFilter(e.target.value === "" ? "" : e.target.value === "not_promoted" ? "not_promoted" : Number(e.target.value));
+                    setSelectedStudentIds(new Set());
+                  }}
                   className="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs font-bold text-purple-300 focus:outline-none focus:border-purple-500 min-w-[180px]"
                 >
                   <option value="">-- All Semesters --</option>
                   <option value="not_promoted">Not Enrolled Yet</option>
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
-                    <option key={sem} value={sem}>
-                      Semester {sem}
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => {
+                    const yr = Math.ceil(sem / 2);
+                    const suffixes = ["th", "st", "nd", "rd", "th", "th", "th", "th", "th"];
+                    return (
+                      <option key={sem} value={sem}>
+                        {yr}{suffixes[yr] || "th"} Year — Semester {sem}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Filter Batch</span>
+                <select
+                  value={selectedBatchFilter}
+                  onChange={(e) => {
+                    setSelectedBatchFilter(e.target.value === "" ? "" : Number(e.target.value));
+                    setSelectedStudentIds(new Set());
+                  }}
+                  className="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs font-bold text-purple-300 focus:outline-none focus:border-purple-500 min-w-[150px]"
+                >
+                  <option value="">-- All Batches --</option>
+                  {activeBatchYears.map((yr) => (
+                    <option key={yr} value={yr}>
+                      {yr} Admission Batch
                     </option>
                   ))}
                 </select>
               </div>
-
-
             </div>
 
             {/* Right: Action Buttons */}
@@ -540,12 +643,78 @@ export default function StudentsPage() {
           </div>
         )}
 
+        {/* Academic Standing Statistics Bar */}
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          <div className="glass-panel p-4 rounded-2xl border border-slate-800/80 flex items-center justify-between shadow-lg">
+            <div>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Active Cohort</p>
+              <h3 className="text-xl font-black text-white mt-1">{displayedStudents.length}</h3>
+            </div>
+            <div className="text-xl">🎓</div>
+          </div>
+          <div className="glass-panel p-4 rounded-2xl border border-slate-800/80 flex items-center justify-between shadow-lg">
+            <div>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Regular / Promoted</p>
+              <h3 className="text-xl font-black text-emerald-400 mt-1">
+                {(() => {
+                  let reg = 0;
+                  displayedStudents.forEach((s) => {
+                    if (s.active_semester) {
+                      const sCrs = courses.filter((c) => s.enrolled_course_ids?.includes(c.id));
+                      const isArrear = sCrs.some((c) => c.semester < (s.active_semester || 0));
+                      if (!isArrear) reg++;
+                    }
+                  });
+                  return reg;
+                })()}
+              </h3>
+            </div>
+            <div className="text-xl">✅</div>
+          </div>
+          <div className="glass-panel p-4 rounded-2xl border border-slate-800/80 flex items-center justify-between shadow-lg">
+            <div>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Carrying Arrears</p>
+              <h3 className="text-xl font-black text-amber-400 mt-1">
+                {(() => {
+                  let arr = 0;
+                  displayedStudents.forEach((s) => {
+                    if (s.active_semester) {
+                      const sCrs = courses.filter((c) => s.enrolled_course_ids?.includes(c.id));
+                      const isArrear = sCrs.some((c) => c.semester < (s.active_semester || 0));
+                      if (isArrear) arr++;
+                    }
+                  });
+                  return arr;
+                })()}
+              </h3>
+            </div>
+            <div className="text-xl">⚠️</div>
+          </div>
+          <div className="glass-panel p-4 rounded-2xl border border-slate-800/80 flex items-center justify-between shadow-lg">
+            <div>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Not Enrolled</p>
+              <h3 className="text-xl font-black text-slate-400 mt-1">
+                {displayedStudents.filter((s) => !s.active_semester).length}
+              </h3>
+            </div>
+            <div className="text-xl">💤</div>
+          </div>
+        </div>
+
         {/* Student Table */}
         <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
               <span>👤</span> Active Students ({displayedStudents.length})
             </h2>
+            {selectedStudentIds.size > 0 && (
+              <button
+                onClick={() => setIsBulkEnrollModalOpen(true)}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-md shadow-purple-600/30 transition-all cursor-pointer"
+              >
+                ⚡ Enroll Selected ({selectedStudentIds.size}) in Course
+              </button>
+            )}
           </div>
 
           {loading ? (
@@ -558,12 +727,27 @@ export default function StudentsPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-800 text-left text-slate-400">
+                  <th className="py-3 px-3 w-10">
+                    <input
+                      type="checkbox"
+                      checked={displayedStudents.length > 0 && displayedStudents.every((s) => selectedStudentIds.has(s.id))}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedStudentIds(new Set(displayedStudents.map((s) => s.id)));
+                        } else {
+                          setSelectedStudentIds(new Set());
+                        }
+                      }}
+                      className="rounded bg-slate-905 border-slate-800 text-purple-600 focus:ring-0 cursor-pointer"
+                    />
+                  </th>
                   <th className="py-3 px-3">Roll Number</th>
                   <th className="py-3 px-3">Student Name</th>
                   <th className="py-3 px-3">Degree Program</th>
-                  <th className="py-3 px-3">Regulation Cohort</th>
-                  <th className="py-3 px-3">Active Semester</th>
-                  <th className="py-3 px-3">Past Semesters</th>
+                  <th className="py-3 px-3">Admission Year</th>
+                  <th className="py-3 px-3">Current Year & Semester</th>
+                  <th className="py-3 px-3">Academic Standing</th>
+                  <th className="py-3 px-3">Completed Semesters</th>
                   <th className="py-3 px-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -574,6 +758,22 @@ export default function StudentsPage() {
 
                   return (
                     <tr key={s.id} className="hover:bg-slate-800/20 transition-colors">
+                      <td className="py-3.5 px-3">
+                        <input
+                          type="checkbox"
+                          checked={selectedStudentIds.has(s.id)}
+                          onChange={(e) => {
+                            const next = new Set(selectedStudentIds);
+                            if (e.target.checked) {
+                              next.add(s.id);
+                            } else {
+                              next.delete(s.id);
+                            }
+                            setSelectedStudentIds(next);
+                          }}
+                          className="rounded bg-slate-905 border-slate-800 text-purple-600 focus:ring-0 cursor-pointer"
+                        />
+                      </td>
                       <td className="py-3.5 px-3 font-mono text-slate-200">{s.roll_no}</td>
                       <td className="py-3.5 px-3 font-semibold text-slate-200">{s.name}</td>
                       <td className="py-3.5 px-3 text-slate-300 font-semibold text-xs">
@@ -587,13 +787,43 @@ export default function StudentsPage() {
                       <td className="py-3.5 px-3">
                         {s.active_semester ? (
                           <span className="text-[10px] font-bold uppercase text-emerald-400 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-                            Semester {s.active_semester}
+                            {getYearAndSemLabel(s.active_semester)}
                           </span>
                         ) : (
                           <span className="text-[10px] font-bold uppercase text-slate-500 px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700/50">
                             Not Enrolled
                           </span>
                         )}
+                      </td>
+                      <td className="py-3.5 px-3">
+                        {(() => {
+                          if (!s.active_semester) {
+                            return (
+                              <span className="text-[10px] font-bold uppercase text-slate-500 px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700/50">
+                                💤 Not Registered
+                              </span>
+                            );
+                          }
+                          const studentCourses = courses.filter((c) => s.enrolled_course_ids?.includes(c.id));
+                          const arrearCourses = studentCourses.filter((c) => c.semester < (s.active_semester || 0));
+                          if (arrearCourses.length > 0) {
+                            return (
+                              <div className="space-y-1">
+                                <span className="text-[10px] font-bold uppercase text-amber-400 px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20">
+                                  ⚠️ Arrears ({arrearCourses.length})
+                                </span>
+                                <div className="text-[9px] text-slate-500 leading-tight">
+                                  Backlogs: {arrearCourses.map(c => c.code).join(", ")}
+                                </div>
+                              </div>
+                            );
+                          }
+                          return (
+                            <span className="text-[10px] font-bold uppercase text-emerald-400 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                              ✅ Regular (Promoted)
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="py-3.5 px-3">
                         {s.past_semesters && s.past_semesters.length > 0 ? (
@@ -760,12 +990,20 @@ export default function StudentsPage() {
                     onChange={(e) => setEnrollTerm(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
                   >
-                    <option value={`${academicYear.split("-")[0].trim()}-Odd`}>
-                      {academicYear} - Odd Semester
-                    </option>
-                    <option value={`${academicYear.split("-")[0].trim()}-Even`}>
-                      {academicYear} - Even Semester
-                    </option>
+                    {(() => {
+                      const selectedC = courses.find((c) => c.id === enrollCourseId);
+                      const courseSem = selectedC ? selectedC.semester : undefined;
+                      return (
+                        <>
+                          <option value={`${academicYear.split("-")[0].trim()}-Odd`}>
+                            {formatTerm(`${academicYear.split("-")[0].trim()}-Odd`, courseSem)}
+                          </option>
+                          <option value={`${academicYear.split("-")[0].trim()}-Even`}>
+                            {formatTerm(`${academicYear.split("-")[0].trim()}-Even`, courseSem)}
+                          </option>
+                        </>
+                      );
+                    })()}
                   </select>
                 </div>
 
@@ -783,6 +1021,92 @@ export default function StudentsPage() {
                     className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md"
                   >
                     {enrollBusy ? "Enrolling..." : "⚡ Enroll Student"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: Bulk Enroll Selected Students */}
+        {isBulkEnrollModalOpen && (
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                  <h3 className="text-base font-bold text-white">Bulk Course Enrollment</h3>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Enrolling {selectedStudentIds.size} selected students</p>
+                </div>
+                <button
+                  onClick={() => {
+                    setIsBulkEnrollModalOpen(false);
+                    setBulkEnrollCourseId("");
+                  }}
+                  className="text-slate-400 hover:text-white font-bold cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleBulkEnrollStudents} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Course</label>
+                  <select
+                    required
+                    value={bulkEnrollCourseId}
+                    onChange={(e) => setBulkEnrollCourseId(Number(e.target.value))}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
+                  >
+                    <option value="">-- Choose Course --</option>
+                    {bulkEnrollCourses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        [{c.code}] {c.title} (Semester {c.semester})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Term / Semester</label>
+                  <select
+                    value={bulkEnrollTerm}
+                    onChange={(e) => setBulkEnrollTerm(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                  >
+                    {(() => {
+                      const bulkC = courses.find((c) => c.id === bulkEnrollCourseId);
+                      const bulkCourseSem = bulkC ? bulkC.semester : undefined;
+                      return (
+                        <>
+                          <option value={`${academicYear.split("-")[0].trim()}-Odd`}>
+                            {formatTerm(`${academicYear.split("-")[0].trim()}-Odd`, bulkCourseSem)}
+                          </option>
+                          <option value={`${academicYear.split("-")[0].trim()}-Even`}>
+                            {formatTerm(`${academicYear.split("-")[0].trim()}-Even`, bulkCourseSem)}
+                          </option>
+                        </>
+                      );
+                    })()}
+                  </select>
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsBulkEnrollModalOpen(false);
+                      setBulkEnrollCourseId("");
+                    }}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={bulkEnrollBusy}
+                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md cursor-pointer"
+                  >
+                    {bulkEnrollBusy ? "Enrolling..." : "⚡ Enroll Selected"}
                   </button>
                 </div>
               </form>
@@ -898,8 +1222,8 @@ export default function StudentsPage() {
                         const yrStart = yr.split("-")[0].trim();
                         return (
                           <optgroup key={yr} label={`${yr} Academic Year`}>
-                            <option value={`${yrStart}-Odd`}>{yr} - Odd Semester</option>
-                            <option value={`${yrStart}-Even`}>{yr} - Even Semester</option>
+                            <option value={`${yrStart}-Odd`}>{formatTerm(`${yrStart}-Odd`)}</option>
+                            <option value={`${yrStart}-Even`}>{formatTerm(`${yrStart}-Even`)}</option>
                           </optgroup>
                         );
                       })}
