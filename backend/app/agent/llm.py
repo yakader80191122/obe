@@ -24,6 +24,7 @@ class _Provider:
     base_url: str
     api_key: str
     model: str
+    is_azure: bool = False
 
 
 def _providers(settings: Settings) -> list[_Provider]:
@@ -35,12 +36,17 @@ def _providers(settings: Settings) -> list[_Provider]:
     }
     out: list[_Provider] = []
     for name in (p.strip() for p in settings.llm_provider_order.split(",")):
+        if name == "azure" and settings.azure_openai_api_key and settings.azure_openai_endpoint:
+            url = f"{settings.azure_openai_endpoint.rstrip('/')}/openai/deployments/{settings.azure_deployment}/chat/completions?api-version={settings.azure_openai_api_version}"
+            out.append(_Provider(name="azure", base_url=url, api_key=settings.azure_openai_api_key, model=settings.azure_deployment or "", is_azure=True))
+            continue
+            
         entry = catalog.get(name)
         if entry is None:
             continue
         key, base, model = entry
         if key:
-            out.append(_Provider(name=name, base_url=base, api_key=key, model=model))
+            out.append(_Provider(name=name, base_url=f"{base}/chat/completions", api_key=key, model=model))
     return out
 
 
@@ -58,9 +64,10 @@ class LLMClient:
                                      timeout=self._timeout) as http:
             for p in self._providers:
                 try:
+                    headers = {"api-key": p.api_key} if p.is_azure else {"Authorization": f"Bearer {p.api_key}"}
                     resp = await http.post(
-                        f"{p.base_url}/chat/completions",
-                        headers={"Authorization": f"Bearer {p.api_key}"},
+                        p.base_url,
+                        headers=headers,
                         json={
                             "model": p.model,
                             "messages": [
@@ -90,9 +97,10 @@ class LLMClient:
                                      timeout=self._timeout) as http:
             for p in self._providers:
                 try:
+                    headers = {"api-key": p.api_key} if p.is_azure else {"Authorization": f"Bearer {p.api_key}"}
                     resp = await http.post(
-                        f"{p.base_url}/chat/completions",
-                        headers={"Authorization": f"Bearer {p.api_key}"},
+                        p.base_url,
+                        headers=headers,
                         json={
                             "model": p.model,
                             "messages": [
