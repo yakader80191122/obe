@@ -508,17 +508,35 @@ export default function OrgPage() {
 
               <div className="space-y-3">
                 {regulations.map((r) => (
-                  <div key={r.id} className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
+                  <div 
+                    key={r.id} 
+                    onClick={() => window.location.href = `/regulations/${r.id}/outcomes`}
+                    className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between cursor-pointer hover:border-slate-700 hover:bg-slate-800/80 transition-all group"
+                  >
                     <div>
-                      <h3 className="text-sm font-bold text-white">{r.code}</h3>
+                      <h3 className="text-sm font-bold text-white group-hover:text-cyan-400 transition-colors">{r.code}</h3>
                       <span className="text-[10px] text-slate-400 font-medium">Year {r.year}</span>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
-                      <Link href={`/regulations/${r.id}/cqi`} className="text-xs font-bold text-purple-300 hover:underline">
+                      <Link 
+                        href={`/regulations/${r.id}/outcomes`} 
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-[11px] font-bold text-cyan-400 hover:underline uppercase tracking-wider"
+                      >
+                        Outcomes
+                      </Link>
+                      <Link 
+                        href={`/regulations/${r.id}/cqi`} 
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-[11px] font-bold text-purple-300 hover:underline uppercase tracking-wider"
+                      >
                         CQI
                       </Link>
                       <button
-                        onClick={() => handleDeleteReg(r.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteReg(r.id);
+                        }}
                         className="text-[10px] uppercase tracking-wider font-extrabold text-rose-500 hover:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-1 rounded-lg transition-all"
                       >
                         Delete

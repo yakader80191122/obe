@@ -17,13 +17,18 @@ class Settings(BaseSettings):
     groq_api_key: str | None = None
     nvidia_api_key: str | None = None
     openrouter_api_key: str | None = None
+    azure_openai_api_key: str | None = None
+    azure_openai_endpoint: str | None = None
+    azure_deployment: str | None = None
+    azure_openai_api_version: str | None = None
+    
     groq_base_url: str = "https://api.groq.com/openai/v1"
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     groq_model: str = "llama-3.3-70b-versatile"
     nvidia_model: str = "meta/llama-3.3-70b-instruct"
     openrouter_model: str = "meta-llama/llama-3.3-70b-instruct"
-    llm_provider_order: str = "groq,nvidia,openrouter"
+    llm_provider_order: str = "azure,groq,nvidia,openrouter"
     llm_timeout: float = 30.0
 
     @property

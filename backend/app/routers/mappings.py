@@ -127,3 +127,35 @@ async def delete_co_pso(course_id: int, co_id: int, pso_id: int,
                         _: object = Depends(_staff)) -> Response:
     await _delete_cell(session, COPSOMap, course_id, co_id, "pso_id", pso_id, tenant_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+from app.agent.mapping_suggester import suggest_mappings
+from app.schemas.mappings import MappingSuggestionResponse
+
+@router.post("/courses/{course_id}/suggest-mappings", response_model=MappingSuggestionResponse)
+async def suggest_mappings_endpoint(course_id: int,
+                                    tenant_id: int = Depends(get_tenant_id),
+                                    session: AsyncSession = Depends(get_session),
+                                    _: object = Depends(_staff)) -> MappingSuggestionResponse:
+    course = await require_owned(session, Course, course_id, tenant_id)
+    
+    cos = list((await session.execute(
+        scoped(select(CO), CO, tenant_id).where(CO.course_id == course_id).order_by(CO.id)
+    )).scalars().all())
+    
+    pos = list((await session.execute(
+        scoped(select(PO), PO, tenant_id).where(PO.regulation_id == course.regulation_id).order_by(PO.id)
+    )).scalars().all())
+    
+    psos = list((await session.execute(
+        scoped(select(PSO), PSO, tenant_id).where(PSO.regulation_id == course.regulation_id).order_by(PSO.id)
+    )).scalars().all())
+    
+    if not cos or (not pos and not psos):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Course must have COs, and regulation must have POs or PSOs to suggest mappings")
+        
+    co_dicts = [{"id": co.id, "code": co.code, "statement": co.statement} for co in cos]
+    po_dicts = [{"id": po.id, "code": po.code, "statement": po.statement} for po in pos]
+    pso_dicts = [{"id": pso.id, "code": pso.code, "statement": pso.statement} for pso in psos]
+    
+    return await suggest_mappings(co_dicts, po_dicts, pso_dicts)

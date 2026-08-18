@@ -27,3 +27,15 @@ class COPSOMapOut(BaseModel):
     co_id: int
     pso_id: int
     weight: int
+
+
+class SuggestedMapping(BaseModel):
+    co_id: int
+    target_id: int
+    weight: int = Field(ge=1, le=3)
+    justification: str
+
+
+class MappingSuggestionResponse(BaseModel):
+    co_po_mappings: list[SuggestedMapping]
+    co_pso_mappings: list[SuggestedMapping]

@@ -35,3 +35,24 @@ class COOut(BaseModel):
     code: str
     statement: str
     bloom: Bloom
+
+
+class POMappingDraft(BaseModel):
+    po_code: str
+    weight: int
+
+
+class CODraft(BaseModel):
+    code: str
+    statement: str
+    bloom: Bloom
+    justification: str
+    po_mappings: list[POMappingDraft] = []
+
+
+class COGenerateRequest(BaseModel):
+    syllabus: str
+
+
+class CORefineRequest(BaseModel):
+    statements: list[str]

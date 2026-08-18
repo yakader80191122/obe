@@ -53,9 +53,19 @@ async def create_co(course_id: int, body: COIn,
                     session: AsyncSession = Depends(get_session),
                     _: object = Depends(_staff)) -> CO:
     await require_owned(session, Course, course_id, tenant_id)
-    co = CO(course_id=course_id, code=body.code, statement=body.statement,
-            bloom=body.bloom, tenant_id=tenant_id)
-    session.add(co)
+    
+    stmt = select(CO).where(CO.course_id == course_id, CO.code == body.code)
+    existing = (await session.execute(stmt)).scalar_one_or_none()
+    
+    if existing:
+        existing.statement = body.statement
+        existing.bloom = body.bloom
+        co = existing
+    else:
+        co = CO(course_id=course_id, code=body.code, statement=body.statement,
+                bloom=body.bloom, tenant_id=tenant_id)
+        session.add(co)
+        
     await session.commit()
     await session.refresh(co)
     return co
@@ -82,3 +92,33 @@ async def delete_co(course_id: int, co_id: int,
         raise HTTPException(status.HTTP_404_NOT_FOUND, "CO not in this course")
     await session.delete(co)
     await session.commit()
+
+
+from app.schemas.courses import COGenerateRequest, CORefineRequest, CODraft
+from app.agent.co_generator import generate_cos, refine_cos
+
+@router.post("/courses/{course_id}/co-generate", response_model=list[CODraft])
+async def generate_co_drafts(course_id: int, body: COGenerateRequest,
+                             tenant_id: int = Depends(get_tenant_id),
+                             session: AsyncSession = Depends(get_session),
+                             _: object = Depends(_staff)) -> list[CODraft]:
+    course = await require_owned(session, Course, course_id, tenant_id)
+    
+    from app.models import PO
+    stmt = scoped(select(PO), PO, tenant_id).where(PO.regulation_id == course.regulation_id)
+    pos = list((await session.execute(stmt)).scalars().all())
+    
+    pos_text = ""
+    if pos:
+        pos_text = "Program Outcomes:\n" + "\n".join(f"- {po.code}: {po.statement}" for po in pos)
+        
+    return await generate_cos(body.syllabus, pos_text)
+
+
+@router.post("/courses/{course_id}/co-refine", response_model=list[CODraft])
+async def refine_co_drafts(course_id: int, body: CORefineRequest,
+                           tenant_id: int = Depends(get_tenant_id),
+                           session: AsyncSession = Depends(get_session),
+                           _: object = Depends(_staff)) -> list[CODraft]:
+    await require_owned(session, Course, course_id, tenant_id)
+    return await refine_cos(body.statements)

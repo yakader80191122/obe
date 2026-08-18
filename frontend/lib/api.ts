@@ -5,7 +5,14 @@ async function req(path: string, init?: RequestInit) {
   if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/login")) {
     window.location.href = "/login";
   }
-  if (!res.ok) throw new Error(`${res.status}`);
+  if (!res.ok) {
+    let msg = `${res.status}`;
+    try {
+      const d = await res.json();
+      if (d.detail) msg = typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail);
+    } catch (e) {}
+    throw new Error(msg);
+  }
   return res.status === 204 ? null : res.json();
 }
 
@@ -48,6 +55,18 @@ export const api = {
     }),
   deleteCo: (courseId: number, coId: number) =>
     req(`/courses/${courseId}/cos/${coId}`, { method: "DELETE" }),
+  generateCos: (courseId: number, syllabus: string) =>
+    req(`/courses/${courseId}/co-generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ syllabus }),
+    }),
+  refineCos: (courseId: number, statements: string[]) =>
+    req(`/courses/${courseId}/co-refine`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ statements }),
+    }),
   getCoPoMap: (courseId: number) => req(`/courses/${courseId}/co-po-map`),
   setCoPoWeight: (courseId: number, coId: number, poId: number, weight: number) =>
     req(`/courses/${courseId}/co-po-map`, {
@@ -66,6 +85,10 @@ export const api = {
     }),
   clearCoPsoWeight: (courseId: number, coId: number, psoId: number) =>
     req(`/courses/${courseId}/co-pso-map/${coId}/${psoId}`, { method: "DELETE" }),
+  suggestMappings: (courseId: number) =>
+    req(`/courses/${courseId}/suggest-mappings`, {
+      method: "POST"
+    }),
   getAssessment: (assessmentId: number) => req(`/assessments/${assessmentId}`),
   updateAssessment: (assessmentId: number, body: { name?: string; term?: string; duration?: string; instructions?: string }) =>
     req(`/assessments/${assessmentId}`, {
