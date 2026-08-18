@@ -10,7 +10,7 @@ class Settings(BaseSettings):
         "ep-lucky-bread-aunbeo5n-pooler.c-10.us-east-1.aws.neon.tech/neondb"
     )
     session_secret: str = "change-me-in-prod"
-    super_admin_email: str = "superadmin@obe.io"
+    super_admin_email: str = "superadmin@obe.com"
     super_admin_password: str = "superadmin"
     environment: str = "dev"
 

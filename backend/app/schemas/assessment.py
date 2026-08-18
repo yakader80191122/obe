@@ -34,6 +34,15 @@ class AssessmentIn(BaseModel):
     name: str
     term: str
     rubric_id: int | None = None
+    duration: str | None = None
+    instructions: str | None = None
+
+
+class AssessmentUpdate(BaseModel):
+    name: str | None = None
+    term: str | None = None
+    duration: str | None = None
+    instructions: str | None = None
 
 
 class AssessmentOut(BaseModel):
@@ -44,6 +53,8 @@ class AssessmentOut(BaseModel):
     name: str
     term: str
     rubric_id: int | None = None
+    duration: str | None = None
+    instructions: str | None = None
 
 
 class QuestionIn(BaseModel):
@@ -51,6 +62,22 @@ class QuestionIn(BaseModel):
     number: str
     max_marks: float
     bloom: Bloom
+    text: str | None = None
+    section: str | None = None
+    choice_group: str | None = None
+    unit: str | None = None
+
+
+class QuestionBatchIn(BaseModel):
+    id: int | None = None
+    co_id: int
+    number: str
+    max_marks: float
+    bloom: Bloom
+    text: str | None = None
+    section: str | None = None
+    choice_group: str | None = None
+    unit: str | None = None
 
 
 class QuestionOut(BaseModel):
@@ -61,6 +88,10 @@ class QuestionOut(BaseModel):
     number: str
     max_marks: float
     bloom: Bloom
+    text: str | None = None
+    section: str | None = None
+    choice_group: str | None = None
+    unit: str | None = None
 
 
 class RubricCriterionIn(BaseModel):

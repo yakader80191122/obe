@@ -67,11 +67,24 @@ export const api = {
   clearCoPsoWeight: (courseId: number, coId: number, psoId: number) =>
     req(`/courses/${courseId}/co-pso-map/${coId}/${psoId}`, { method: "DELETE" }),
   getAssessment: (assessmentId: number) => req(`/assessments/${assessmentId}`),
-  createQuestion: (assessmentId: number, q: { co_id: number; number: string; max_marks: number; bloom: string }) =>
+  updateAssessment: (assessmentId: number, body: { name?: string; term?: string; duration?: string; instructions?: string }) =>
+    req(`/assessments/${assessmentId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  createQuestion: (assessmentId: number, q: { co_id: number; number: string; max_marks: number; bloom: string; text?: string; section?: string; choice_group?: string; unit?: string }) =>
     req(`/assessments/${assessmentId}/questions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(q),
+    }),
+  listQuestions: (assessmentId: number) => req(`/assessments/${assessmentId}/questions`),
+  batchSaveQuestions: (assessmentId: number, questions: any[]) =>
+    req(`/assessments/${assessmentId}/questions/batch`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(questions),
     }),
   deleteQuestion: (assessmentId: number, questionId: number) =>
     req(`/assessments/${assessmentId}/questions/${questionId}`, { method: "DELETE" }),

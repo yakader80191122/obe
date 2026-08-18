@@ -64,3 +64,93 @@ async def test_faculty_can_create_assessment(client, seed, reg1, course1, sessio
                           json={"kind": "assignment", "name": "A1", "term": "2024-ODD"})
     assert r.status_code == 201, r.text
 
+
+async def test_update_assessment(client, seed, reg1, course1):
+    await _login(client, seed["iqac1"])
+    aid = await _assessment(client, course1["course"])
+    
+    r = await client.put(f"/assessments/{aid}", json={
+        "name": "Updated CAT1",
+        "duration": "1.5 Hours",
+        "instructions": "Answer all questions cleanly"
+    })
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["name"] == "Updated CAT1"
+    assert data["duration"] == "1.5 Hours"
+    assert data["instructions"] == "Answer all questions cleanly"
+    
+    get_res = await client.get(f"/assessments/{aid}")
+    assert get_res.json()["duration"] == "1.5 Hours"
+
+
+async def test_batch_save_questions(client, seed, reg1, course1):
+    await _login(client, seed["iqac1"])
+    aid = await _assessment(client, course1["course"])
+    
+    q_init = await client.post(f"/assessments/{aid}/questions", json={
+        "co_id": course1["co"], "number": "Q1", "max_marks": 5, "bloom": "k3"
+    })
+    assert q_init.status_code == 201
+    q1_id = q_init.json()["id"]
+    
+    batch_res = await client.post(f"/assessments/{aid}/questions/batch", json=[
+        {
+            "id": q1_id,
+            "co_id": course1["co"],
+            "number": "Q1_Updated",
+            "max_marks": 10,
+            "bloom": "k4",
+            "text": "Detailed question text for Q1",
+            "section": "Section A",
+            "choice_group": "group1",
+            "unit": "Unit I"
+        },
+        {
+            "co_id": course1["co"],
+            "number": "Q2",
+            "max_marks": 15,
+            "bloom": "k2",
+            "text": "Simple question text for Q2",
+            "section": "Section B",
+            "choice_group": None,
+            "unit": "Unit II"
+        }
+    ])
+    assert batch_res.status_code == 200, batch_res.text
+    questions = batch_res.json()
+    assert len(questions) == 2
+    
+    q1_upd = next(q for q in questions if q["id"] == q1_id)
+    assert q1_upd["number"] == "Q1_Updated"
+    assert q1_upd["max_marks"] == 10
+    assert q1_upd["bloom"] == "k4"
+    assert q1_upd["text"] == "Detailed question text for Q1"
+    assert q1_upd["section"] == "Section A"
+    assert q1_upd["choice_group"] == "group1"
+    assert q1_upd["unit"] == "Unit I"
+    
+    q2 = next(q for q in questions if q["id"] != q1_id)
+    assert q2["number"] == "Q2"
+    assert q2["max_marks"] == 15
+    assert q2["bloom"] == "k2"
+    assert q2["text"] == "Simple question text for Q2"
+    assert q2["section"] == "Section B"
+    assert q2["choice_group"] is None
+    assert q2["unit"] == "Unit II"
+    
+    batch_res_2 = await client.post(f"/assessments/{aid}/questions/batch", json=[
+        {
+            "id": q2["id"],
+            "co_id": course1["co"],
+            "number": "Q2_only",
+            "max_marks": 15,
+            "bloom": "k2"
+        }
+    ])
+    assert batch_res_2.status_code == 200
+    questions_2 = batch_res_2.json()
+    assert len(questions_2) == 1
+    assert questions_2[0]["id"] == q2["id"]
+    assert questions_2[0]["number"] == "Q2_only"
+

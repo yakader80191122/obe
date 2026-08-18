@@ -182,12 +182,18 @@ export default function AssessmentsCatalogPage() {
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs font-bold">
+                  <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs font-bold w-full">
                     <Link
                       href={`/assessments/${asm.id}/marks`}
-                      className="w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/30 hover:opacity-95 transition-all text-center flex items-center justify-center gap-1.5"
+                      className="flex-1 px-3 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/30 hover:opacity-95 transition-all text-center flex items-center justify-center gap-1.5"
                     >
-                      <span>📝</span> Enter Marks Grid ➔
+                      <span>📝</span> Marks
+                    </Link>
+                    <Link
+                      href={`/assessments/${asm.id}/paper`}
+                      className="flex-1 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white transition-all text-center flex items-center justify-center gap-1.5"
+                    >
+                      <span>📄</span> Gen Paper
                     </Link>
                   </div>
                 </div>

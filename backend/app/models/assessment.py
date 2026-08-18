@@ -70,6 +70,8 @@ class Assessment(Base, TenantMixin, TimestampMixin):
     name: Mapped[str] = mapped_column(String(120))
     term: Mapped[str] = mapped_column(String(20))
     rubric_id: Mapped[int | None] = mapped_column(ForeignKey("rubrics.id", ondelete="SET NULL"), nullable=True)
+    duration: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    instructions: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
 
 class Question(Base, TenantMixin, TimestampMixin):
@@ -85,6 +87,10 @@ class Question(Base, TenantMixin, TimestampMixin):
     number: Mapped[str] = mapped_column(String(20))
     max_marks: Mapped[float] = mapped_column(Float)
     bloom: Mapped[Bloom] = mapped_column(SAEnum(Bloom, name="bloom"))
+    text: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    section: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    choice_group: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    unit: Mapped[str | None] = mapped_column(String(50), nullable=True)
 
 
 class Mark(Base, TenantMixin, TimestampMixin):
