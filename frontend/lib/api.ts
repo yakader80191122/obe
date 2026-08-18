@@ -85,6 +85,10 @@ export const api = {
     }),
   clearCoPsoWeight: (courseId: number, coId: number, psoId: number) =>
     req(`/courses/${courseId}/co-pso-map/${coId}/${psoId}`, { method: "DELETE" }),
+  suggestMappings: (courseId: number) =>
+    req(`/courses/${courseId}/suggest-mappings`, {
+      method: "POST"
+    }),
   getAssessment: (assessmentId: number) => req(`/assessments/${assessmentId}`),
   createQuestion: (assessmentId: number, q: { co_id: number; number: string; max_marks: number; bloom: string }) =>
     req(`/assessments/${assessmentId}/questions`, {

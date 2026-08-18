@@ -4,6 +4,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { type CO, type Outcome, type Cell } from "@/components/CorrelationMatrix";
 import { AIAssistantModal } from "@/components/AIAssistantModal";
+import { MappingSuggesterModal } from "@/components/MappingSuggesterModal";
 
 type MatrixData = { cos: CO[]; pos: Outcome[]; psos: Outcome[]; poCells: Cell[]; psoCells: Cell[] };
 
@@ -27,6 +28,7 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
 
   // AI Assistant State
   const [showAIAssistant, setShowAIAssistant] = useState(false);
+  const [showMappingSuggester, setShowMappingSuggester] = useState(false);
 
   // Faculty Assignment State
   const [assignedFaculty, setAssignedFaculty] = useState<{ id: number; user_id: number; email: string }[]>([]);
@@ -190,6 +192,21 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
     }
   }
 
+  async function handleApplyMappingSuggestions(suggestions: { co_po_mappings: any[]; co_pso_mappings: any[] }) {
+    try {
+      for (const mapping of suggestions.co_po_mappings) {
+        await api.setCoPoWeight(courseId, mapping.co_id, mapping.target_id, mapping.weight);
+      }
+      for (const mapping of suggestions.co_pso_mappings) {
+        await api.setCoPsoWeight(courseId, mapping.co_id, mapping.target_id, mapping.weight);
+      }
+      apply(await fetchAll());
+      setShowMappingSuggester(false);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to apply mappings");
+    }
+  }
+
   async function handleAssignFaculty(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedFacultyId) return;
@@ -298,17 +315,25 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
         </div>
 
         {/* Sleek AI Banner */}
-        <div className="bg-gradient-to-r from-purple-900/20 to-slate-900/20 border border-purple-500/20 rounded-xl p-4 flex items-center justify-between gap-6 md:w-1/3">
+        <div className="bg-gradient-to-r from-purple-900/20 to-slate-900/20 border border-purple-500/20 rounded-xl p-4 flex items-center justify-between gap-6 md:w-2/5">
           <div className="flex flex-col">
-            <span className="text-sm font-bold text-purple-100">AI Generator</span>
-            <span className="text-[11px] text-purple-300/70">Auto-map from syllabus</span>
+            <span className="text-sm font-bold text-purple-100">AI Assistant</span>
+            <span className="text-[11px] text-purple-300/70">Generate COs or map them</span>
           </div>
-          <button
-            onClick={() => setShowAIAssistant(true)}
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-purple-600/80 hover:bg-purple-600 text-white border border-purple-500/50 transition-all shadow-sm whitespace-nowrap"
-          >
-            Launch Assistant
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setShowMappingSuggester(true)}
+              className="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-all shadow-sm whitespace-nowrap"
+            >
+              Suggest Mappings
+            </button>
+            <button
+              onClick={() => setShowAIAssistant(true)}
+              className="px-4 py-2 rounded-lg text-xs font-semibold bg-purple-600/80 hover:bg-purple-600 text-white border border-purple-500/50 transition-all shadow-sm whitespace-nowrap"
+            >
+              Generate COs
+            </button>
+          </div>
         </div>
       </div>
 
@@ -477,6 +502,17 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
           existingCos={cos}
           onClose={() => setShowAIAssistant(false)}
           onApply={handleApplyAIAssistant}
+        />
+      )}
+
+      {showMappingSuggester && (
+        <MappingSuggesterModal
+          courseId={courseId}
+          onClose={() => setShowMappingSuggester(false)}
+          onApply={handleApplyMappingSuggestions}
+          coLabels={Object.fromEntries(cos.map(c => [c.id, c.code]))}
+          poLabels={Object.fromEntries(pos.map(p => [p.id, p.code]))}
+          psoLabels={Object.fromEntries(psos.map(p => [p.id, p.code]))}
         />
       )}
     </div>
