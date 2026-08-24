@@ -157,3 +157,61 @@ async def delete_pso(regulation_id: int, pso_id: int,
         raise HTTPException(status.HTTP_404_NOT_FOUND, "PSO not in this regulation")
     await session.delete(pso)
     await session.commit()
+from app.agent.llm import get_llm_client
+from app.models import Course, CO, Program
+from app.schemas.outcomes import GapAnalysisRequest, GapAnalysisResponse
+import json
+
+@router.post("/regulations/{regulation_id}/gap-analysis", response_model=GapAnalysisResponse)
+async def analyze_gap(regulation_id: int, body: GapAnalysisRequest,
+                      tenant_id: int = Depends(get_tenant_id),
+                      session: AsyncSession = Depends(get_session),
+                      _: object = Depends(_staff)):
+    regulation = await require_owned(session, Regulation, regulation_id, tenant_id)
+    program = await require_owned(session, Program, regulation.program_id, tenant_id)
+    program_name = program.name
+
+    pos = await _list(session, PO, regulation_id, tenant_id)
+    po_text = "\n".join(f"{po.code}: {po.statement}" for po in pos)
+
+    stmt = scoped(select(Course), Course, tenant_id).where(Course.regulation_id == regulation_id)
+    courses = (await session.execute(stmt)).scalars().all()
+    course_texts = []
+    for c in courses:
+        co_stmt = scoped(select(CO), CO, tenant_id).where(CO.course_id == c.id)
+        cos = (await session.execute(co_stmt)).scalars().all()
+        cos_text = "\n".join(f"  {co.code}: {co.statement}" for co in cos)
+        course_texts.append(f"{c.code} - {c.title}:\n{cos_text}")
+
+    all_courses = "\n\n".join(course_texts)
+
+    system = "You are an expert curriculum designer and industry analyst."
+    user = f"""Analyze the curriculum gap for the '{program_name}' program.
+
+Current Program Outcomes (POs):
+{po_text}
+
+Current Courses and Outcomes (COs):
+{all_courses}
+
+Provide a short, highly structured markdown report focusing strictly on:
+1. **Industry Expectations**: A brief summary of what the industry currently expects.
+2. **Identified Gaps (What we lack)**: A markdown table detailing missing skills, tools, or topics.
+3. **Recommendations (Where to improve)**: Actionable steps to improve the curriculum.
+
+Use proper markdown headings (###) and format the gaps as a table. Keep it very concise and straight to the point.
+Return the response as a JSON object with a single key "analysis" containing your markdown formatted report."""
+
+    llm = get_llm_client()
+    try:
+        content, _ = await llm.complete_json_raw(system, user)
+        data = json.loads(content)
+        analysis = data.get("analysis", "Error in generating analysis.")
+    except Exception as e:
+        analysis = f"Analysis failed: {str(e)}"
+
+    return {"analysis": analysis}
+
+
+
+
