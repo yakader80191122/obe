@@ -135,6 +135,7 @@ export default function RemediationPage() {
     if (!searchStudentId) return;
     setLoadingProgress(true);
     setStudentProgress(null);
+    setError("");
     try {
       const data = await api.getStudentProgress(parseInt(searchStudentId, 10));
       setStudentProgress(data);
@@ -471,10 +472,23 @@ export default function RemediationPage() {
               <button
                 type="submit"
                 disabled={loadingProgress}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold"
               >
                 {loadingProgress ? "Searching..." : "Track Progress"}
               </button>
+              {(studentProgress || error || searchStudentId) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStudentProgress(null);
+                    setSearchStudentId("");
+                    setError("");
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/25 transition-all font-bold"
+                >
+                  Clear
+                </button>
+              )}
             </form>
           </div>
 

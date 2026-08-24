@@ -56,3 +56,21 @@ class COGenerateRequest(BaseModel):
 
 class CORefineRequest(BaseModel):
     statements: list[str]
+
+
+class CourseNoteIn(BaseModel):
+    term: str
+    note_type: str
+    content: str
+
+
+class CourseNoteOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    course_id: int
+    term: str
+    author_id: int
+    author_email: str | None = None
+    note_type: str
+    content: str
+

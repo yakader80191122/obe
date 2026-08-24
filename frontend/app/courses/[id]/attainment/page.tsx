@@ -19,6 +19,13 @@ export default function CourseAttainmentPage({ params }: { params: Promise<{ id:
   const [selectedTerm, setSelectedTerm] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
 
+  // Course Notes States
+  const [notes, setNotes] = useState<any[]>([]);
+  const [newNoteType, setNewNoteType] = useState("attainment_reflection");
+  const [newNoteContent, setNewNoteContent] = useState("");
+  const [notesLoading, setNotesLoading] = useState(false);
+  const [notesSaving, setNotesSaving] = useState(false);
+
   function formatTerm(termCode: string, courseSem?: number) {
     if (!termCode) return "";
     const parts = termCode.split("-");
@@ -54,6 +61,43 @@ export default function CourseAttainmentPage({ params }: { params: Promise<{ id:
 
     return () => { active = false; };
   }, [courseId, fetchAll]);
+
+  const fetchNotes = useCallback(async () => {
+    setNotesLoading(true);
+    try {
+      const data = await api.listCourseNotes(courseId);
+      setNotes(data);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setNotesLoading(false);
+    }
+  }, [courseId]);
+
+  useEffect(() => {
+    fetchNotes();
+  }, [courseId, fetchNotes]);
+
+  const handleSaveNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newNoteContent.trim()) return;
+    const term = selectedTerm || "2026-Odd";
+    setNotesSaving(true);
+    try {
+      await api.createCourseNote(courseId, {
+        term: term,
+        note_type: newNoteType,
+        content: newNoteContent,
+      });
+      setNewNoteContent("");
+      fetchNotes();
+      alert("✓ Faculty reflection note saved successfully!");
+    } catch (err: any) {
+      alert("Failed to save reflection note: " + err.message);
+    } finally {
+      setNotesSaving(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
@@ -149,6 +193,102 @@ export default function CourseAttainmentPage({ params }: { params: Promise<{ id:
             </div>
           )}
         </div>
+
+        {/* Faculty Reflections & Journal Container */}
+        <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-6">
+          <div>
+            <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+              <span>✍️</span> Faculty Reflections & Journal
+            </h2>
+            <p className="text-[11px] text-slate-400 mt-1">
+              Record qualitative self-study feedback and observations. These notes will compile into the NAAC SSR narrative drafts.
+            </p>
+          </div>
+
+          <form onSubmit={handleSaveNote} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Target Term</label>
+                <select
+                  value={selectedTerm || "2026-Odd"}
+                  disabled={true}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 font-bold"
+                >
+                  <option value={selectedTerm || "2026-Odd"}>
+                    {selectedTerm ? formatTerm(selectedTerm, course?.semester) : "Cumulative/Selected Term"}
+                  </option>
+                </select>
+                <span className="text-[9px] text-slate-500 mt-1 block">Note: Reflections are tied to the selected academic year cohort dropdown above.</span>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Reflection Type</label>
+                <select
+                  value={newNoteType}
+                  onChange={(e) => setNewNoteType(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white"
+                >
+                  <option value="attainment_reflection">Attainment reflection (Gap analysis review)</option>
+                  <option value="remediation_feedback">Remediation feedback (Weak students tutoring)</option>
+                  <option value="syllabus_review">Syllabus / Curriculum review feedback</option>
+                  <option value="general">General notes</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Your reflection notes</label>
+              <textarea
+                value={newNoteContent}
+                onChange={(e) => setNewNoteContent(e.target.value)}
+                placeholder="Describe your reflections on this cohort's performance, remediation details, or outcomes alignment..."
+                rows={3}
+                required
+                className="w-full px-4 py-3 rounded-2xl bg-slate-950 border border-slate-800 focus:border-emerald-500 text-xs text-white focus:outline-none resize-none leading-relaxed"
+              />
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={notesSaving || !newNoteContent.trim()}
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-all disabled:opacity-50"
+              >
+                {notesSaving ? "Saving Note..." : "Save Reflection"}
+              </button>
+            </div>
+          </form>
+
+          {/* Reflections List Feed */}
+          <div className="space-y-3 pt-4 border-t border-slate-850">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Past Reflections History</h3>
+            
+            {notesLoading ? (
+              <div className="text-center py-4 text-xs text-slate-500">Loading reflection feed...</div>
+            ) : notes.length === 0 ? (
+              <div className="text-center py-4 text-xs text-slate-500 italic">No notes recorded for this course yet. Feel free to log the first reflection!</div>
+            ) : (
+              <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
+                {notes.map((note) => (
+                  <div key={note.id} className="p-3.5 rounded-2xl bg-slate-950 border border-slate-850 space-y-2 text-xs">
+                    <div className="flex justify-between items-center text-[10px] text-slate-400">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-slate-200">{note.author_email}</span>
+                        <span>•</span>
+                        <span className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 uppercase font-mono text-[9px]">
+                          {note.note_type.replace("_", " ")}
+                        </span>
+                      </div>
+                      <span className="font-bold text-emerald-400">{formatTerm(note.term, course?.semester)}</span>
+                    </div>
+                    <p className="text-slate-300 font-serif leading-relaxed">{note.content}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
       </div>
     </div>
   );

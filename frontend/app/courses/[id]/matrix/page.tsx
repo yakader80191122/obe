@@ -499,7 +499,7 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
       {showAIAssistant && (
         <AIAssistantModal
           courseId={courseId}
-          existingCos={cos}
+          existingCos={cos.map(c => ({ code: c.code, statement: c.statement || "" }))}
           onClose={() => setShowAIAssistant(false)}
           onApply={handleApplyAIAssistant}
         />

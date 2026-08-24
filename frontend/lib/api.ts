@@ -249,6 +249,38 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({}),
     }),
+  aiSmartTag: (courseId: number, text?: string, file?: File) => {
+    const fd = new FormData();
+    if (file) {
+      fd.append("file", file);
+    }
+    if (text) {
+      fd.append("paper_text", text);
+    }
+    return req(`/courses/${courseId}/ai/smart-tag`, {
+      method: "POST",
+      body: fd,
+    });
+  },
+  aiGenerateQuestions: (courseId: number, params: { co_id: number; bloom: string; type: string; difficulty: string; count: number }) =>
+    req(`/courses/${courseId}/ai/generate-questions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+    }),
+  listCourseNotes: (courseId: number) => req(`/courses/${courseId}/notes`),
+  createCourseNote: (courseId: number, note: { term: string; note_type: string; content: string }) =>
+    req(`/courses/${courseId}/notes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(note),
+    }),
+  generateSsrDraft: (regulationId: number, params: { criteria: string; academic_years: string[]; additional_guidance?: string }) =>
+    req(`/regulations/${regulationId}/ssr-draft`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+    }),
 };
 
 

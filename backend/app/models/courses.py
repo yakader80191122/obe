@@ -55,3 +55,14 @@ class COPSOMap(Base, TenantMixin, TimestampMixin):
     co_id: Mapped[int] = mapped_column(ForeignKey("cos.id"), index=True)
     pso_id: Mapped[int] = mapped_column(ForeignKey("psos.id"), index=True)
     weight: Mapped[int] = mapped_column()
+
+
+class CourseNote(Base, TenantMixin, TimestampMixin):
+    __tablename__ = "course_notes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("courses.id"), index=True)
+    term: Mapped[str] = mapped_column(String(20))
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    note_type: Mapped[str] = mapped_column(String(50))
+    content: Mapped[str] = mapped_column(Text)

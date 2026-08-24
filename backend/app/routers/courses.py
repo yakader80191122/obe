@@ -122,3 +122,83 @@ async def refine_co_drafts(course_id: int, body: CORefineRequest,
                            _: object = Depends(_staff)) -> list[CODraft]:
     await require_owned(session, Course, course_id, tenant_id)
     return await refine_cos(body.statements)
+
+
+from app.models.courses import CourseNote
+from app.models.user import User
+from app.schemas.courses import CourseNoteIn, CourseNoteOut
+
+@router.get("/courses/{course_id}/notes", response_model=list[CourseNoteOut])
+async def list_course_notes(
+    course_id: int,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(_staff)
+) -> list[dict]:
+    await require_owned(session, Course, course_id, tenant_id)
+    stmt = (
+        select(CourseNote, User.email)
+        .join(User, CourseNote.author_id == User.id)
+        .where(CourseNote.course_id == course_id, CourseNote.tenant_id == tenant_id)
+        .order_by(CourseNote.created_at.desc())
+    )
+    res = (await session.execute(stmt)).all()
+    
+    out = []
+    for note, email in res:
+        out.append({
+            "id": note.id,
+            "course_id": note.course_id,
+            "term": note.term,
+            "author_id": note.author_id,
+            "author_email": email,
+            "note_type": note.note_type,
+            "content": note.content
+        })
+    return out
+
+@router.post("/courses/{course_id}/notes", response_model=CourseNoteOut, status_code=status.HTTP_201_CREATED)
+async def create_course_note(
+    course_id: int,
+    body: CourseNoteIn,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(_staff)
+) -> dict:
+    await require_owned(session, Course, course_id, tenant_id)
+    
+    stmt = select(CourseNote).where(
+        CourseNote.course_id == course_id,
+        CourseNote.term == body.term,
+        CourseNote.author_id == user.id,
+        CourseNote.tenant_id == tenant_id
+    )
+    existing = (await session.execute(stmt)).scalar_one_or_none()
+    
+    if existing:
+        existing.note_type = body.note_type
+        existing.content = body.content
+        note = existing
+    else:
+        note = CourseNote(
+            course_id=course_id,
+            term=body.term,
+            author_id=user.id,
+            note_type=body.note_type,
+            content=body.content,
+            tenant_id=tenant_id
+        )
+        session.add(note)
+        
+    await session.commit()
+    await session.refresh(note)
+    
+    return {
+        "id": note.id,
+        "course_id": note.course_id,
+        "term": note.term,
+        "author_id": note.author_id,
+        "author_email": user.email,
+        "note_type": note.note_type,
+        "content": note.content
+    }
