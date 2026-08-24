@@ -230,6 +230,13 @@ export const api = {
       body: JSON.stringify(r),
     }),
   deleteRubric: (id: number) => req(`/rubrics/${id}`, { method: "DELETE" }),
+  gapAnalysis: (regId: number) =>
+    req(`/regulations/${regId}/gap-analysis`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    }),
 };
+
 
 
