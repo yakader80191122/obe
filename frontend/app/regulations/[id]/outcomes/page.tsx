@@ -2,6 +2,8 @@
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 type PO = { id: number; code: string; statement: string };
 type Course = { id: number; code: string; title: string };
@@ -14,6 +16,8 @@ export default function OutcomesPage({ params }: { params: Promise<{ id: string 
   const [code, setCode] = useState("");
   const [statement, setStatement] = useState("");
   const [adding, setAdding] = useState(false);
+  const [gapAnalysis, setGapAnalysis] = useState("");
+  const [analyzing, setAnalyzing] = useState(false);
 
   const load = useCallback(async () => {
     const [p, c] = await Promise.all([api.listPos(regId), api.listCourses(regId)]);
@@ -54,6 +58,20 @@ export default function OutcomesPage({ params }: { params: Promise<{ id: string 
       apply(await load());
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Failed to delete Program Outcome");
+    }
+  }
+
+  async function handleAnalyzeGap(e: React.FormEvent) {
+    e.preventDefault();
+    setAnalyzing(true);
+    setGapAnalysis("");
+    try {
+      const res = await api.gapAnalysis(regId);
+      setGapAnalysis(res.analysis);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to analyze gap");
+    } finally {
+      setAnalyzing(false);
     }
   }
 
@@ -174,6 +192,30 @@ export default function OutcomesPage({ params }: { params: Promise<{ id: string 
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Curriculum & Industry Gap Analyzer */}
+      <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
+        <h2 className="text-xl font-extrabold tracking-tight text-white">Curriculum & Industry Gap Analyzer</h2>
+        <p className="text-xs text-slate-400">
+          Analyze the gap between the current Program Outcomes, Course Outcomes, and the industry needs.
+        </p>
+
+        <form onSubmit={handleAnalyzeGap} className="flex gap-4">
+          <button
+            type="submit"
+            disabled={analyzing}
+            className="px-6 py-2.5 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-md transition-all disabled:opacity-50"
+          >
+            {analyzing ? "Analyzing..." : "Analyze Curriculum Gap"}
+          </button>
+        </form>
+
+        {gapAnalysis && (
+          <div className="mt-6 p-4 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-300 prose prose-invert max-w-none">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{gapAnalysis}</ReactMarkdown>
+          </div>
+        )}
       </div>
     </div>
   );

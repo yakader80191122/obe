@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+﻿from pydantic import BaseModel, ConfigDict
 
 
 class _StatementIn(BaseModel):
@@ -32,3 +32,12 @@ class POPEOMapOut(BaseModel):
     id: int
     po_id: int
     peo_id: int
+
+
+class GapAnalysisRequest(BaseModel):
+    pass
+
+class GapAnalysisResponse(BaseModel):
+    analysis: str
+
+
