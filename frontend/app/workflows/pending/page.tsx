@@ -73,7 +73,7 @@ export default function PendingWorkflowsPage() {
             {items.map((item) => {
               const targetUrl =
                 item.entity_type === "course"
-                  ? `/courses/${item.entity_id}`
+                  ? `/courses/${item.entity_id}/matrix`
                   : `/regulations/${item.entity_id}/outcomes`;
 
               return (
