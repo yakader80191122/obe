@@ -7,6 +7,7 @@ from app.models.cqi import CQIAction
 from app.models.org import College, Department, Program, Regulation
 from app.models.outcomes import PEO, PO, PSO, POPEOMap
 from app.models.user import User
+from app.models.workflow import ApprovalAuditLog, ApprovalWorkflow
 
 __all__ = [
     "Base",
@@ -19,4 +20,7 @@ __all__ = [
     "CQIAction",
     "User",
     "CourseAssignment",
+    "ApprovalWorkflow",
+    "ApprovalAuditLog",
 ]
+

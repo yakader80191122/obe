@@ -78,10 +78,11 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
       ],
     },
     {
-      title: "ACADEMIC HIERARCHY",
+      title: "ACADEMIC HIERARCHY & GOVERNANCE",
       items: [
         { label: "Org & Depts", href: "/org", icon: "🏢" },
         { label: "Courses & Matrix", href: "/courses", icon: "📚" },
+        { label: "Pending Approvals", href: "/workflows/pending", icon: "🛡️" },
         { label: "Students & Roster", href: "/students", icon: "🎓" },
       ],
     },

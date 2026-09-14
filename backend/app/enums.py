@@ -5,6 +5,8 @@ class Role(str, enum.Enum):
     SUPER_ADMIN = "super_admin"
     IQAC = "iqac"
     HOD = "hod"
+    MODULE_COORDINATOR = "module_coordinator"
+    BOS = "bos"
     FACULTY = "faculty"
 
 
@@ -48,3 +50,21 @@ class CQIStatus(str, enum.Enum):
     REJECTED = "rejected"
     EFFECTIVE = "effective"      # reserved for Close-the-loop (unused this slice)
     INEFFECTIVE = "ineffective"  # reserved for Close-the-loop (unused this slice)
+
+
+class ApprovalState(str, enum.Enum):
+    DRAFT = "draft"
+    SUBMITTED = "submitted"
+    MODULE_COORDINATOR = "module_coordinator"
+    HOD_APPROVED = "hod_approved"
+    BOS_APPROVED = "bos_approved"
+
+
+class ApprovalAction(str, enum.Enum):
+    SUBMIT = "submit"
+    APPROVE_MC = "approve_mc"
+    APPROVE_HOD = "approve_hod"
+    APPROVE_BOS = "approve_bos"
+    REJECT = "reject"
+    REQUEST_CHANGES = "request_changes"
+

@@ -12,8 +12,9 @@ from app.logging import configure_logging
 from app.models import User
 from app.routers import (
     assessments, assignments, attainment, auth, colleges, courses, cqi, dashboard, diagnostics, enrollments, health,
-    mappings, marks, org, outcomes, reports, rubrics, students, users, ai,
+    mappings, marks, org, outcomes, reports, rubrics, students, users, ai, workflow,
 )
+
 from app.security import hash_password
 
 logger = logging.getLogger(__name__)
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
     app.include_router(diagnostics.router)
     app.include_router(dashboard.router)
     app.include_router(ai.router)
+    app.include_router(workflow.router)
     return app
 
 

@@ -12,7 +12,7 @@ from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
 
 router = APIRouter(tags=["outcomes"])
 _staff = require_roles(Role.IQAC, Role.HOD)
-_read_roles = require_roles(Role.IQAC, Role.HOD, Role.FACULTY)
+_read_roles = require_roles(Role.IQAC, Role.HOD, Role.MODULE_COORDINATOR, Role.BOS, Role.FACULTY)
 
 
 

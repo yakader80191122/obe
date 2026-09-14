@@ -281,7 +281,17 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(params),
     }),
+  getWorkflow: (entityType: string, entityId: number) =>
+    req(`/workflows/entity/${entityType}/${entityId}`),
+  transitionWorkflow: (entityType: string, entityId: number, action: string, comments?: string) =>
+    req(`/workflows/entity/${entityType}/${entityId}/transition`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, comments }),
+    }),
+  listPendingWorkflows: () => req("/workflows/pending"),
 };
+
 
 
 
