@@ -50,6 +50,10 @@ async def seed() -> None:
                  role=Role.IQAC, college_id=cid),
             User(email="hod@demo.edu", password_hash=hash_password("pw"),
                  role=Role.HOD, college_id=cid),
+            User(email="mc@demo.edu", password_hash=hash_password("pw"),
+                 role=Role.MODULE_COORDINATOR, college_id=cid),
+            User(email="bos@demo.edu", password_hash=hash_password("pw"),
+                 role=Role.BOS, college_id=cid),
             faculty_user,
         ])
         await s.flush()
