@@ -17,6 +17,19 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["ai"])
 _staff = require_roles(Role.IQAC, Role.HOD, Role.FACULTY)
 
+import re
+
+def _clean_json(raw: str) -> str:
+    s = raw.strip()
+    if s.startswith("```"):
+        s = re.sub(r"^```(?:json)?\s*", "", s, flags=re.IGNORECASE)
+        s = re.sub(r"\s*```$", "", s)
+    start = s.find("{")
+    end = s.rfind("}")
+    if start != -1 and end != -1 and end >= start:
+        s = s[start:end+1]
+    return s
+
 def extract_text_from_pdf(content: bytes) -> str:
     try:
         pdf_file = io.BytesIO(content)
@@ -99,7 +112,8 @@ async def ai_smart_tag(
     # 4. Call LLM
     try:
         raw_json, _ = await llm.complete_json_raw(system_prompt, user_prompt)
-        data = json.loads(raw_json)
+        clean = _clean_json(raw_json)
+        data = json.loads(clean)
         parsed_qs = data.get("questions", [])
     except Exception as e:
         logger.error(f"LLM call failed: {str(e)}")
@@ -187,7 +201,8 @@ async def ai_generate_questions(
     # 3. Call LLM
     try:
         raw_json, _ = await llm.complete_json_raw(system_prompt, user_prompt)
-        data = json.loads(raw_json)
+        clean = _clean_json(raw_json)
+        data = json.loads(clean)
         generated_qs = data.get("questions", [])
     except Exception as e:
         logger.error(f"LLM call failed: {str(e)}")
@@ -366,7 +381,8 @@ async def generate_ssr_draft(
     # 7. Call LLM
     try:
         raw_json, _ = await llm.complete_json_raw(system_prompt, user_prompt)
-        data = json.loads(raw_json)
+        clean = _clean_json(raw_json)
+        data = json.loads(clean)
         draft_text = str(data.get("draft", ""))
     except Exception as e:
         logger.error(f"LLM call failed: {str(e)}")

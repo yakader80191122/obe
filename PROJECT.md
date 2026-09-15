@@ -12,7 +12,19 @@ arts & science colleges, topped with one AI agent (Gap-analysis / CQI loop).
 
 ## Current State
 
+- **2026-09-10** — Indirect Attainment & Combined Attainment Engine (Sections E & F)
+  complete. Built Likert 1–5 Survey Engine (`Survey`, `SurveyQuestion`, `SurveyResponse`,
+  `SurveyAnswer` models + Alembic migration) for Course Exit, Graduate Exit, Alumni &
+  Employer surveys. Pure math functions in `app/engine/attainment.py` compute
+  mean Likert metric % and convert to attainment levels (Level 0, 1, 2, 3), blending
+  Direct Attainment (80%) + Indirect Attainment (20%) into a unified score. API endpoints
+  (`POST/GET /surveys`, `POST /surveys/{id}/responses`, `GET /courses/{id}/indirect-attainment`)
+  and frontend UI (`/surveys` management, `/surveys/[id]/fill` public rating page, and
+  updated `AttainmentTable` with Direct 80%, Indirect 20%, and Combined columns).
+  174 backend tests green, Next.js build clean with 0 errors.
+
 - **2026-07-05** — Plan 7 (User & Access Management) complete on branch
+
   `feat/user-access`. `User.is_active` (default true) + a `college_id NOT NULL`
   CHECK for non-Super-Admin users (closes the Plan 1/2 security-backlog item)
   + a new `CourseAssignment` model/migration linking a Faculty user to a

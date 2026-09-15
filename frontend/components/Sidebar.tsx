@@ -62,13 +62,14 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
     }
   }
 
-  // Don't render sidebar on login page or for Super Admin pages (Super Admin uses top Navbar)
+  // Don't render sidebar on login, signup, or public survey fill pages
   const isSuperAdmin = user?.role?.toUpperCase() === "SUPER_ADMIN";
-  const isLoginPage = pathname === "/login";
+  const isPublicPage = pathname === "/login" || pathname === "/signup" || pathname.includes("/fill");
 
-  if (isLoginPage || isSuperAdmin) {
+  if (isPublicPage || isSuperAdmin) {
     return <>{children}</>;
   }
+
 
   const menuSections = [
     {
@@ -91,8 +92,10 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
         { label: "Assessments & Marks", href: "/assessments", icon: "📝" },
         { label: "Rubrics Templates", href: "/rubrics", icon: "📋" },
         { label: "CO-PO Attainment", href: "/attainment", icon: "🎯" },
+        { label: "Indirect Surveys", href: "/surveys", icon: "📋" },
       ],
     },
+
     {
       title: "AI REMEDIATION & CQI",
       items: [

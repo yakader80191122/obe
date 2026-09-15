@@ -20,6 +20,19 @@ Each mapping must contain:
 - 'justification': string explaining the mapping
 """
 
+import re
+
+def _clean_json(raw: str) -> str:
+    s = raw.strip()
+    if s.startswith("```"):
+        s = re.sub(r"^```(?:json)?\s*", "", s, flags=re.IGNORECASE)
+        s = re.sub(r"\s*```$", "", s)
+    start = s.find("{")
+    end = s.rfind("}")
+    if start != -1 and end != -1 and end >= start:
+        s = s[start:end+1]
+    return s
+
 async def suggest_mappings(cos: list[dict], pos: list[dict], psos: list[dict]) -> MappingSuggestionResponse:
     client = get_llm_client()
     
@@ -37,7 +50,8 @@ async def suggest_mappings(cos: list[dict], pos: list[dict], psos: list[dict]) -
 
     try:
         content, provider = await client.complete_json_raw(MAPPING_SYSTEM_PROMPT, user_prompt)
-        data = json.loads(content)
+        clean = _clean_json(content)
+        data = json.loads(clean)
         parsed = MappingSuggestionResponse.model_validate(data)
         return parsed
     except Exception as e:

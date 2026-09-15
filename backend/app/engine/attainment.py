@@ -168,3 +168,35 @@ def co_breakdown(co: COInput, params: AttainmentParams = DEFAULT_PARAMS) -> COBr
             bloom_acc.setdefault(q.bloom, []).append(pct)
     by_bloom = {b: round(sum(v) / len(v), 6) for b, v in bloom_acc.items()}
     return COBreakdown(co_id=co.co_id, questions=stats, by_bloom=by_bloom)
+
+
+def compute_indirect_level(scores: list[int], params: AttainmentParams = DEFAULT_PARAMS) -> tuple[float | None, float | None]:
+    """Given a list of Likert 1-5 scores for an outcome, compute (level, metric_pct).
+    Likert 1-5 -> metric_pct = (mean_score / 5.0) * 100.
+    """
+    if not scores:
+        return None, None
+    mean_score = sum(scores) / len(scores)
+    metric_pct = round((mean_score / 5.0) * 100.0, 6)
+    level = float(pct_to_level(metric_pct, params))
+    return level, metric_pct
+
+
+def blend_direct_indirect(
+    direct_level: float | None,
+    indirect_level: float | None,
+    direct_weight: float = 1.0,
+    indirect_weight: float = 0.0,
+) -> float | None:
+    """Blend direct attainment level and indirect attainment level according to weights."""
+    if direct_level is None and indirect_level is None:
+        return None
+    if direct_level is None:
+        return indirect_level
+    if indirect_level is None:
+        return direct_level
+    total_w = direct_weight + indirect_weight
+    if total_w <= 0:
+        return None
+    return round(((direct_level * direct_weight) + (indirect_level * indirect_weight)) / total_w, 6)
+

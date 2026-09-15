@@ -15,6 +15,9 @@ class Student(Base, TenantMixin, TimestampMixin):
     regulation_id: Mapped[int] = mapped_column(ForeignKey("regulations.id"), index=True)
     roll_no: Mapped[str] = mapped_column(String(30))
     name: Mapped[str] = mapped_column(String(255))
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
+
 
 
 class Enrollment(Base, TenantMixin, TimestampMixin):

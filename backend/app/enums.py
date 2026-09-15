@@ -48,3 +48,17 @@ class CQIStatus(str, enum.Enum):
     REJECTED = "rejected"
     EFFECTIVE = "effective"      # reserved for Close-the-loop (unused this slice)
     INEFFECTIVE = "ineffective"  # reserved for Close-the-loop (unused this slice)
+
+
+class SurveyKind(str, enum.Enum):
+    COURSE_EXIT = "course_exit"
+    GRADUATE_EXIT = "graduate_exit"
+    ALUMNI = "alumni"
+    EMPLOYER = "employer"
+
+
+class SurveyStatus(str, enum.Enum):
+    DRAFT = "draft"
+    PUBLISHED = "published"
+    CLOSED = "closed"
+

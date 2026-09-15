@@ -166,9 +166,9 @@ export default function NaacSsrPage() {
           {/* Results workspace */}
           <div className="lg:col-span-2 space-y-6">
             {draft ? (
-              <div className="glass-panel p-8 rounded-3xl border border-slate-800 space-y-6 shadow-2xl relative">
+              <div className="glass-panel p-8 rounded-3xl border border-slate-800 space-y-6 shadow-2xl relative flex flex-col max-h-[80vh]">
                 {/* Actions Header */}
-                <div className="flex justify-between items-center pb-4 border-b border-slate-850">
+                <div className="flex justify-between items-center pb-4 border-b border-slate-850 shrink-0">
                   <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
                     NAAC SSR Compliance Draft
                   </span>
@@ -188,8 +188,8 @@ export default function NaacSsrPage() {
                   </div>
                 </div>
 
-                {/* Markdown SSR Render */}
-                <div className="prose prose-invert prose-xs max-w-none text-slate-300 leading-relaxed font-serif space-y-4">
+                {/* Markdown SSR Render - Dedicated Scrollable View */}
+                <div className="prose prose-invert prose-xs max-w-none text-slate-300 leading-relaxed font-serif space-y-4 overflow-y-auto custom-scrollbar pr-3 flex-1">
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>{draft}</ReactMarkdown>
                 </div>
               </div>

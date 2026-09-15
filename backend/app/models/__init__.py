@@ -6,6 +6,7 @@ from app.models.courses import CO, COPOMap, COPSOMap, Course, CourseNote
 from app.models.cqi import CQIAction
 from app.models.org import College, Department, Program, Regulation
 from app.models.outcomes import PEO, PO, PSO, POPEOMap
+from app.models.survey import Survey, SurveyAnswer, SurveyQuestion, SurveyResponse
 from app.models.user import User
 
 __all__ = [
@@ -19,4 +20,6 @@ __all__ = [
     "CQIAction",
     "User",
     "CourseAssignment",
+    "Survey", "SurveyQuestion", "SurveyResponse", "SurveyAnswer",
 ]
+

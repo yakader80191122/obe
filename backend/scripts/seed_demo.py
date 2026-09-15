@@ -15,12 +15,14 @@ import asyncio
 from sqlalchemy import select
 
 from app.db import SessionFactory
-from app.enums import AssessmentKind, Bloom, CoursePart, Role
+from app.enums import AssessmentKind, Bloom, CoursePart, Role, SurveyKind, SurveyStatus
 from app.models import (
     CO, COPOMap, COPSOMap, College, Course, CourseAssignment, Department,
     PO, PSO, Program, Regulation, User,
     Assessment, AttainmentConfig, Enrollment, Mark, Question, Student,
+    Survey, SurveyAnswer, SurveyQuestion, SurveyResponse,
 )
+
 from app.security import hash_password
 
 DEMO_COLLEGE_CODE = "DEMO"
@@ -144,7 +146,37 @@ async def seed() -> None:
             Mark(question_id=eq2.id, student_id=student.id, marks=9, tenant_id=cid),
             Mark(question_id=eq2.id, student_id=student2.id, marks=4, tenant_id=cid),
         ])
-        s.add(AttainmentConfig(regulation_id=reg.id, tenant_id=cid))
+        s.add(AttainmentConfig(regulation_id=reg.id, direct_weight=0.8, indirect_weight=0.2, tenant_id=cid))
+
+        # Add Demo Survey with responses
+        survey = Survey(
+            tenant_id=cid,
+            title="CS101 Course Exit Survey",
+            description="Student self-assessment of programming course outcomes",
+            kind=SurveyKind.COURSE_EXIT,
+            status=SurveyStatus.PUBLISHED,
+            course_id=course.id,
+            regulation_id=reg.id,
+        )
+        s.add(survey)
+        await s.flush()
+        sq1 = SurveyQuestion(survey_id=survey.id, prompt="Rate your confidence in writing loops (CO1)", co_id=co1.id, order=1)
+        sq2 = SurveyQuestion(survey_id=survey.id, prompt="Rate your ability to analyze algorithm complexity (CO2)", co_id=co2.id, order=2)
+        s.add_all([sq1, sq2])
+        await s.flush()
+
+        sresp1 = SurveyResponse(survey_id=survey.id, respondent_name="Asha", respondent_email="asha@demo.edu")
+        sresp2 = SurveyResponse(survey_id=survey.id, respondent_name="Bala", respondent_email="bala@demo.edu")
+        s.add_all([sresp1, sresp2])
+        await s.flush()
+
+        s.add_all([
+            SurveyAnswer(response_id=sresp1.id, question_id=sq1.id, score=5),
+            SurveyAnswer(response_id=sresp1.id, question_id=sq2.id, score=4),
+            SurveyAnswer(response_id=sresp2.id, question_id=sq1.id, score=4),
+            SurveyAnswer(response_id=sresp2.id, question_id=sq2.id, score=3),
+        ])
+
         await s.commit()
 
         print("Seeded demo tenant.")
@@ -155,7 +187,9 @@ async def seed() -> None:
         print(f"  Attainment: http://localhost:3000/courses/{course.id}/attainment")
         print(f"  PO rollup : http://localhost:3000/regulations/{reg.id}/attainment")
         print(f"  CQI       : http://localhost:3000/regulations/{reg.id}/cqi")
+        print("  Surveys   : http://localhost:3000/surveys")
         print("  Users     : http://localhost:3000/users")
+
 
 
 if __name__ == "__main__":

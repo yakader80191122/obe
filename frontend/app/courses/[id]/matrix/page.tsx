@@ -194,12 +194,13 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
 
   async function handleApplyMappingSuggestions(suggestions: { co_po_mappings: any[]; co_pso_mappings: any[] }) {
     try {
-      for (const mapping of suggestions.co_po_mappings) {
-        await api.setCoPoWeight(courseId, mapping.co_id, mapping.target_id, mapping.weight);
-      }
-      for (const mapping of suggestions.co_pso_mappings) {
-        await api.setCoPsoWeight(courseId, mapping.co_id, mapping.target_id, mapping.weight);
-      }
+      const poPromises = (suggestions.co_po_mappings || []).map((m) =>
+        api.setCoPoWeight(courseId, m.co_id, m.target_id, m.weight)
+      );
+      const psoPromises = (suggestions.co_pso_mappings || []).map((m) =>
+        api.setCoPsoWeight(courseId, m.co_id, m.target_id, m.weight)
+      );
+      await Promise.all([...poPromises, ...psoPromises]);
       apply(await fetchAll());
       setShowMappingSuggester(false);
     } catch (err: unknown) {

@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     groq_base_url: str = "https://api.groq.com/openai/v1"
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "groq/compound"
     nvidia_model: str = "meta/llama-3.3-70b-instruct"
     openrouter_model: str = "meta-llama/llama-3.3-70b-instruct"
     llm_provider_order: str = "azure,groq,nvidia,openrouter"

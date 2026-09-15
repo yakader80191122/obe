@@ -281,7 +281,42 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(params),
     }),
+  listSurveys: (courseId?: number, regulationId?: number) => {
+    let q = "";
+    if (courseId) q += `?course_id=${courseId}`;
+    if (regulationId) q += `${q ? '&' : '?'}regulation_id=${regulationId}`;
+    return req(`/surveys${q}`);
+  },
+  createSurvey: (data: any) =>
+    req("/surveys", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }),
+  getSurvey: (surveyId: number) => req(`/surveys/${surveyId}`),
+  updateSurveyStatus: (surveyId: number, status: string) =>
+    req(`/surveys/${surveyId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    }),
+  submitSurveyResponse: (surveyId: number, payload: any) =>
+    req(`/surveys/${surveyId}/responses`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  getSurveyResponses: (surveyId: number) => req(`/surveys/${surveyId}/responses`),
+  dispatchSurvey: (surveyId: number) =>
+    req(`/surveys/${surveyId}/dispatch`, {
+      method: "POST",
+    }),
+  deleteSurvey: (surveyId: number) => req(`/surveys/${surveyId}`, { method: "DELETE" }),
+  getCourseIndirectAttainment: (courseId: number) => req(`/courses/${courseId}/indirect-attainment`),
 };
+
+
+
 
 
 
