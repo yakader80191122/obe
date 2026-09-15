@@ -5,6 +5,9 @@ import { api } from "@/lib/api";
 import { type CO, type Outcome, type Cell } from "@/components/CorrelationMatrix";
 import { AIAssistantModal } from "@/components/AIAssistantModal";
 import { MappingSuggesterModal } from "@/components/MappingSuggesterModal";
+import { WorkflowStepper } from "@/components/WorkflowStepper";
+import { WorkflowActionBar } from "@/components/WorkflowActionBar";
+import { WorkflowAuditTrail, type AuditLog } from "@/components/WorkflowAuditTrail";
 
 type MatrixData = { cos: CO[]; pos: Outcome[]; psos: Outcome[]; poCells: Cell[]; psoCells: Cell[] };
 
@@ -30,12 +33,20 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
   const [showAIAssistant, setShowAIAssistant] = useState(false);
   const [showMappingSuggester, setShowMappingSuggester] = useState(false);
 
-  // Faculty Assignment State
+  // Faculty Assignment & Workflow State
   const [assignedFaculty, setAssignedFaculty] = useState<{ id: number; user_id: number; email: string }[]>([]);
   const [allFaculty, setAllFaculty] = useState<{ id: number; email: string; role: string }[]>([]);
   const [me, setMe] = useState<{ id: number; role: string } | null>(null);
   const [selectedFacultyId, setSelectedFacultyId] = useState<number | "">("");
   const [assigningFacultyLoading, setAssigningFacultyLoading] = useState(false);
+  const [workflow, setWorkflow] = useState<{ current_state: string; audit_logs: AuditLog[] } | null>(null);
+
+  const loadWorkflow = useCallback(async () => {
+    try {
+      const wf = await api.getWorkflow("course", courseId);
+      setWorkflow(wf);
+    } catch (e) {}
+  }, [courseId]);
 
   const fetchAll = useCallback(async (): Promise<MatrixData> => {
     const course = await api.getCourse(courseId);
@@ -87,6 +98,7 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
       .catch(() => {});
 
     fetchAll().then((d) => { if (active) apply(d); }).catch(() => {});
+    loadWorkflow();
 
     api.listFaculty(courseId)
       .then((list) => { if (active) setAssignedFaculty(list); })
@@ -293,6 +305,19 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
         </div>
       </div>
 
+      {workflow && (
+        <>
+          <WorkflowStepper currentState={workflow.current_state} />
+          <WorkflowActionBar
+            entityType="course"
+            entityId={courseId}
+            currentState={workflow.current_state}
+            userRole={me?.role || null}
+            onTransitionSuccess={loadWorkflow}
+          />
+        </>
+      )}
+
       {/* Legend & AI Banner Row */}
       <div className="flex flex-col md:flex-row gap-4 items-stretch justify-between">
         {/* Legend */}
@@ -496,6 +521,8 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
         </div>
 
       </div>
+
+      {workflow && <WorkflowAuditTrail logs={workflow.audit_logs} />}
 
       {showAIAssistant && (
         <AIAssistantModal

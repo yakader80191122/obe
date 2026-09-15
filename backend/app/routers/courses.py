@@ -9,7 +9,7 @@ from app.schemas.courses import COIn, COOut, CourseIn, CourseOut
 from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
 
 router = APIRouter(tags=["courses"])
-_staff = require_roles(Role.IQAC, Role.HOD, Role.FACULTY)
+_staff = require_roles(Role.IQAC, Role.HOD, Role.MODULE_COORDINATOR, Role.BOS, Role.FACULTY)
 
 
 @router.post("/regulations/{regulation_id}/courses", response_model=CourseOut,
@@ -53,6 +53,8 @@ async def create_co(course_id: int, body: COIn,
                     session: AsyncSession = Depends(get_session),
                     _: object = Depends(_staff)) -> CO:
     await require_owned(session, Course, course_id, tenant_id)
+    from app.services.workflow import ensure_curriculum_editable
+    await ensure_curriculum_editable(session, tenant_id, "course", course_id)
     
     stmt = select(CO).where(CO.course_id == course_id, CO.code == body.code)
     existing = (await session.execute(stmt)).scalar_one_or_none()

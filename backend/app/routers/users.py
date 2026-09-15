@@ -13,9 +13,9 @@ router = APIRouter(prefix="/users", tags=["users"])
 _managers = require_roles(Role.IQAC, Role.HOD)
 
 _CAN_CREATE: dict[Role, set[Role]] = {
-    Role.IQAC: {Role.HOD, Role.FACULTY},
-    Role.HOD: {Role.FACULTY},
-    Role.SUPER_ADMIN: {Role.IQAC, Role.HOD, Role.FACULTY},
+    Role.IQAC: {Role.HOD, Role.MODULE_COORDINATOR, Role.BOS, Role.FACULTY},
+    Role.HOD: {Role.MODULE_COORDINATOR, Role.BOS, Role.FACULTY},
+    Role.SUPER_ADMIN: {Role.IQAC, Role.HOD, Role.MODULE_COORDINATOR, Role.BOS, Role.FACULTY},
 }
 
 

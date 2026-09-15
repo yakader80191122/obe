@@ -9,7 +9,7 @@ from app.schemas.mappings import COPOMapIn, COPOMapOut, COPSOMapIn, COPSOMapOut
 from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
 
 router = APIRouter(tags=["mappings"])
-_staff = require_roles(Role.IQAC, Role.HOD, Role.FACULTY)
+_staff = require_roles(Role.IQAC, Role.HOD, Role.MODULE_COORDINATOR, Role.BOS, Role.FACULTY)
 
 
 async def _validate_co(session, course_id, co_id, tenant_id) -> Course:
@@ -17,6 +17,8 @@ async def _validate_co(session, course_id, co_id, tenant_id) -> Course:
     co = await require_owned(session, CO, co_id, tenant_id)
     if co.course_id != course_id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "CO not in this course")
+    from app.services.workflow import ensure_curriculum_editable
+    await ensure_curriculum_editable(session, tenant_id, "course", course_id)
     return course
 
 

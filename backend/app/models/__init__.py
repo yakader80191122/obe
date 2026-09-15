@@ -8,6 +8,7 @@ from app.models.org import College, Department, Program, Regulation
 from app.models.outcomes import PEO, PO, PSO, POPEOMap
 from app.models.survey import Survey, SurveyAnswer, SurveyQuestion, SurveyResponse
 from app.models.user import User
+from app.models.workflow import ApprovalAuditLog, ApprovalWorkflow
 
 __all__ = [
     "Base",
@@ -20,6 +21,11 @@ __all__ = [
     "CQIAction",
     "User",
     "CourseAssignment",
+<<<<<<< HEAD
     "Survey", "SurveyQuestion", "SurveyResponse", "SurveyAnswer",
+=======
+    "ApprovalWorkflow",
+    "ApprovalAuditLog",
+>>>>>>> ccb75f7e2907877a9643e09cad2c13f5f492d187
 ]
 

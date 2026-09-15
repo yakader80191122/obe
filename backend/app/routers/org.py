@@ -33,6 +33,7 @@ from app.tenancy import get_tenant_id, require_roles, scoped
 
 router = APIRouter(prefix="/org", tags=["org"])
 _staff = require_roles(Role.IQAC, Role.HOD)
+_read_staff = require_roles(Role.IQAC, Role.HOD, Role.MODULE_COORDINATOR, Role.BOS, Role.FACULTY)
 
 
 @router.post("/departments", response_model=DepartmentOut, status_code=status.HTTP_201_CREATED)
@@ -55,7 +56,7 @@ async def list_departments(
     limit: int = 10,
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
-    _: object = Depends(_staff),
+    _: object = Depends(_read_staff),
 ) -> list[Department]:
     offset = (page - 1) * limit
     stmt = (
@@ -96,7 +97,7 @@ async def list_programs(
     department_id: int | None = None,
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
-    _: object = Depends(_staff),
+    _: object = Depends(_read_staff),
 ) -> list[Program]:
     offset = (page - 1) * limit
     stmt = scoped(select(Program), Program, tenant_id)
@@ -135,7 +136,7 @@ async def list_regulations(
     program_id: int | None = None,
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
-    _: object = Depends(_staff),
+    _: object = Depends(_read_staff),
 ) -> list[Regulation]:
     offset = (page - 1) * limit
     stmt = scoped(select(Regulation), Regulation, tenant_id)

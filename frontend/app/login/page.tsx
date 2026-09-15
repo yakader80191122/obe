@@ -111,6 +111,24 @@ export default function LoginPage() {
               IQAC Admin
             </button>
             <button
+              onClick={() => fillDemo("hod@demo.edu")}
+              className="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 font-medium transition-colors"
+            >
+              HOD
+            </button>
+            <button
+              onClick={() => fillDemo("mc@demo.edu")}
+              className="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs text-indigo-300 font-medium transition-colors"
+            >
+              Module Coordinator
+            </button>
+            <button
+              onClick={() => fillDemo("bos@demo.edu")}
+              className="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs text-emerald-300 font-medium transition-colors"
+            >
+              BoS Member
+            </button>
+            <button
               onClick={() => fillDemo("faculty@demo.edu")}
               className="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 font-medium transition-colors"
             >
