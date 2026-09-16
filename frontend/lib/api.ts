@@ -328,7 +328,6 @@ export const api = {
     }),
   deleteSurvey: (surveyId: number) => req(`/surveys/${surveyId}`, { method: "DELETE" }),
   getCourseIndirectAttainment: (courseId: number) => req(`/courses/${courseId}/indirect-attainment`),
-<<<<<<< HEAD
   getRegulationIndirectPOAttainment: (regulationId: number) => req(`/regulations/${regulationId}/indirect-po-attainment`),
   getPeoAttainment: (regulationId: number) => req(`/regulations/${regulationId}/peo-attainment`),
   createAttainmentSnapshot: (regulationId: number, academicYear: string) =>
@@ -339,8 +338,6 @@ export const api = {
     }),
   listAttainmentSnapshots: (regulationId: number) => req(`/regulations/${regulationId}/snapshots`),
   getYoYTrends: (regulationId: number) => req(`/regulations/${regulationId}/trends`),
-=======
->>>>>>> cf0e70e216da0f29d47dbce8f64928292a440b1a
   getWorkflow: (entityType: string, entityId: number) =>
     req(`/workflows/entity/${entityType}/${entityId}`),
   transitionWorkflow: (entityType: string, entityId: number, action: string, comments?: string) =>

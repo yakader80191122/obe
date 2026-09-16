@@ -814,6 +814,9 @@ export default function OrgPage() {
                 </div>
               </form>
             </div>
+          </div>
+        )}
+
         {/* Modal: Logo & Branding Upload */}
         {isLogoModalOpen && (
           <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4">

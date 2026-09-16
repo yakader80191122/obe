@@ -66,6 +66,8 @@ async def list_colleges(
             "id": c.id,
             "name": c.name,
             "code": c.code,
+            "logo_url": c.logo_url,
+            "primary_color": c.primary_color,
             "admin_email": admin_user.email if admin_user else None,
         })
     return out

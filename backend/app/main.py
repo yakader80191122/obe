@@ -20,9 +20,25 @@ from app.security import hash_password
 logger = logging.getLogger(__name__)
 
 
+async def ensure_sqlite_schema_up_to_date(session) -> None:
+    try:
+        from sqlalchemy import text
+        res = await session.execute(text("PRAGMA table_info(colleges)"))
+        cols = [r[1] for r in res.fetchall()]
+        if cols:
+            if "logo_url" not in cols:
+                await session.execute(text("ALTER TABLE colleges ADD COLUMN logo_url VARCHAR"))
+            if "primary_color" not in cols:
+                await session.execute(text("ALTER TABLE colleges ADD COLUMN primary_color VARCHAR"))
+            await session.commit()
+    except Exception as e:
+        logger.warning("Auto schema migration check skipped: %s", e)
+
+
 async def seed_super_admin() -> None:
     s = get_settings()
     async with SessionFactory() as session:
+        await ensure_sqlite_schema_up_to_date(session)
         existing = (await session.execute(select(User).where(User.email == s.super_admin_email))).scalar_one_or_none()
         if existing is None:
             session.add(User(email=s.super_admin_email,
