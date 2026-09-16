@@ -52,7 +52,6 @@ class CQIStatus(str, enum.Enum):
     INEFFECTIVE = "ineffective"  # reserved for Close-the-loop (unused this slice)
 
 
-<<<<<<< HEAD
 class SurveyKind(str, enum.Enum):
     COURSE_EXIT = "course_exit"
     GRADUATE_EXIT = "graduate_exit"
@@ -64,7 +63,8 @@ class SurveyStatus(str, enum.Enum):
     DRAFT = "draft"
     PUBLISHED = "published"
     CLOSED = "closed"
-=======
+
+
 class ApprovalState(str, enum.Enum):
     DRAFT = "draft"
     SUBMITTED = "submitted"
@@ -80,5 +80,4 @@ class ApprovalAction(str, enum.Enum):
     APPROVE_BOS = "approve_bos"
     REJECT = "reject"
     REQUEST_CHANGES = "request_changes"
->>>>>>> ccb75f7e2907877a9643e09cad2c13f5f492d187
 

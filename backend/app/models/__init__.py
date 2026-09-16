@@ -21,11 +21,8 @@ __all__ = [
     "CQIAction",
     "User",
     "CourseAssignment",
-<<<<<<< HEAD
     "Survey", "SurveyQuestion", "SurveyResponse", "SurveyAnswer",
-=======
     "ApprovalWorkflow",
     "ApprovalAuditLog",
->>>>>>> ccb75f7e2907877a9643e09cad2c13f5f492d187
 ]
 

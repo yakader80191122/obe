@@ -290,7 +290,6 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(params),
     }),
-<<<<<<< HEAD
   listSurveys: (courseId?: number, regulationId?: number) => {
     let q = "";
     if (courseId) q += `?course_id=${courseId}`;
@@ -323,7 +322,6 @@ export const api = {
     }),
   deleteSurvey: (surveyId: number) => req(`/surveys/${surveyId}`, { method: "DELETE" }),
   getCourseIndirectAttainment: (courseId: number) => req(`/courses/${courseId}/indirect-attainment`),
-=======
   getWorkflow: (entityType: string, entityId: number) =>
     req(`/workflows/entity/${entityType}/${entityId}`),
   transitionWorkflow: (entityType: string, entityId: number, action: string, comments?: string) =>
@@ -333,14 +331,4 @@ export const api = {
       body: JSON.stringify({ action, comments }),
     }),
   listPendingWorkflows: () => req("/workflows/pending"),
->>>>>>> ccb75f7e2907877a9643e09cad2c13f5f492d187
 };
-
-
-
-
-<<<<<<< HEAD
-
-
-=======
->>>>>>> ccb75f7e2907877a9643e09cad2c13f5f492d187
