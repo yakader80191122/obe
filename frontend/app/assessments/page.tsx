@@ -10,6 +10,8 @@ type Assessment = {
   kind: string;
   name: string;
   term: string;
+  rubric_id?: number | null;
+  component_type?: string | null;
 };
 
 type Course = {
@@ -29,6 +31,7 @@ export default function AssessmentsCatalogPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCourseId, setSelectedCourseId] = useState<number | "">("");
   const [kind, setKind] = useState("internal_test");
+  const [componentType, setComponentType] = useState("written");
   const [name, setName] = useState("CAT-1");
   const [term, setTerm] = useState("2026-Odd");
   const [useRubric, setUseRubric] = useState(false);
@@ -90,6 +93,7 @@ export default function AssessmentsCatalogPage() {
             kind,
             name,
             term,
+            component_type: componentType === "written" ? null : componentType,
             rubric_id: useRubric && selectedRubricId ? Number(selectedRubricId) : null,
           }),
         }
@@ -100,6 +104,7 @@ export default function AssessmentsCatalogPage() {
       setIsModalOpen(false);
       setUseRubric(false);
       setSelectedRubricId("");
+      setComponentType("written");
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Failed to create assessment");
     }
@@ -169,9 +174,27 @@ export default function AssessmentsCatalogPage() {
                 <div key={asm.id} className="glass-card p-6 rounded-3xl space-y-4 flex flex-col justify-between group">
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-xs font-mono font-extrabold text-emerald-400 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                        {asm.kind}
-                      </span>
+                      {asm.component_type && asm.component_type !== "written" ? (
+                        <span className="text-[10px] font-bold text-purple-300 px-2.5 py-1 rounded-lg bg-purple-500/15 border border-purple-500/30 uppercase flex items-center gap-1">
+                          <span>
+                            {asm.component_type === "lab"
+                              ? "🔬 Lab"
+                              : asm.component_type === "project"
+                              ? "🛠️ Project"
+                              : asm.component_type === "seminar"
+                              ? "🎤 Seminar"
+                              : asm.component_type === "internship"
+                              ? "🏢 Internship"
+                              : asm.component_type === "viva"
+                              ? "🗣️ Viva"
+                              : asm.component_type}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="text-xs font-mono font-extrabold text-emerald-400 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                          {asm.kind}
+                        </span>
+                      )}
                       <span className="text-[10px] font-bold text-slate-400 uppercase">{asm.term}</span>
                     </div>
                     <h3 className="text-lg font-bold text-white group-hover:text-emerald-300 transition-colors">
@@ -183,12 +206,21 @@ export default function AssessmentsCatalogPage() {
                   </div>
 
                   <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs font-bold w-full">
-                    <Link
-                      href={`/assessments/${asm.id}/marks`}
-                      className="flex-1 px-3 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/30 hover:opacity-95 transition-all text-center flex items-center justify-center gap-1.5"
-                    >
-                      <span>📝</span> Marks
-                    </Link>
+                    {asm.rubric_id || (asm.component_type && asm.component_type !== "written") ? (
+                      <Link
+                        href={`/assessments/${asm.id}/rubric`}
+                        className="flex-1 px-3 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-600/30 hover:opacity-95 transition-all text-center flex items-center justify-center gap-1.5"
+                      >
+                        <span>📋</span> Rubric Grid
+                      </Link>
+                    ) : (
+                      <Link
+                        href={`/assessments/${asm.id}/marks`}
+                        className="flex-1 px-3 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/30 hover:opacity-95 transition-all text-center flex items-center justify-center gap-1.5"
+                      >
+                        <span>📝</span> Marks
+                      </Link>
+                    )}
                     <Link
                       href={`/assessments/${asm.id}/paper`}
                       className="flex-1 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white transition-all text-center flex items-center justify-center gap-1.5"
@@ -208,7 +240,7 @@ export default function AssessmentsCatalogPage() {
             <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <h3 className="text-base font-bold text-white">Create Assessment</h3>
-                <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white font-bold">
+                <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white font-bold cursor-pointer">
                   ✕
                 </button>
               </div>
@@ -231,6 +263,30 @@ export default function AssessmentsCatalogPage() {
                   </select>
                 </div>
 
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Component Type</label>
+                  <select
+                    value={componentType}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setComponentType(val);
+                      if (val !== "written") {
+                        setUseRubric(true);
+                        const match = rubrics.find((r) => r.component_type === val);
+                        if (match) setSelectedRubricId(match.id);
+                      }
+                    }}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
+                  >
+                    <option value="written">Written Examination (Standard Question Paper)</option>
+                    <option value="lab">🔬 Laboratory / Practical Experiment</option>
+                    <option value="project">🛠️ Capstone / Design Project</option>
+                    <option value="seminar">🎤 Technical Seminar & Presentation</option>
+                    <option value="internship">🏢 Industrial Internship / Training</option>
+                    <option value="viva">🗣️ Comprehensive Viva-Voce</option>
+                  </select>
+                </div>
+
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1.5">Assessment Kind</label>
@@ -240,7 +296,7 @@ export default function AssessmentsCatalogPage() {
                       className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
                     >
                       <option value="internal_test">Continuous Assessment (CAT)</option>
-                      <option value="assignment">Assignment</option>
+                      <option value="assignment">Assignment / Coursework</option>
                       <option value="end_sem">Semester Exam</option>
                     </select>
                   </div>
@@ -263,7 +319,7 @@ export default function AssessmentsCatalogPage() {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. CAT-1 or Continuous Assessment Test 1"
+                    placeholder="e.g. Lab Practical Exam or Design Project Review 1"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
@@ -293,7 +349,7 @@ export default function AssessmentsCatalogPage() {
                         <option value="">-- Choose Rubric Template --</option>
                         {rubrics.map((r) => (
                           <option key={r.id} value={r.id}>
-                            {r.name} ({r.criteria.length} criteria)
+                            {r.name} ({r.component_type ? `${r.component_type.toUpperCase()} • ` : ""}{r.criteria?.length || 0} criteria)
                           </option>
                         ))}
                       </select>
@@ -305,13 +361,13 @@ export default function AssessmentsCatalogPage() {
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-500 shadow-md"
+                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-500 shadow-md cursor-pointer"
                   >
                     Save Assessment
                   </button>

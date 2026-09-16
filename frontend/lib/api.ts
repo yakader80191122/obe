@@ -241,14 +241,23 @@ export const api = {
   deleteDepartment: (deptId: number) => req(`/org/departments/${deptId}`, { method: "DELETE" }),
   deleteProgram: (progId: number) => req(`/org/programs/${progId}`, { method: "DELETE" }),
   deleteRegulation: (regId: number) => req(`/org/regulations/${regId}`, { method: "DELETE" }),
-  listRubrics: () => req("/rubrics"),
-  createRubric: (r: { name: string; description?: string; criteria: any[] }) =>
+  listRubrics: (componentType?: string) =>
+    req(componentType ? `/rubrics?component_type=${encodeURIComponent(componentType)}` : "/rubrics"),
+  getDefaultRubricTemplates: () => req("/rubrics/templates/defaults"),
+  instantiateRubricTemplate: (b: { component_type: string; course_id: number; custom_name?: string }) =>
+    req("/rubrics/from-template", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(b),
+    }),
+  createRubric: (r: { name: string; description?: string; component_type?: string; criteria: any[] }) =>
     req("/rubrics", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(r),
     }),
   deleteRubric: (id: number) => req(`/rubrics/${id}`, { method: "DELETE" }),
+  getAssessmentRubricGrid: (assessmentId: number) => req(`/assessments/${assessmentId}/rubric-grid`),
   gapAnalysis: (regId: number) =>
     req(`/regulations/${regId}/gap-analysis`, {
       method: "POST",
@@ -319,6 +328,7 @@ export const api = {
     }),
   deleteSurvey: (surveyId: number) => req(`/surveys/${surveyId}`, { method: "DELETE" }),
   getCourseIndirectAttainment: (courseId: number) => req(`/courses/${courseId}/indirect-attainment`),
+<<<<<<< HEAD
   getRegulationIndirectPOAttainment: (regulationId: number) => req(`/regulations/${regulationId}/indirect-po-attainment`),
   getPeoAttainment: (regulationId: number) => req(`/regulations/${regulationId}/peo-attainment`),
   createAttainmentSnapshot: (regulationId: number, academicYear: string) =>
@@ -329,6 +339,8 @@ export const api = {
     }),
   listAttainmentSnapshots: (regulationId: number) => req(`/regulations/${regulationId}/snapshots`),
   getYoYTrends: (regulationId: number) => req(`/regulations/${regulationId}/trends`),
+=======
+>>>>>>> cf0e70e216da0f29d47dbce8f64928292a440b1a
   getWorkflow: (entityType: string, entityId: number) =>
     req(`/workflows/entity/${entityType}/${entityId}`),
   transitionWorkflow: (entityType: string, entityId: number, action: string, comments?: string) =>
