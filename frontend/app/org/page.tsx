@@ -55,6 +55,21 @@ export default function OrgPage() {
   const [regCode, setRegCode] = useState("");
   const [regYear, setRegYear] = useState(2024);
 
+  // Logo & Branding Modal State
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [isLogoModalOpen, setIsLogoModalOpen] = useState(false);
+  const [logoUrl, setLogoUrl] = useState("");
+  const [primaryColor, setPrimaryColor] = useState("#6366f1");
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+
+  useEffect(() => {
+    api.me().then((me) => {
+      setCurrentUser(me);
+      if (me.college_logo_url) setLogoUrl(me.college_logo_url);
+      if (me.college_primary_color) setPrimaryColor(me.college_primary_color);
+    }).catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (typeof window !== "undefined") {
       const yr = localStorage.getItem("obe_academic_year") || "2026-2027";
@@ -73,6 +88,44 @@ export default function OrgPage() {
       return () => clearTimeout(timer);
     }
   }, [toast]);
+
+  function handleLogoFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 3 * 1024 * 1024) {
+      alert("Image size should be under 3MB for fast loading.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setLogoUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function handleSaveBranding(e: React.FormEvent) {
+    e.preventDefault();
+    if (!currentUser?.college_id) {
+      alert("No institution linked to your current login session.");
+      return;
+    }
+    setUploadingLogo(true);
+    try {
+      await api.updateCollege(currentUser.college_id, {
+        logo_url: logoUrl,
+        primary_color: primaryColor,
+      });
+      setToast("✓ College Logo & Branding updated successfully!");
+      setIsLogoModalOpen(false);
+      window.dispatchEvent(new Event("user_updated"));
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to update branding");
+    } finally {
+      setUploadingLogo(false);
+    }
+  }
 
   // Load departments when page changes
   useEffect(() => {
@@ -270,6 +323,12 @@ export default function OrgPage() {
           </div>
 
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => setIsLogoModalOpen(true)}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-md shadow-indigo-600/30 transition-all flex items-center gap-1.5"
+            >
+              <span>🖼️</span> Logo & Branding
+            </button>
             <button
               onClick={() => setIsDeptModalOpen(true)}
               className="px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-md shadow-purple-600/30 transition-all"
@@ -751,6 +810,137 @@ export default function OrgPage() {
                     className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md shadow-purple-600/30"
                   >
                     Create
+                  </button>
+                </div>
+              </form>
+            </div>
+        {/* Modal: Logo & Branding Upload */}
+        {isLogoModalOpen && (
+          <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-lg w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xl">🖼️</span>
+                  <h3 className="text-base font-bold text-white">College Logo & Branding</h3>
+                </div>
+                <button onClick={() => setIsLogoModalOpen(false)} className="text-slate-400 hover:text-white font-bold">
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveBranding} className="space-y-5">
+                {/* Preview Box */}
+                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center gap-4">
+                  <div className="h-14 w-14 rounded-2xl bg-slate-800 border border-purple-500/30 overflow-hidden flex items-center justify-center shrink-0 shadow-lg">
+                    {logoUrl ? (
+                      <img src={logoUrl} alt="Logo Preview" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="text-2xl">🏫</span>
+                    )}
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-white">{currentUser?.college_name || "College Name"}</h4>
+                    <p className="text-[11px] text-slate-400">Sidebar & Report Header Preview</p>
+                    {logoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setLogoUrl("")}
+                        className="text-[10px] text-rose-400 hover:underline mt-1 font-semibold"
+                      >
+                        Remove Logo
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* File Upload */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    Upload Logo File (PNG, JPG, SVG, WebP)
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleLogoFileUpload}
+                    className="w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-purple-600 file:text-white hover:file:bg-purple-500 file:cursor-pointer bg-slate-900 rounded-xl border border-slate-800 p-1"
+                  />
+                </div>
+
+                {/* Direct Image URL */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    Or Enter Public Image URL
+                  </label>
+                  <input
+                    type="url"
+                    placeholder="https://crescent.education/wp-content/uploads/2021/04/logo.png"
+                    value={logoUrl.startsWith("data:") ? "" : logoUrl}
+                    onChange={(e) => setLogoUrl(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
+                  />
+                  {logoUrl.startsWith("data:") && (
+                    <p className="text-[10px] text-emerald-400 mt-1">✓ Local image file loaded into browser</p>
+                  )}
+                </div>
+
+                {/* Quick Presets */}
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-400 mb-1.5">
+                    Sample Institution Presets
+                  </label>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setLogoUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Crescent_Institute_logo.svg/512px-Crescent_Institute_logo.svg.png")}
+                      className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] text-purple-300 border border-purple-500/20"
+                    >
+                      Crescent Seal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLogoUrl("https://upload.wikimedia.org/wikipedia/commons/e/e8/Tesla_logo.png")}
+                      className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] text-purple-300 border border-purple-500/20"
+                    >
+                      Tech Crest
+                    </button>
+                  </div>
+                </div>
+
+                {/* Primary Color Picker */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    Primary Brand Accent Color
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="color"
+                      value={primaryColor}
+                      onChange={(e) => setPrimaryColor(e.target.value)}
+                      className="h-10 w-14 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer"
+                    />
+                    <input
+                      type="text"
+                      value={primaryColor}
+                      onChange={(e) => setPrimaryColor(e.target.value)}
+                      className="w-32 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-purple-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsLogoModalOpen(false)}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={uploadingLogo}
+                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 text-white hover:opacity-90 shadow-md shadow-purple-600/30 disabled:opacity-50"
+                  >
+                    {uploadingLogo ? "Saving Branding..." : "Save Branding"}
                   </button>
                 </div>
               </form>

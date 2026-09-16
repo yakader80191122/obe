@@ -30,24 +30,32 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
     }
 
     setLoading(true);
-    api.me()
-      .then((data: UserMe) => {
-        if (active) setUser(data);
-      })
-      .catch(() => {
-        if (active) setUser(null);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    const loadMe = () => {
+      api.me()
+        .then((data: UserMe) => {
+          if (active) setUser(data);
+        })
+        .catch(() => {
+          if (active) setUser(null);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    };
+
+    loadMe();
 
     if (typeof window !== "undefined") {
       localStorage.setItem("obe_academic_year", "2026-2027");
       window.dispatchEvent(new Event("academic_year_changed"));
+      window.addEventListener("user_updated", loadMe);
     }
 
     return () => {
       active = false;
+      if (typeof window !== "undefined") {
+        window.removeEventListener("user_updated", loadMe);
+      }
     };
   }, [pathname]);
 
