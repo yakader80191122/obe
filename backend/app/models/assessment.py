@@ -1,5 +1,5 @@
 from sqlalchemy import (
-    CheckConstraint, Enum as SAEnum, Float, ForeignKey, String, UniqueConstraint,
+    CheckConstraint, Enum as SAEnum, Float, ForeignKey, JSON, String, UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -39,6 +39,7 @@ class Rubric(Base, TenantMixin, TimestampMixin):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
     description: Mapped[str | None] = mapped_column(String(255))
+    component_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
     
     criteria: Mapped[list["RubricCriterion"]] = relationship(back_populates="rubric", cascade="all, delete-orphan", lazy="selectin")
 
@@ -57,6 +58,7 @@ class RubricCriterion(Base, TenantMixin, TimestampMixin):
     description: Mapped[str | None] = mapped_column(String(255))
     max_marks: Mapped[float] = mapped_column(Float)
     bloom: Mapped[Bloom] = mapped_column(SAEnum(Bloom, name="bloom"))
+    performance_levels: Mapped[list | None] = mapped_column(JSON, nullable=True)
 
     rubric: Mapped["Rubric"] = relationship(back_populates="criteria")
 
@@ -73,6 +75,7 @@ class Assessment(Base, TenantMixin, TimestampMixin):
     name: Mapped[str] = mapped_column(String(120))
     term: Mapped[str] = mapped_column(String(20))
     rubric_id: Mapped[int | None] = mapped_column(ForeignKey("rubrics.id", ondelete="SET NULL"), nullable=True)
+    component_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
     duration: Mapped[str | None] = mapped_column(String(50), nullable=True)
     instructions: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
@@ -87,7 +90,7 @@ class Question(Base, TenantMixin, TimestampMixin):
     id: Mapped[int] = mapped_column(primary_key=True)
     assessment_id: Mapped[int] = mapped_column(ForeignKey("assessments.id"), index=True)
     co_id: Mapped[int] = mapped_column(ForeignKey("cos.id"), index=True)
-    number: Mapped[str] = mapped_column(String(20))
+    number: Mapped[str] = mapped_column(String(120))
     max_marks: Mapped[float] = mapped_column(Float)
     bloom: Mapped[Bloom] = mapped_column(SAEnum(Bloom, name="bloom"))
     text: Mapped[str | None] = mapped_column(String(1000), nullable=True)

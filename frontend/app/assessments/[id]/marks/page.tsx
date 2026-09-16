@@ -118,6 +118,12 @@ export default function MarksPage({ params }: { params: Promise<{ id: string }> 
           ← Back to Assessments Catalog
         </Link>
         <div className="flex items-center gap-2">
+          <Link
+            href={`/assessments/${assessmentId}/rubric`}
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600/20 border border-purple-500/40 hover:bg-purple-600 hover:text-white text-purple-300 transition-all flex items-center gap-1.5 cursor-pointer shadow-md"
+          >
+            📋 Criteria-Based Rubric Grid
+          </Link>
           <a
             href={api.marksTemplateUrl(assessmentId)}
             className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-200 transition-all flex items-center gap-1.5"

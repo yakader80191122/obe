@@ -34,6 +34,7 @@ class AssessmentIn(BaseModel):
     name: str
     term: str
     rubric_id: int | None = None
+    component_type: str | None = None
     duration: str | None = None
     instructions: str | None = None
 
@@ -41,6 +42,7 @@ class AssessmentIn(BaseModel):
 class AssessmentUpdate(BaseModel):
     name: str | None = None
     term: str | None = None
+    component_type: str | None = None
     duration: str | None = None
     instructions: str | None = None
 
@@ -53,6 +55,7 @@ class AssessmentOut(BaseModel):
     name: str
     term: str
     rubric_id: int | None = None
+    component_type: str | None = None
     duration: str | None = None
     instructions: str | None = None
 
@@ -94,12 +97,20 @@ class QuestionOut(BaseModel):
     unit: str | None = None
 
 
+class PerformanceLevel(BaseModel):
+    level: int
+    title: str
+    percentage: float
+    description: str
+
+
 class RubricCriterionIn(BaseModel):
     name: str
     description: str | None = None
     max_marks: float
     co_id: int
     bloom: Bloom
+    performance_levels: list[PerformanceLevel] | None = None
 
 
 class RubricCriterionOut(BaseModel):
@@ -111,11 +122,13 @@ class RubricCriterionOut(BaseModel):
     description: str | None = None
     max_marks: float
     bloom: Bloom
+    performance_levels: list[PerformanceLevel] | None = None
 
 
 class RubricIn(BaseModel):
     name: str
     description: str | None = None
+    component_type: str | None = None
     criteria: list[RubricCriterionIn]
 
 
@@ -124,4 +137,35 @@ class RubricOut(BaseModel):
     id: int
     name: str
     description: str | None = None
+    component_type: str | None = None
     criteria: list[RubricCriterionOut] = []
+
+
+class RubricEvaluationCriterionOut(BaseModel):
+    id: int
+    question_id: int | None = None
+    name: str
+    description: str | None = None
+    max_marks: float
+    co_id: int
+    co_code: str | None = None
+    bloom: Bloom
+    performance_levels: list[PerformanceLevel] = []
+
+
+class RubricEvaluationCell(BaseModel):
+    question_id: int
+    student_id: int
+    marks: float
+    level: int | None = None
+
+
+class RubricEvaluationGridOut(BaseModel):
+    assessment_id: int
+    assessment_name: str
+    component_type: str | None = None
+    rubric_id: int | None = None
+    rubric_name: str | None = None
+    criteria: list[RubricEvaluationCriterionOut]
+    students: list[StudentOut]
+    marks: list[RubricEvaluationCell]
