@@ -16,6 +16,7 @@ type Course = {
 
 export default function AttainmentOverviewPage() {
   const [courses, setCourses] = useState<Course[]>([]);
+  const [regulations, setRegulations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [academicYear, setAcademicYear] = useState("2026-2027");
   const [attainmentMap, setAttainmentMap] = useState<Record<number, COAttainment[]>>({});
@@ -26,6 +27,7 @@ export default function AttainmentOverviewPage() {
     setLoading(true);
     try {
       const regList = await api.listRegulations().catch(() => []);
+      setRegulations(regList);
       const configs = await Promise.all(
         regList.map((r: { id: number }) => api.getAttainmentConfig(r.id).catch(() => null))
       );
@@ -95,17 +97,29 @@ export default function AttainmentOverviewPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/surveys"
+              className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-blue-500/20 flex items-center gap-2"
+            >
+              <span>📋</span> Surveys Dashboard
+            </Link>
+
+            {regulations.length > 0 && (
+              <Link
+                href={`/regulations/${regulations[0].id}/attainment`}
+                className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-500/20 flex items-center gap-2"
+              >
+                <span>🏆</span> PO / PEO / YoY Trends Suite
+              </Link>
+            )}
+
             <button
               onClick={() => setShowGuide(!showGuide)}
-              className="px-4 py-2 rounded-2xl bg-slate-900 border border-slate-800 text-xs font-bold hover:bg-slate-850 hover:border-emerald-500/30 text-emerald-400 transition-all flex items-center gap-2 cursor-pointer"
+              className="px-4 py-2.5 rounded-2xl bg-slate-900 border border-slate-800 text-xs font-bold hover:bg-slate-850 hover:border-emerald-500/30 text-emerald-400 transition-all flex items-center gap-2 cursor-pointer"
             >
               <span>💡</span> {showGuide ? "Hide Guide" : "Calculation Guide"}
             </button>
-            <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 text-xs font-bold flex items-center gap-3">
-              <span className="text-slate-400">Target Threshold:</span>
-              <span className="text-emerald-400 font-mono text-sm">70.0%</span>
-            </div>
           </div>
         </header>
 

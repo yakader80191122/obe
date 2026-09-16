@@ -106,15 +106,23 @@ async def get_active_roster(program_id: int,
         active_sem = student_sems[-1] if student_sems else None
         past_sems = [sem for sem in student_sems if sem < active_sem] if active_sem else []
         
+        reg_year = next((r.year for r in regs if r.id == s.regulation_id), None)
+        b_year = reg_year
+        if s.roll_no and len(s.roll_no) >= 2 and s.roll_no[:2].isdigit():
+            b_year = 2000 + int(s.roll_no[:2])
+
         out.append({
             "id": s.id,
             "roll_no": s.roll_no,
             "name": s.name,
+            "email": s.email or f"{s.roll_no.lower()}@crescent.edu",
+            "phone": s.phone or "+91 98765 43210",
             "regulation_id": s.regulation_id,
             "active_semester": active_sem,
             "past_semesters": past_sems,
             "enrolled_course_ids": enrolled_courses,
-            "batch_year": next((r.year for r in regs if r.id == s.regulation_id), None)
+            "batch_year": b_year
         })
         
     return out
+

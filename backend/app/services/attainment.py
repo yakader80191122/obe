@@ -5,13 +5,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.engine import (
     AttainmentParams, COBreakdown, COContribution, COInput, COResult, DEFAULT_PARAMS,
-    QuestionInput, co_attainment, co_breakdown, po_rollup,
+    QuestionInput, blend_direct_indirect, co_attainment, co_breakdown, compute_indirect_level, peo_rollup, po_rollup,
 )
 from app.enums import AssessmentKind
 from app.models import (
-    Assessment, AttainmentConfig, COPOMap, COPSOMap, Course, Mark, PO, PSO, Question,
+    PEO, Assessment, AttainmentConfig, COPOMap, COPSOMap, Course, Mark, PO, POPEOMap, PSO, Question, Survey, SurveyAnswer, SurveyQuestion,
 )
-from app.schemas.attainment import POAttainmentRow
+from app.schemas.attainment import PEOAttainmentOut, PEOAttainmentRow, POAttainmentRow
 from app.tenancy import scoped
 
 
@@ -114,3 +114,75 @@ async def compute_po(
     po_rows = [POAttainmentRow(id=p.id, code=p.code, level=po_rollup(po_contribs.get(p.id, []))) for p in pos]
     pso_rows = [POAttainmentRow(id=p.id, code=p.code, level=po_rollup(pso_contribs.get(p.id, []))) for p in psos]
     return po_rows, pso_rows
+
+
+async def compute_peo_attainment(
+    session: AsyncSession, tenant_id: int, regulation_id: int
+) -> PEOAttainmentOut:
+    cfg = await config_for_regulation(session, tenant_id, regulation_id)
+    params = params_from_config(cfg)
+    direct_w = cfg.direct_weight if cfg is not None else 0.8
+    indirect_w = cfg.indirect_weight if cfg is not None else 0.2
+
+    po_rows, _ = await compute_po(session, tenant_id, regulation_id)
+    po_map = {p.id: p.level for p in po_rows}
+
+    peos = (await session.execute(
+        scoped(select(PEO), PEO, tenant_id).where(PEO.regulation_id == regulation_id).order_by(PEO.id)
+    )).scalars().all()
+
+    maps = (await session.execute(
+        scoped(select(POPEOMap), POPEOMap, tenant_id)
+        .join(PEO, PEO.id == POPEOMap.peo_id)
+        .where(PEO.regulation_id == regulation_id)
+    )).scalars().all()
+
+    peo_po_map: dict[int, list[int]] = defaultdict(list)
+    for m in maps:
+        peo_po_map[m.peo_id].append(m.po_id)
+
+    surveys = (await session.execute(
+        scoped(select(Survey), Survey, tenant_id).where(Survey.regulation_id == regulation_id)
+    )).scalars().all()
+    survey_ids = [s.id for s in surveys]
+
+    rows: list[PEOAttainmentRow] = []
+    for peo in peos:
+        mapped_pos = peo_po_map.get(peo.id, [])
+        po_levels = [po_map.get(pid) for pid in mapped_pos if po_map.get(pid) is not None]
+        direct_level = peo_rollup(po_levels)
+
+        scores = []
+        if survey_ids:
+            ans_stmt = (
+                select(SurveyAnswer.score)
+                .join(SurveyQuestion, SurveyAnswer.question_id == SurveyQuestion.id)
+                .where(
+                    SurveyQuestion.survey_id.in_(survey_ids),
+                    SurveyQuestion.peo_id == peo.id,
+                )
+            )
+            scores = list((await session.execute(ans_stmt)).scalars().all())
+
+        if scores:
+            indirect_level, _ = compute_indirect_level(scores, params)
+            resp_cnt = len(scores)
+        else:
+            indirect_level = None
+            resp_cnt = 0
+
+        combined = blend_direct_indirect(direct_level, indirect_level, direct_w, indirect_w)
+
+        rows.append(
+            PEOAttainmentRow(
+                peo_id=peo.id,
+                code=peo.code,
+                statement=peo.statement,
+                direct_level=direct_level,
+                indirect_level=indirect_level,
+                combined_level=combined,
+                response_count=resp_cnt,
+            )
+        )
+
+    return PEOAttainmentOut(peos=rows, direct_weight=direct_w, indirect_weight=indirect_w)

@@ -21,6 +21,10 @@ class UserOut(BaseModel):
     role: Role
     college_id: int | None
     is_active: bool
+    college_name: str | None = None
+    college_code: str | None = None
+    college_logo_url: str | None = None
+    college_primary_color: str | None = None
 
 
 class UserPatchIn(BaseModel):

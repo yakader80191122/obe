@@ -12,24 +12,33 @@ interface UserMe {
   college_id: number | null;
   college_name?: string | null;
   college_code?: string | null;
+  college_logo_url?: string | null;
 }
 
 export function Sidebar({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserMe | null>(null);
+  const [loading, setLoading] = useState(true);
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
 
   useEffect(() => {
     let active = true;
-    if (pathname === "/login") return;
+    if (pathname === "/login" || pathname === "/signup") {
+      setLoading(false);
+      return;
+    }
 
+    setLoading(true);
     api.me()
       .then((data: UserMe) => {
         if (active) setUser(data);
       })
       .catch(() => {
         if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
 
     if (typeof window !== "undefined") {
@@ -40,7 +49,7 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [pathname]);
 
   async function handleLogout() {
     try {
@@ -62,14 +71,13 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
     }
   }
 
-  // Don't render sidebar on login, signup, or public survey fill pages
-  const isSuperAdmin = user?.role?.toUpperCase() === "SUPER_ADMIN";
+  // Don't render sidebar on login, signup, public survey fill pages, or for super admin
+  const isSuperAdmin = user?.role?.toUpperCase() === "SUPER_ADMIN" || pathname.startsWith("/colleges");
   const isPublicPage = pathname === "/login" || pathname === "/signup" || pathname.includes("/fill");
 
-  if (isPublicPage || isSuperAdmin) {
+  if (loading || isPublicPage || isSuperAdmin) {
     return <>{children}</>;
   }
-
 
   const menuSections = [
     {
@@ -85,6 +93,7 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
         { label: "Courses & Matrix", href: "/courses", icon: "📚" },
         { label: "Pending Approvals", href: "/workflows/pending", icon: "🛡️" },
         { label: "Students & Roster", href: "/students", icon: "🎓" },
+        { label: "Faculty Assignments", href: "/users", icon: "👥" },
       ],
     },
     {
@@ -110,7 +119,7 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
   if (user?.role?.toUpperCase() === "IQAC") {
     menuSections.push({
       title: "ADMINISTRATION",
-      items: [{ label: "Users & Access", href: "/users", icon: "👥" }],
+      items: [{ label: "Users & Access", href: "/users", icon: "⚙️" }],
     });
   }
 
@@ -127,9 +136,17 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             {!collapsed && (
               <div className="flex items-center gap-3 overflow-hidden">
-                <div className="h-10 w-10 shrink-0 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-500 flex items-center justify-center font-extrabold text-sm text-white shadow-lg shadow-indigo-500/30">
-                  🏫
-                </div>
+                {user?.college_logo_url ? (
+                  <img
+                    src={user.college_logo_url}
+                    alt={user.college_name || "College Logo"}
+                    className="h-10 w-10 shrink-0 rounded-xl object-cover border border-purple-500/30 shadow-md"
+                  />
+                ) : (
+                  <div className="h-10 w-10 shrink-0 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-500 flex items-center justify-center font-extrabold text-sm text-white shadow-lg shadow-indigo-500/30">
+                    🏫
+                  </div>
+                )}
                 <div className="truncate">
                   <h2 className="font-extrabold text-sm text-white tracking-tight truncate">
                     {user?.college_name ? user.college_name.trim().split(/\s+/)[0] : user?.college_code || "College Portal"}

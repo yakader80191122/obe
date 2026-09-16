@@ -4,6 +4,15 @@ from pydantic import BaseModel, ConfigDict
 class CollegeIn(BaseModel):
     name: str
     code: str
+    logo_url: str | None = None
+    primary_color: str | None = None
+
+
+class CollegeUpdateIn(BaseModel):
+    name: str | None = None
+    code: str | None = None
+    logo_url: str | None = None
+    primary_color: str | None = None
 
 
 class CollegeOut(BaseModel):
@@ -11,6 +20,8 @@ class CollegeOut(BaseModel):
     id: int
     name: str
     code: str
+    logo_url: str | None = None
+    primary_color: str | None = None
     admin_email: str | None = None
 
 

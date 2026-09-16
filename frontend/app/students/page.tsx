@@ -7,6 +7,8 @@ type Student = {
   id: number;
   roll_no: string;
   name: string;
+  email?: string;
+  phone?: string;
   regulation_id: number;
   active_semester?: number | null;
   batch_year?: number | null;
@@ -33,6 +35,7 @@ type Course = {
   title: string;
   semester: number;
   regulation_id: number;
+  credits?: number;
 };
 
 export default function StudentsPage() {
@@ -71,6 +74,9 @@ export default function StudentsPage() {
   const [enrollCourseId, setEnrollCourseId] = useState<number | "">("");
   const [enrollTerm, setEnrollTerm] = useState("2026-Odd");
   const [enrollBusy, setEnrollBusy] = useState(false);
+
+  // View Student Details Modal State
+  const [viewStudent, setViewStudent] = useState<Student | null>(null);
 
   // Bulk Promotion Modal State
   const [isBulkOpen, setIsBulkOpen] = useState(false);
@@ -780,9 +786,14 @@ export default function StudentsPage() {
                         {prog?.name || "B.Sc. Computer Science"}
                       </td>
                       <td className="py-3.5 px-3">
-                        <span className="text-xs font-bold uppercase text-purple-400 px-2.5 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/20">
-                          {reg?.code || "RCS2024"} (Batch {s.batch_year || reg?.year || "2024"})
-                        </span>
+                        <div className="flex flex-col gap-1">
+                          <span className="text-xs font-bold uppercase text-purple-400 px-2.5 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/20 w-fit">
+                            {reg?.code || "R2024"}
+                          </span>
+                          <span className="text-[10px] font-semibold text-slate-400">
+                            Batch {s.batch_year || reg?.year || "2026"}
+                          </span>
+                        </div>
                       </td>
                       <td className="py-3.5 px-3">
                         {s.active_semester ? (
@@ -839,15 +850,23 @@ export default function StudentsPage() {
                         )}
                       </td>
                       <td className="py-3.5 px-3 text-right">
-                        <button
-                          onClick={() => {
-                            setEnrollStudentId(s.id);
-                            setIsEnrollModalOpen(true);
-                          }}
-                          className="border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-300 hover:bg-slate-800 transition-all"
-                        >
-                          ⚡ Enroll in Course
-                        </button>
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => setViewStudent(s)}
+                            className="border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 rounded-xl px-3 py-1.5 text-xs font-bold text-purple-300 transition-all cursor-pointer"
+                          >
+                            👁️ View Details
+                          </button>
+                          <button
+                            onClick={() => {
+                              setEnrollStudentId(s.id);
+                              setIsEnrollModalOpen(true);
+                            }}
+                            className="border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-300 hover:bg-slate-800 transition-all cursor-pointer"
+                          >
+                            ⚡ Enroll
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -1305,17 +1324,35 @@ export default function StudentsPage() {
 
                 <div>
                   <div className="flex justify-between items-center mb-1.5">
-                    <label className="block text-xs font-semibold text-slate-300">Paste Student CSV List</label>
+                    <label className="block text-xs font-semibold text-slate-300">Upload or Paste Student ERP CSV List</label>
                     <span className="text-[10px] text-slate-500 font-mono">Format: RollNumber, Full Name</span>
                   </div>
-                  <textarea
-                    required
-                    rows={8}
-                    value={bulkCsvData}
-                    onChange={(e) => setBulkCsvData(e.target.value)}
-                    placeholder={`e.g.\n26CS001, Aarav Sharma\n26CS002, Diya Patel\n26CS003, Vikram Malhotra`}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none font-mono placeholder:text-slate-600"
-                  />
+                  <div className="space-y-2">
+                    <input
+                      type="file"
+                      accept=".csv,.txt"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onload = (evt) => {
+                            const text = evt.target?.result as string;
+                            if (text) setBulkCsvData(text);
+                          };
+                          reader.readAsText(file);
+                        }
+                      }}
+                      className="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-purple-600/20 file:text-purple-300 hover:file:bg-purple-600/30 file:cursor-pointer"
+                    />
+                    <textarea
+                      required
+                      rows={6}
+                      value={bulkCsvData}
+                      onChange={(e) => setBulkCsvData(e.target.value)}
+                      placeholder={`e.g.\n26CS001, Aarav Sharma\n26CS002, Diya Patel\n26CS003, Vikram Malhotra`}
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none font-mono placeholder:text-slate-600"
+                    />
+                  </div>
                 </div>
 
                 <div className="flex justify-end gap-3 pt-2">
@@ -1335,6 +1372,131 @@ export default function StudentsPage() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: View Student Details */}
+        {viewStudent && (
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-lg w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6 relative overflow-hidden">
+              {/* Header */}
+              <div className="flex items-start justify-between border-b border-slate-800 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center font-bold text-xl text-white shadow-lg shadow-purple-600/30">
+                    🎓
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-extrabold text-white tracking-tight">{viewStudent.name}</h3>
+                    <p className="text-xs font-mono text-purple-400 font-semibold">{viewStudent.roll_no}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setViewStudent(null)}
+                  className="text-slate-400 hover:text-white font-bold p-1 rounded-lg hover:bg-slate-800 transition cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Details Grid */}
+              <div className="space-y-4">
+                {(() => {
+                  const reg = regulations.find((r) => r.id === viewStudent.regulation_id);
+                  const prog = programs.find((p) => p.id === reg?.program_id);
+                  const studentCourses = courses.filter((c) => viewStudent.enrolled_course_ids?.includes(c.id));
+                  const isArrear = viewStudent.active_semester && studentCourses.some((c) => c.semester < (viewStudent.active_semester || 0));
+
+                  return (
+                    <>
+                      <div className="grid grid-cols-2 gap-3 text-xs">
+                        <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+                          <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">Degree Program</span>
+                          <p className="font-bold text-slate-200">{prog?.name || "B.Tech Computer Science"}</p>
+                        </div>
+                        <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+                          <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">Regulation & Batch</span>
+                          <p className="font-bold text-purple-300">{reg?.code || "R2024"} (Batch {viewStudent.batch_year || reg?.year || "2026"})</p>
+                        </div>
+                        <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+                          <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">Active Level</span>
+                          <p className="font-bold text-emerald-400">{getYearAndSemLabel(viewStudent.active_semester)}</p>
+                        </div>
+                        <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+                          <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">Academic Standing</span>
+                          <p className={`font-bold ${isArrear ? "text-amber-400" : "text-emerald-400"}`}>
+                            {isArrear ? "⚠️ Arrears / Backlogs" : "✅ Regular (Passed)"}
+                          </p>
+                        </div>
+                        <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 space-y-1 col-span-2 flex items-center justify-between">
+                          <div>
+                            <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">Contact Information</span>
+                            <p className="font-mono text-[11px] text-slate-300">{viewStudent.email || `${viewStudent.roll_no.toLowerCase()}@crescent.edu`}</p>
+                          </div>
+                          <span className="font-mono text-[11px] text-purple-400 font-bold">{viewStudent.phone || "+91 98765 43210"}</span>
+                        </div>
+                      </div>
+
+                      {/* Completed Semesters History */}
+                      {viewStudent.past_semesters && viewStudent.past_semesters.length > 0 && (
+                        <div className="space-y-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Passed Semesters History</span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {viewStudent.past_semesters.map((sem) => (
+                              <span key={sem} className="text-[10px] font-bold text-emerald-400 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                                ✓ Semester {sem} Passed
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Enrolled Courses List */}
+                      <div className="space-y-2">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                          <span>Active Enrolled Courses ({studentCourses.length})</span>
+                        </h4>
+                        {studentCourses.length === 0 ? (
+                          <p className="text-xs text-slate-500 italic p-3 rounded-xl bg-slate-900/50 border border-slate-800">
+                            No active course enrollments yet.
+                          </p>
+                        ) : (
+                          <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                            {studentCourses.map((c) => (
+                              <div key={c.id} className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between text-xs">
+                                <div>
+                                  <span className="font-mono font-bold text-purple-300">{c.code}</span>
+                                  <p className="text-slate-300 font-medium text-[11px]">{c.title}</p>
+                                </div>
+                                <div className="text-right">
+                                  <span className="text-[10px] font-bold text-slate-400 px-2 py-0.5 rounded bg-slate-800">
+                                    Sem {c.semester} • {c.credits || 4} Credits
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+
+              <div className="flex items-center justify-between pt-3 border-t border-slate-800">
+                <a
+                  href="/remediation"
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-600/20 text-purple-300 border border-purple-500/30 hover:bg-purple-600/30 transition flex items-center gap-1.5"
+                >
+                  🤖 AI Remediation Plan
+                </a>
+                <button
+                  onClick={() => setViewStudent(null)}
+                  className="px-5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer"
+                >
+                  Close Profile
+                </button>
+              </div>
             </div>
           </div>
         )}

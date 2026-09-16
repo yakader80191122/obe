@@ -57,7 +57,7 @@ export function Navbar() {
     }
   }
 
-  if (pathname === "/login" || (user && user.role?.toUpperCase() !== "SUPER_ADMIN")) return null;
+  if (pathname === "/login" || loading || !user || user.role?.toUpperCase() !== "SUPER_ADMIN") return null;
 
   return (
     <header className="sticky top-0 z-50 glass-panel border-b border-slate-800/80 px-6 py-3.5">

@@ -130,6 +130,14 @@ def po_rollup(contributions: list[COContribution]) -> float | None:
     return sum(c.level * c.weight for c in contributions) / denom
 
 
+def peo_rollup(po_levels: list[float]) -> float | None:
+    """Rollup of mapped PO levels into PEO direct attainment."""
+    valid = [lvl for lvl in po_levels if lvl is not None]
+    if not valid:
+        return None
+    return round(sum(valid) / len(valid), 6)
+
+
 @dataclass(frozen=True)
 class QuestionStat:
     question_id: int

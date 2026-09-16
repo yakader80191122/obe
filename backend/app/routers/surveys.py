@@ -279,11 +279,11 @@ async def get_course_indirect_attainment(
     surveys = (await session.execute(surveys_stmt)).scalars().all()
     survey_ids = [s.id for s in surveys]
 
+    from app.services.attainment import compute_course_co
+    co_results = await compute_course_co(session, tenant_id, course)
+
     out = []
     for co in cos:
-        # Compute direct level (reusing calculation)
-        from app.services.attainment import compute_course_co
-        co_results = await compute_course_co(session, tenant_id, course_id)
         direct_res = next((r for r in co_results if r.co_id == co.id), None)
         direct_level = direct_res.level if direct_res else None
 
@@ -316,4 +316,82 @@ async def get_course_indirect_attainment(
                 response_count=resp_cnt,
             )
         )
+    return out
+
+
+@router.get("/regulations/{regulation_id}/indirect-po-attainment", response_model=list[IndirectPOAttainmentOut])
+async def get_regulation_indirect_po_attainment(
+    regulation_id: int,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(_staff),
+) -> list[IndirectPOAttainmentOut]:
+    regulation = await require_owned(session, Regulation, regulation_id, tenant_id)
+
+    # Get regulation attainment config
+    cfg_stmt = select(AttainmentConfig).where(AttainmentConfig.regulation_id == regulation_id)
+    cfg = (await session.execute(cfg_stmt)).scalar_one_or_none()
+    params = AttainmentParams(
+        target_pct=cfg.target_pct if cfg else 60.0,
+        l1_min=cfg.l1_min if cfg else 50.0,
+        l2_min=cfg.l2_min if cfg else 60.0,
+        l3_min=cfg.l3_min if cfg else 70.0,
+        method=cfg.method.value if cfg else "band",
+    )
+    direct_weight = cfg.direct_weight if cfg is not None else 0.8
+    indirect_weight = cfg.indirect_weight if cfg is not None else 0.2
+
+    # Compute Direct PO attainment
+    from app.services.attainment import compute_po
+    po_rows, pso_rows = await compute_po(session, tenant_id, regulation_id)
+    direct_po_map = {p.id: p.level for p in po_rows + pso_rows}
+
+    # Get POs for regulation
+    pos_stmt = select(PO).where(PO.regulation_id == regulation_id).order_by(PO.code)
+    pos = (await session.execute(pos_stmt)).scalars().all()
+
+    # Fetch surveys linked to regulation
+    surveys_stmt = select(Survey).where(
+        Survey.regulation_id == regulation_id,
+        Survey.tenant_id == tenant_id
+    )
+    surveys = (await session.execute(surveys_stmt)).scalars().all()
+    survey_ids = [s.id for s in surveys]
+
+    out = []
+    for po in pos:
+        direct_level = direct_po_map.get(po.id)
+
+        scores = []
+        if survey_ids:
+            ans_stmt = (
+                select(SurveyAnswer.score)
+                .join(SurveyQuestion, SurveyAnswer.question_id == SurveyQuestion.id)
+                .where(
+                    SurveyQuestion.survey_id.in_(survey_ids),
+                    SurveyQuestion.po_id == po.id
+                )
+            )
+            scores = list((await session.execute(ans_stmt)).scalars().all())
+
+        if scores:
+            indirect_level, _ = compute_indirect_level(scores, params)
+            resp_cnt = len(scores)
+        else:
+            indirect_level = None
+            resp_cnt = 0
+
+        combined_level = blend_direct_indirect(direct_level, indirect_level, direct_weight, indirect_weight)
+
+        out.append(
+            IndirectPOAttainmentOut(
+                po_id=po.id,
+                code=po.code,
+                direct_level=direct_level,
+                indirect_level=indirect_level,
+                combined_level=combined_level,
+                response_count=resp_cnt,
+            )
+        )
+
     return out

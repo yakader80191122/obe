@@ -27,7 +27,7 @@ from app.models import (
     Student,
     User,
 )
-from app.schemas.org import CollegeIn, CollegeOut
+from app.schemas.org import CollegeIn, CollegeOut, CollegeUpdateIn
 from app.schemas.users import CollegeAdminIn, UserOut
 from app.security import hash_password
 from app.tenancy import require_roles
@@ -183,3 +183,31 @@ async def delete_college(
 
     await session.delete(college)
     await session.commit()
+
+
+@router.patch("/{college_id}", response_model=CollegeOut)
+async def update_college(
+    college_id: int,
+    body: CollegeUpdateIn,
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(require_roles(Role.SUPER_ADMIN, Role.IQAC)),
+) -> College:
+    if user.role != Role.SUPER_ADMIN and user.college_id != college_id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Cross-tenant access forbidden")
+    
+    college = await session.get(College, college_id)
+    if college is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "College not found")
+
+    if body.name is not None:
+        college.name = body.name
+    if body.code is not None:
+        college.code = body.code.upper()
+    if body.logo_url is not None:
+        college.logo_url = body.logo_url
+    if body.primary_color is not None:
+        college.primary_color = body.primary_color
+
+    await session.commit()
+    await session.refresh(college)
+    return college

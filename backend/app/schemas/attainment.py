@@ -48,3 +48,50 @@ class POAttainmentRow(BaseModel):
 class POAttainmentOut(BaseModel):
     pos: list[POAttainmentRow]
     psos: list[POAttainmentRow]
+
+
+class PEOAttainmentRow(BaseModel):
+    peo_id: int
+    code: str
+    statement: str
+    direct_level: float | None = None
+    indirect_level: float | None = None
+    combined_level: float | None = None
+    response_count: int = 0
+
+
+class PEOAttainmentOut(BaseModel):
+    peos: list[PEOAttainmentRow]
+    direct_weight: float = 0.8
+    indirect_weight: float = 0.2
+
+
+class SnapshotCreateIn(BaseModel):
+    academic_year: str = Field(min_length=4, max_length=50)
+
+
+class SnapshotOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    regulation_id: int
+    academic_year: str
+    entity_type: str
+    target_level: float
+    attained_level: float
+    direct_level: float | None = None
+    indirect_level: float | None = None
+    details: dict | None = None
+
+
+class YoYTrendPoint(BaseModel):
+    academic_year: str
+    target_level: float
+    attained_level: float
+    entity_type: str
+    entity_code: str | None = None
+
+
+class YoYTrendOut(BaseModel):
+    regulation_id: int
+    trends: list[YoYTrendPoint]
+

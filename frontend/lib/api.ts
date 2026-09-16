@@ -25,6 +25,12 @@ export const api = {
     }),
   logout: () => req("/auth/logout", { method: "POST" }),
   me: () => req("/auth/me"),
+  updateCollege: (collegeId: number, data: { name?: string; code?: string; logo_url?: string; primary_color?: string }) =>
+    req(`/colleges/${collegeId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }),
   listDepartments: (page = 1, limit = 100) => req(`/org/departments?page=${page}&limit=${limit}`),
   listPos: (regId: number) => req(`/regulations/${regId}/pos`),
   listPsos: (regId: number) => req(`/regulations/${regId}/psos`),
@@ -281,7 +287,6 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(params),
     }),
-<<<<<<< HEAD
   listSurveys: (courseId?: number, regulationId?: number) => {
     let q = "";
     if (courseId) q += `?course_id=${courseId}`;
@@ -314,7 +319,16 @@ export const api = {
     }),
   deleteSurvey: (surveyId: number) => req(`/surveys/${surveyId}`, { method: "DELETE" }),
   getCourseIndirectAttainment: (courseId: number) => req(`/courses/${courseId}/indirect-attainment`),
-=======
+  getRegulationIndirectPOAttainment: (regulationId: number) => req(`/regulations/${regulationId}/indirect-po-attainment`),
+  getPeoAttainment: (regulationId: number) => req(`/regulations/${regulationId}/peo-attainment`),
+  createAttainmentSnapshot: (regulationId: number, academicYear: string) =>
+    req(`/regulations/${regulationId}/snapshots`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ academic_year: academicYear }),
+    }),
+  listAttainmentSnapshots: (regulationId: number) => req(`/regulations/${regulationId}/snapshots`),
+  getYoYTrends: (regulationId: number) => req(`/regulations/${regulationId}/trends`),
   getWorkflow: (entityType: string, entityId: number) =>
     req(`/workflows/entity/${entityType}/${entityId}`),
   transitionWorkflow: (entityType: string, entityId: number, action: string, comments?: string) =>
@@ -324,14 +338,4 @@ export const api = {
       body: JSON.stringify({ action, comments }),
     }),
   listPendingWorkflows: () => req("/workflows/pending"),
->>>>>>> ccb75f7e2907877a9643e09cad2c13f5f492d187
 };
-
-
-
-
-<<<<<<< HEAD
-
-
-=======
->>>>>>> ccb75f7e2907877a9643e09cad2c13f5f492d187

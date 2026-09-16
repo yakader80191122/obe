@@ -41,6 +41,7 @@ class SurveyQuestion(Base):
     co_id: Mapped[int | None] = mapped_column(ForeignKey("cos.id"), nullable=True, index=True)
     po_id: Mapped[int | None] = mapped_column(ForeignKey("pos.id"), nullable=True, index=True)
     pso_id: Mapped[int | None] = mapped_column(ForeignKey("psos.id"), nullable=True, index=True)
+    peo_id: Mapped[int | None] = mapped_column(ForeignKey("peos.id"), nullable=True, index=True)
 
     survey: Mapped["Survey"] = relationship("Survey", back_populates="questions")
 
