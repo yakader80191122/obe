@@ -268,19 +268,26 @@ function CoursesCatalogBody() {
                     </h3>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs font-bold">
+                  <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
                     <Link
                       href={`/courses/${c.id}/matrix`}
-                      className="px-3 py-1.5 rounded-xl bg-purple-600/20 text-purple-300 border border-purple-500/30 hover:bg-purple-600/30 transition-all flex items-center gap-1"
+                      className="px-2.5 py-1.5 rounded-xl bg-purple-600/20 text-purple-300 border border-purple-500/30 hover:bg-purple-600/30 transition-all flex items-center gap-1"
                     >
-                      <span>🎯</span> Mapping Matrix ➔
+                      <span>🎯</span> Mapping
                     </Link>
 
                     <Link
                       href={`/courses/${c.id}/attainment`}
-                      className="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition-all"
+                      className="px-2.5 py-1.5 rounded-xl bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition-all flex items-center gap-1"
                     >
-                      📊 Attainment scores
+                      <span>📊</span> Attainment
+                    </Link>
+
+                    <Link
+                      href={`/courses/${c.id}/course-file`}
+                      className="px-2.5 py-1.5 rounded-xl bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-600/30 transition-all flex items-center gap-1"
+                    >
+                      <span>📦</span> Course File
                     </Link>
                   </div>
                 </div>

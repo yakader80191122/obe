@@ -28,4 +28,13 @@ describe("CQIActionCard", () => {
     render(<CQIActionCard action={{ ...draft, status: "approved" }} onDecision={vi.fn()} />);
     expect(screen.getByText(/approved/i)).toBeInTheDocument();
   });
+
+  it("calls onEscalateToBoS when escalate button is clicked", () => {
+    const onEscalate = vi.fn();
+    render(<CQIActionCard action={draft} onDecision={vi.fn()} onEscalateToBoS={onEscalate} />);
+    const btn = screen.getByRole("button", { name: /escalate to bos/i });
+    expect(btn).toBeInTheDocument();
+    fireEvent.click(btn);
+    expect(onEscalate).toHaveBeenCalledWith(draft);
+  });
 });
