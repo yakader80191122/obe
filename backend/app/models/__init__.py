@@ -4,6 +4,7 @@ from app.models.attainment import AttainmentConfig
 from app.models.base import Base
 from app.models.courses import CO, COPOMap, COPSOMap, Course, CourseNote
 from app.models.cqi import CQIAction
+from app.models.curriculum import CurriculumRevisionLog
 from app.models.org import College, Department, Program, Regulation
 from app.models.outcomes import PEO, PO, PSO, POPEOMap
 from app.models.snapshot import AttainmentSnapshot
@@ -21,6 +22,7 @@ __all__ = [
     "AttainmentConfig",
     "AttainmentSnapshot",
     "CQIAction",
+    "CurriculumRevisionLog",
     "User",
     "CourseAssignment",
     "Survey", "SurveyQuestion", "SurveyResponse", "SurveyAnswer",
