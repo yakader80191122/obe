@@ -5,19 +5,85 @@ import { CQIActionCard, type CQIAction } from "@/components/CQIActionCard";
 import { api } from "@/lib/api";
 
 type Regulation = { id: number; code: string; year: number };
+type Course = { id: number; code: string; title: string };
+
+type CurriculumRevision = {
+  id: number;
+  regulation_id: number;
+  course_id: number | null;
+  course_code: string | null;
+  course_title: string | null;
+  cqi_action_id: number | null;
+  cqi_target_code: string | null;
+  cqi_gap_observed: number | null;
+  cqi_gap_target: number | null;
+  meeting_no: string;
+  meeting_date: string;
+  agenda_item: string;
+  revision_type: string;
+  recommendation: string;
+  action_taken: string;
+  effective_term: string;
+  status: string;
+  created_by: number | null;
+  created_at?: string;
+};
 
 export default function GeneralCqiPage() {
+  const [activeTab, setActiveTab] = useState<"cqi" | "bos">("cqi");
   const [regulations, setRegulations] = useState<Regulation[]>([]);
   const [selectedRegId, setSelectedRegId] = useState<number | null>(null);
+  const [courses, setCourses] = useState<Course[]>([]);
   const [term, setTerm] = useState("2026-ODD");
+
+  // CQI State
   const [actions, setActions] = useState<CQIAction[]>([]);
   const [filter, setFilter] = useState<string>("all");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // BoS State
+  const [revisions, setRevisions] = useState<CurriculumRevision[]>([]);
+  const [bosStatusFilter, setBosStatusFilter] = useState<string>("all");
+  const [bosCourseFilter, setBosCourseFilter] = useState<string>("all");
+  const [isBosModalOpen, setIsBosModalOpen] = useState(false);
+  const [isEscalateModalOpen, setIsEscalateModalOpen] = useState(false);
+  const [targetCqiAction, setTargetCqiAction] = useState<CQIAction | null>(null);
+
+  // Form fields for new BoS Log
+  const [bosForm, setBosForm] = useState({
+    course_id: "" as number | "",
+    cqi_action_id: "" as number | "",
+    meeting_no: "BoS-2026-02",
+    meeting_date: new Date().toISOString().split("T")[0],
+    agenda_item: "",
+    revision_type: "Syllabus Content Addition",
+    recommendation: "",
+    action_taken: "",
+    effective_term: "2026-ODD",
+    status: "PROPOSED",
+  });
+
+  // Form fields for Escalating CQI
+  const [escalateForm, setEscalateForm] = useState({
+    meeting_no: "BoS-2026-02",
+    meeting_date: new Date().toISOString().split("T")[0],
+    agenda_item: "",
+    revision_type: "Pedagogy & Syllabus Revision",
+    recommendation: "",
+    action_taken: "",
+    effective_term: "2026-ODD",
+  });
+
   useEffect(() => {
     loadData();
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search);
+      if (p.get("tab") === "bos") {
+        setActiveTab("bos");
+      }
+    }
   }, []);
 
   async function loadData() {
@@ -27,11 +93,22 @@ export default function GeneralCqiPage() {
       setRegulations(rList);
       if (rList.length > 0) {
         setSelectedRegId(rList[0].id);
-        fetchCqiActions(rList[0].id);
+        await Promise.all([
+          fetchCqiActions(rList[0].id),
+          fetchRevisions(rList[0].id),
+          fetchCourses(rList[0].id),
+        ]);
       }
     } finally {
       setLoading(false);
     }
+  }
+
+  async function fetchCourses(regId: number) {
+    try {
+      const cList = await api.listCourses(regId).catch(() => []);
+      setCourses(cList);
+    } catch {}
   }
 
   async function fetchCqiActions(regId: number) {
@@ -43,9 +120,20 @@ export default function GeneralCqiPage() {
     }
   }
 
+  async function fetchRevisions(regId: number) {
+    try {
+      const revs = await api.listCurriculumRevisions(regId).catch(() => []);
+      setRevisions(revs);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
   function handleRegChange(regId: number) {
     setSelectedRegId(regId);
     fetchCqiActions(regId);
+    fetchRevisions(regId);
+    fetchCourses(regId);
   }
 
   const runAnalysis = async () => {
@@ -72,9 +160,80 @@ export default function GeneralCqiPage() {
     await fetchCqiActions(selectedRegId);
   };
 
+  const handleOpenEscalate = (cqi: CQIAction) => {
+    setTargetCqiAction(cqi);
+    setEscalateForm({
+      meeting_no: "BoS-2026-02",
+      meeting_date: new Date().toISOString().split("T")[0],
+      agenda_item: `Curriculum revision triggered by ${cqi.target_code} attainment gap (${cqi.observed_level.toFixed(2)} < target ${cqi.target_level.toFixed(2)})`,
+      revision_type: "Syllabus Content Addition",
+      recommendation: `Committee resolution addressing diagnosis: ${cqi.diagnosis}`,
+      action_taken: cqi.action,
+      effective_term: cqi.term || term,
+    });
+    setIsEscalateModalOpen(true);
+  };
+
+  const handleEscalateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!targetCqiAction || !selectedRegId) return;
+    try {
+      await api.escalateCqiToBoS(targetCqiAction.id, escalateForm);
+      setIsEscalateModalOpen(false);
+      await fetchRevisions(selectedRegId);
+      setActiveTab("bos");
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to escalate to BoS");
+    }
+  };
+
+  const handleCreateBosSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedRegId) return;
+    try {
+      await api.createCurriculumRevision(selectedRegId, {
+        ...bosForm,
+        course_id: bosForm.course_id === "" ? null : Number(bosForm.course_id),
+        cqi_action_id: bosForm.cqi_action_id === "" ? null : Number(bosForm.cqi_action_id),
+      });
+      setIsBosModalOpen(false);
+      await fetchRevisions(selectedRegId);
+      setBosForm({
+        course_id: "",
+        cqi_action_id: "",
+        meeting_no: "BoS-2026-02",
+        meeting_date: new Date().toISOString().split("T")[0],
+        agenda_item: "",
+        revision_type: "Syllabus Content Addition",
+        recommendation: "",
+        action_taken: "",
+        effective_term: term,
+        status: "PROPOSED",
+      });
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to record BoS revision");
+    }
+  };
+
+  const handleUpdateBosStatus = async (id: number, status: string) => {
+    if (!selectedRegId) return;
+    try {
+      await api.patchCurriculumRevision(id, { status });
+      await fetchRevisions(selectedRegId);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to update status");
+    }
+  };
+
   const filteredActions = actions.filter((a) => {
     if (filter === "all") return true;
     return a.status.toLowerCase() === filter.toLowerCase();
+  });
+
+  const filteredRevisions = revisions.filter((r) => {
+    const matchesStatus = bosStatusFilter === "all" || r.status.toLowerCase() === bosStatusFilter.toLowerCase();
+    const matchesCourse = bosCourseFilter === "all" || (r.course_id !== null && String(r.course_id) === bosCourseFilter);
+    return matchesStatus && matchesCourse;
   });
 
   return (
@@ -90,9 +249,9 @@ export default function GeneralCqiPage() {
               ⚡
             </div>
             <div>
-              <h1 className="text-2xl font-extrabold text-white tracking-tight">AI CQI Action Center</h1>
+              <h1 className="text-2xl font-extrabold text-white tracking-tight">CQI & Curriculum Governance Hub</h1>
               <p className="text-xs text-slate-400 mt-0.5">
-                Automated Continuous Quality Improvement Diagnostics & IQAC Approval Workflow
+                Continuous Quality Improvement, Attainment Gap Remediation, and Board of Studies (BoS) Curriculum Revisions
               </p>
             </div>
           </div>
@@ -120,17 +279,58 @@ export default function GeneralCqiPage() {
                 <option value="2026-EVEN">2026 - EVEN Term</option>
               </select>
 
-              <button
-                onClick={runAnalysis}
-                disabled={busy}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg shadow-purple-600/30 hover:opacity-95 transition-all disabled:opacity-50 flex items-center gap-1.5"
-              >
-                <span>⚡</span>
-                <span>{busy ? "Analyzing Attainment..." : "Run AI CQI Engine"}</span>
-              </button>
+              {activeTab === "cqi" ? (
+                <button
+                  onClick={runAnalysis}
+                  disabled={busy}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg shadow-purple-600/30 hover:opacity-95 transition-all disabled:opacity-50 flex items-center gap-1.5"
+                >
+                  <span>⚡</span>
+                  <span>{busy ? "Analyzing..." : "Run AI CQI Engine"}</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => setIsBosModalOpen(true)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-600/30 hover:opacity-95 transition-all flex items-center gap-1.5"
+                >
+                  <span>+</span>
+                  <span>Log BoS Recommendation</span>
+                </button>
+              )}
             </div>
           )}
         </header>
+
+        {/* Tab Selector */}
+        <div className="flex items-center gap-2 border-b border-slate-800/80 pb-2">
+          <button
+            onClick={() => setActiveTab("cqi")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
+              activeTab === "cqi"
+                ? "bg-purple-600 text-white shadow-md shadow-purple-600/30"
+                : "text-slate-400 hover:text-white bg-slate-900/60 border border-slate-800"
+            }`}
+          >
+            <span>⚡ AI CQI Action Center</span>
+            <span className="px-2 py-0.5 rounded-full text-[10px] bg-black/30 text-purple-200">
+              {actions.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("bos")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
+              activeTab === "bos"
+                ? "bg-purple-600 text-white shadow-md shadow-purple-600/30"
+                : "text-slate-400 hover:text-white bg-slate-900/60 border border-slate-800"
+            }`}
+          >
+            <span>📋 Board of Studies (BoS) & Curriculum Revisions</span>
+            <span className="px-2 py-0.5 rounded-full text-[10px] bg-black/30 text-purple-200">
+              {revisions.length}
+            </span>
+          </button>
+        </div>
 
         {error && (
           <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold">
@@ -138,54 +338,501 @@ export default function GeneralCqiPage() {
           </div>
         )}
 
-        {/* Filter Controls */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 bg-slate-900/80 p-1.5 rounded-2xl border border-slate-800 text-xs font-bold">
-            {["all", "proposed", "approved", "rejected"].map((f) => (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={`px-3 py-1.5 rounded-xl capitalize transition-all ${
-                  filter === f
-                    ? "bg-purple-600 text-white shadow-md"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* CQI Action Cards List */}
-        {loading ? (
-          <div className="space-y-4">
-            {[1, 2].map((i) => (
-              <div key={i} className="h-40 glass-card rounded-3xl animate-pulse"></div>
-            ))}
-          </div>
-        ) : filteredActions.length === 0 ? (
-          <div className="glass-panel p-8 rounded-3xl border border-slate-800 text-center space-y-4 max-w-lg mx-auto">
-            <div className="w-16 h-16 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-3xl mx-auto">
-              🤖
+        {/* TAB 1: AI CQI Action Center */}
+        {activeTab === "cqi" && (
+          <div className="space-y-6">
+            {/* Filter Controls */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 bg-slate-900/80 p-1.5 rounded-2xl border border-slate-800 text-xs font-bold">
+                {["all", "draft", "approved", "rejected"].map((f) => (
+                  <button
+                    key={f}
+                    onClick={() => setFilter(f)}
+                    className={`px-3 py-1.5 rounded-xl capitalize transition-all ${
+                      filter === f
+                        ? "bg-purple-600 text-white shadow-md"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
             </div>
-            <h3 className="text-lg font-bold text-white">No CQI Action Plans Generated Yet</h3>
-            <p className="text-xs text-slate-400">
-              Click "Run AI CQI Engine" above to analyze low-performing Course Outcomes and generate remedial action recommendations.
-            </p>
-            <button
-              onClick={runAnalysis}
-              disabled={busy}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 text-white shadow-md"
-            >
-              {busy ? "Running Analysis..." : "⚡ Run AI CQI Engine"}
-            </button>
+
+            {/* CQI Action Cards List */}
+            {loading ? (
+              <div className="space-y-4">
+                {[1, 2].map((i) => (
+                  <div key={i} className="h-40 glass-card rounded-3xl animate-pulse"></div>
+                ))}
+              </div>
+            ) : filteredActions.length === 0 ? (
+              <div className="glass-panel p-8 rounded-3xl border border-slate-800 text-center space-y-4 max-w-lg mx-auto">
+                <div className="w-16 h-16 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-3xl mx-auto">
+                  🤖
+                </div>
+                <h3 className="text-lg font-bold text-white">No CQI Action Plans Generated Yet</h3>
+                <p className="text-xs text-slate-400">
+                  Click &quot;Run AI CQI Engine&quot; above to analyze low-performing Course Outcomes and generate remedial action recommendations.
+                </p>
+                <button
+                  onClick={runAnalysis}
+                  disabled={busy}
+                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 text-white shadow-md"
+                >
+                  {busy ? "Running Analysis..." : "⚡ Run AI CQI Engine"}
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredActions.map((action) => (
+                  <CQIActionCard
+                    key={action.id}
+                    action={action}
+                    onDecision={decide}
+                    onEscalateToBoS={handleOpenEscalate}
+                  />
+                ))}
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="space-y-4">
-            {filteredActions.map((action) => (
-              <CQIActionCard key={action.id} action={action} onDecision={decide} />
-            ))}
+        )}
+
+        {/* TAB 2: BoS Curriculum Revision Log */}
+        {activeTab === "bos" && (
+          <div className="space-y-6">
+            {/* Filter Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-2 bg-slate-900/80 p-1.5 rounded-2xl border border-slate-800 text-xs font-bold">
+                {["all", "proposed", "bos_approved", "academic_council_ratified", "implemented"].map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setBosStatusFilter(s)}
+                    className={`px-3 py-1.5 rounded-xl uppercase text-[10px] tracking-wider transition-all ${
+                      bosStatusFilter === s
+                        ? "bg-purple-600 text-white shadow-md"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {s.replace(/_/g, " ")}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-3">
+                <select
+                  value={bosCourseFilter}
+                  onChange={(e) => setBosCourseFilter(e.target.value)}
+                  className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold text-slate-300 focus:outline-none"
+                >
+                  <option value="all">All Courses</option>
+                  {courses.map((c) => (
+                    <option key={c.id} value={String(c.id)}>
+                      {c.code} — {c.title}
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  onClick={() => setIsBosModalOpen(true)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white hover:bg-purple-500 shadow-md transition-all flex items-center gap-1.5"
+                >
+                  + Log BoS Decision
+                </button>
+              </div>
+            </div>
+
+            {/* Revisions List */}
+            {filteredRevisions.length === 0 ? (
+              <div className="glass-panel p-8 rounded-3xl border border-slate-800 text-center space-y-4 max-w-lg mx-auto">
+                <div className="w-16 h-16 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-3xl mx-auto">
+                  📋
+                </div>
+                <h3 className="text-lg font-bold text-white">No BoS Curriculum Revisions Logged</h3>
+                <p className="text-xs text-slate-400">
+                  Track Board of Studies decisions, syllabus updates, and pedagogical changes triggered by outcome attainment gap findings.
+                </p>
+                <button
+                  onClick={() => setIsBosModalOpen(true)}
+                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 text-white shadow-md"
+                >
+                  + Log First BoS Recommendation
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredRevisions.map((rev) => {
+                  const statusColors: Record<string, string> = {
+                    PROPOSED: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+                    BOS_APPROVED: "bg-blue-500/15 text-blue-300 border-blue-500/30",
+                    ACADEMIC_COUNCIL_RATIFIED: "bg-purple-500/15 text-purple-300 border-purple-500/30",
+                    IMPLEMENTED: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+                  };
+                  const badge = statusColors[rev.status] || "bg-slate-800 text-slate-300 border-slate-700";
+
+                  return (
+                    <div key={rev.id} className="glass-card rounded-2xl p-6 border border-slate-800 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                        <div className="flex items-center gap-3">
+                          <span className="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-mono font-bold text-xs">
+                            {rev.meeting_no} ({rev.meeting_date})
+                          </span>
+                          {rev.course_code && (
+                            <span className="px-2.5 py-1 rounded-lg bg-purple-500/15 text-purple-300 border border-purple-500/30 font-bold text-xs">
+                              {rev.course_code}
+                            </span>
+                          )}
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${badge}`}>
+                            {rev.status.replace(/_/g, " ")}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-mono text-slate-400">
+                            Effective: <strong className="text-slate-200">{rev.effective_term}</strong>
+                          </span>
+                          <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-slate-400">
+                            {rev.revision_type}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Attainment Trigger Banner */}
+                      {rev.cqi_target_code && (
+                        <div className="p-3 rounded-xl bg-purple-950/30 border border-purple-800/40 flex items-center justify-between text-xs">
+                          <div className="flex items-center gap-2">
+                            <span className="text-purple-400 font-bold">🎯 Triggered by Attainment Shortfall:</span>
+                            <span className="font-mono font-extrabold text-white">{rev.cqi_target_code}</span>
+                            {rev.cqi_gap_observed !== null && rev.cqi_gap_target !== null && (
+                              <span className="text-rose-300 font-mono">
+                                (Observed L{rev.cqi_gap_observed.toFixed(2)} vs Target L{rev.cqi_gap_target.toFixed(2)})
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[10px] font-semibold text-purple-300 uppercase">
+                            Direct Outcome Attainment Linkage
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Agenda */}
+                      <div>
+                        <h4 className="text-sm font-bold text-white mb-1">{rev.agenda_item}</h4>
+                      </div>
+
+                      {/* Recommendation & Action Taken */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                        <div className="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800/80 space-y-1">
+                          <p className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">
+                            BoS Committee Recommendation
+                          </p>
+                          <p className="text-slate-200 leading-relaxed">{rev.recommendation}</p>
+                        </div>
+
+                        <div className="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800/80 space-y-1">
+                          <p className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">
+                            Syllabus / Action Taken
+                          </p>
+                          <p className="text-emerald-300/90 leading-relaxed">{rev.action_taken}</p>
+                        </div>
+                      </div>
+
+                      {/* Status Transition Action Buttons */}
+                      <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-3 text-xs">
+                        <span className="text-[11px] text-slate-500 font-semibold">
+                          Workflow Transition:
+                        </span>
+
+                        <div className="flex items-center gap-2">
+                          {rev.status === "PROPOSED" && (
+                            <button
+                              onClick={() => handleUpdateBosStatus(rev.id, "BOS_APPROVED")}
+                              className="px-3 py-1 rounded-xl text-xs font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/30 hover:bg-blue-600/30 transition-all"
+                            >
+                              ✓ Approve at BoS
+                            </button>
+                          )}
+                          {rev.status === "BOS_APPROVED" && (
+                            <button
+                              onClick={() => handleUpdateBosStatus(rev.id, "ACADEMIC_COUNCIL_RATIFIED")}
+                              className="px-3 py-1 rounded-xl text-xs font-semibold bg-purple-600/20 text-purple-300 border border-purple-500/30 hover:bg-purple-600/30 transition-all"
+                            >
+                              ✓ Ratify (Academic Council)
+                            </button>
+                          )}
+                          {rev.status !== "IMPLEMENTED" && (
+                            <button
+                              onClick={() => handleUpdateBosStatus(rev.id, "IMPLEMENTED")}
+                              className="px-3 py-1 rounded-xl text-xs font-semibold bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30 transition-all"
+                            >
+                              🚀 Mark Implemented in Syllabus
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Modal: Escalate CQI to BoS */}
+        {isEscalateModalOpen && targetCqiAction && (
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-lg w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-5">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                  <h3 className="text-base font-bold text-white">Escalate Attainment Gap to BoS</h3>
+                  <p className="text-xs text-slate-400">
+                    Target: {targetCqiAction.target_code} (Observed: {targetCqiAction.observed_level.toFixed(2)} vs Target: {targetCqiAction.target_level.toFixed(2)})
+                  </p>
+                </div>
+                <button onClick={() => setIsEscalateModalOpen(false)} className="text-slate-400 hover:text-white font-bold">
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleEscalateSubmit} className="space-y-4 text-xs">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-slate-300 mb-1">BoS Meeting No</label>
+                    <input
+                      type="text"
+                      required
+                      value={escalateForm.meeting_no}
+                      onChange={(e) => setEscalateForm({ ...escalateForm, meeting_no: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-300 mb-1">Meeting Date</label>
+                    <input
+                      type="date"
+                      required
+                      value={escalateForm.meeting_date}
+                      onChange={(e) => setEscalateForm({ ...escalateForm, meeting_date: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Agenda Item Title</label>
+                  <input
+                    type="text"
+                    required
+                    value={escalateForm.agenda_item}
+                    onChange={(e) => setEscalateForm({ ...escalateForm, agenda_item: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-slate-300 mb-1">Revision Type</label>
+                    <select
+                      value={escalateForm.revision_type}
+                      onChange={(e) => setEscalateForm({ ...escalateForm, revision_type: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                    >
+                      <option value="Syllabus Content Addition">Syllabus Content Addition</option>
+                      <option value="Bloom Level Realignment">Bloom Level Realignment</option>
+                      <option value="Pedagogy & Teaching Method">Pedagogy & Teaching Method</option>
+                      <option value="Lab Practical Restructure">Lab Practical Restructure</option>
+                      <option value="Prerequisite Revision">Prerequisite Revision</option>
+                      <option value="Credit / Hours Allocation">Credit / Hours Allocation</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-300 mb-1">Effective Term</label>
+                    <input
+                      type="text"
+                      required
+                      value={escalateForm.effective_term}
+                      onChange={(e) => setEscalateForm({ ...escalateForm, effective_term: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">BoS Committee Recommendation</label>
+                  <textarea
+                    required
+                    rows={2}
+                    value={escalateForm.recommendation}
+                    onChange={(e) => setEscalateForm({ ...escalateForm, recommendation: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Curriculum / Syllabus Action Taken</label>
+                  <textarea
+                    required
+                    rows={2}
+                    value={escalateForm.action_taken}
+                    onChange={(e) => setEscalateForm({ ...escalateForm, action_taken: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsEscalateModalOpen(false)}
+                    className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-xl font-bold bg-purple-600 text-white hover:bg-purple-500 shadow-md"
+                  >
+                    Log to BoS Register
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: New Manual BoS Revision */}
+        {isBosModalOpen && (
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-lg w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-5">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 className="text-base font-bold text-white">Record BoS Curriculum Revision Decision</h3>
+                <button onClick={() => setIsBosModalOpen(false)} className="text-slate-400 hover:text-white font-bold">
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateBosSubmit} className="space-y-4 text-xs">
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Target Course (Optional)</label>
+                  <select
+                    value={bosForm.course_id}
+                    onChange={(e) => setBosForm({ ...bosForm, course_id: e.target.value === "" ? "" : Number(e.target.value) })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                  >
+                    <option value="">-- General Program Level / Select Course --</option>
+                    {courses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.code} — {c.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-slate-300 mb-1">BoS Meeting No</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. BoS-2026-02"
+                      value={bosForm.meeting_no}
+                      onChange={(e) => setBosForm({ ...bosForm, meeting_no: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-300 mb-1">Meeting Date</label>
+                    <input
+                      type="date"
+                      required
+                      value={bosForm.meeting_date}
+                      onChange={(e) => setBosForm({ ...bosForm, meeting_date: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Agenda Item Title</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Syllabus restructuring for dynamic programming"
+                    value={bosForm.agenda_item}
+                    onChange={(e) => setBosForm({ ...bosForm, agenda_item: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-slate-300 mb-1">Revision Type</label>
+                    <select
+                      value={bosForm.revision_type}
+                      onChange={(e) => setBosForm({ ...bosForm, revision_type: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                    >
+                      <option value="Syllabus Content Addition">Syllabus Content Addition</option>
+                      <option value="Bloom Level Realignment">Bloom Level Realignment</option>
+                      <option value="Pedagogy & Teaching Method">Pedagogy & Teaching Method</option>
+                      <option value="Lab Practical Restructure">Lab Practical Restructure</option>
+                      <option value="Prerequisite Revision">Prerequisite Revision</option>
+                      <option value="Credit / Hours Allocation">Credit / Hours Allocation</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-300 mb-1">Effective Term</label>
+                    <input
+                      type="text"
+                      required
+                      value={bosForm.effective_term}
+                      onChange={(e) => setBosForm({ ...bosForm, effective_term: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">BoS Committee Recommendation</label>
+                  <textarea
+                    required
+                    rows={2}
+                    placeholder="Enter formal BoS resolution and committee advice..."
+                    value={bosForm.recommendation}
+                    onChange={(e) => setBosForm({ ...bosForm, recommendation: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Curriculum / Syllabus Action Taken</label>
+                  <textarea
+                    required
+                    rows={2}
+                    placeholder="Detailed syllabus updates, unit modifications, or lab exercise inclusions..."
+                    value={bosForm.action_taken}
+                    onChange={(e) => setBosForm({ ...bosForm, action_taken: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsBosModalOpen(false)}
+                    className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-xl font-bold bg-purple-600 text-white hover:bg-purple-500 shadow-md"
+                  >
+                    Save BoS Record
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         )}
       </div>

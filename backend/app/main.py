@@ -11,7 +11,7 @@ from app.enums import Role
 from app.logging import configure_logging
 from app.models import User
 from app.routers import (
-    assessments, assignments, attainment, auth, colleges, courses, cqi, dashboard, diagnostics, enrollments, health,
+    assessments, assignments, attainment, auth, colleges, course_file, courses, cqi, curriculum, dashboard, diagnostics, enrollments, health,
     mappings, marks, org, outcomes, reports, rubrics, students, surveys, users, ai, workflow,
 )
 
@@ -22,16 +22,19 @@ logger = logging.getLogger(__name__)
 
 async def ensure_sqlite_schema_up_to_date(session) -> None:
     try:
-        from sqlalchemy import text
-        res = await session.execute(text("PRAGMA table_info(colleges)"))
-        cols = [r[1] for r in res.fetchall()]
-        if cols:
-            if "logo_url" not in cols:
-                await session.execute(text("ALTER TABLE colleges ADD COLUMN logo_url VARCHAR"))
-            if "primary_color" not in cols:
-                await session.execute(text("ALTER TABLE colleges ADD COLUMN primary_color VARCHAR"))
-            await session.commit()
+        from app.db import engine
+        if engine.dialect.name == "sqlite":
+            from sqlalchemy import text
+            res = await session.execute(text("PRAGMA table_info(colleges)"))
+            cols = [r[1] for r in res.fetchall()]
+            if cols:
+                if "logo_url" not in cols:
+                    await session.execute(text("ALTER TABLE colleges ADD COLUMN logo_url VARCHAR"))
+                if "primary_color" not in cols:
+                    await session.execute(text("ALTER TABLE colleges ADD COLUMN primary_color VARCHAR"))
+                await session.commit()
     except Exception as e:
+        await session.rollback()
         logger.warning("Auto schema migration check skipped: %s", e)
 
 
@@ -204,6 +207,8 @@ def create_app() -> FastAPI:
     app.include_router(marks.router)
     app.include_router(attainment.router)
     app.include_router(cqi.router)
+    app.include_router(curriculum.router)
+    app.include_router(course_file.router)
     app.include_router(reports.router)
     app.include_router(diagnostics.router)
     app.include_router(dashboard.router)

@@ -21,10 +21,12 @@ export type CQIAction = {
 export function CQIActionCard({
   action,
   onDecision,
+  onEscalateToBoS,
 }: {
   action: CQIAction;
   onDecision: (id: number, status: "approved" | "rejected",
                edits: { diagnosis: string; action: string }) => void;
+  onEscalateToBoS?: (action: CQIAction) => void;
 }) {
   const [diagnosis, setDiagnosis] = useState(action.diagnosis);
   const [text, setText] = useState(action.action);
@@ -51,9 +53,21 @@ export function CQIActionCard({
           </span>
         </div>
 
-        <div className="text-xs text-slate-400 font-mono">
-          Level L{action.observed_level.toFixed(2)} / Target L{action.target_level.toFixed(2)}
-          {action.provider && <span className="ml-2 text-purple-400">({action.provider})</span>}
+        <div className="flex items-center gap-3">
+          <div className="text-xs text-slate-400 font-mono">
+            Level L{action.observed_level.toFixed(2)} / Target L{action.target_level.toFixed(2)}
+            {action.provider && <span className="ml-2 text-purple-400">({action.provider})</span>}
+          </div>
+
+          {onEscalateToBoS && (
+            <button
+              onClick={() => onEscalateToBoS(action)}
+              className="px-3 py-1 rounded-xl text-[11px] font-bold bg-purple-600/20 text-purple-300 hover:bg-purple-600/30 border border-purple-500/30 transition-all flex items-center gap-1"
+              title="Escalate to Board of Studies (BoS) Curriculum Revision Log"
+            >
+              <span>📋</span> Escalate to BoS
+            </button>
+          )}
         </div>
       </div>
 

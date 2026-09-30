@@ -119,6 +119,7 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
       items: [
         { label: "AI Student Remediation", href: "/remediation", icon: "🤖" },
         { label: "CQI Action Center", href: "/cqi", icon: "⚡" },
+        { label: "BoS Curriculum Log", href: "/cqi?tab=bos", icon: "📋" },
         { label: "NAAC SSR Narrative", href: "/cqi/ssr", icon: "✍️" },
       ],
     },

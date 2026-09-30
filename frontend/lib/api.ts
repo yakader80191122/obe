@@ -353,4 +353,36 @@ export const api = {
       body: JSON.stringify({ action, comments }),
     }),
   listPendingWorkflows: () => req("/workflows/pending"),
+  listCurriculumRevisions: (regId: number, courseId?: number, status?: string, term?: string) => {
+    let q = "";
+    if (courseId) q += `?course_id=${courseId}`;
+    if (status) q += `${q ? "&" : "?"}status=${encodeURIComponent(status)}`;
+    if (term) q += `${q ? "&" : "?"}term=${encodeURIComponent(term)}`;
+    return req(`/regulations/${regId}/curriculum-revisions${q}`);
+  },
+  createCurriculumRevision: (regId: number, data: any) =>
+    req(`/regulations/${regId}/curriculum-revisions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }),
+  escalateCqiToBoS: (actionId: number, data: any) =>
+    req(`/cqi/actions/${actionId}/escalate-bos`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }),
+  patchCurriculumRevision: (id: number, data: any) =>
+    req(`/curriculum-revisions/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }),
+  deleteCurriculumRevision: (id: number) => req(`/curriculum-revisions/${id}`, { method: "DELETE" }),
+  getCourseFileSummary: (courseId: number, term?: string) =>
+    req(`/courses/${courseId}/course-file/summary${term ? `?term=${encodeURIComponent(term)}` : ""}`),
+  courseFileZipUrl: (courseId: number, term?: string) =>
+    `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/courses/${courseId}/course-file/package.zip${
+      term ? `?term=${encodeURIComponent(term)}` : ""
+    }`,
 };
