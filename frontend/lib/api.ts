@@ -96,6 +96,12 @@ export const api = {
       method: "POST"
     }),
   getAssessment: (assessmentId: number) => req(`/assessments/${assessmentId}`),
+  createAssessment: (courseId: number, body: { kind: string; name: string; term: string; component_type?: string | null; rubric_id?: number | null; duration?: string | null; instructions?: string | null }) =>
+    req(`/courses/${courseId}/assessments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
   updateAssessment: (assessmentId: number, body: { name?: string; term?: string; duration?: string; instructions?: string }) =>
     req(`/assessments/${assessmentId}`, {
       method: "PUT",

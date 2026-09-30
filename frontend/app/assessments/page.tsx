@@ -83,23 +83,13 @@ export default function AssessmentsCatalogPage() {
     e.preventDefault();
     if (!selectedCourseId || !name) return;
     try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/courses/${selectedCourseId}/assessments`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({
-            kind,
-            name,
-            term,
-            component_type: componentType === "written" ? null : componentType,
-            rubric_id: useRubric && selectedRubricId ? Number(selectedRubricId) : null,
-          }),
-        }
-      );
-      if (!res.ok) throw new Error("Failed to create assessment");
-      const newAsm = await res.json();
+      const newAsm = await api.createAssessment(Number(selectedCourseId), {
+        kind,
+        name,
+        term,
+        component_type: componentType === "written" ? null : componentType,
+        rubric_id: useRubric && selectedRubricId ? Number(selectedRubricId) : null,
+      });
       setAssessments((prev) => [...prev, newAsm]);
       setIsModalOpen(false);
       setUseRubric(false);

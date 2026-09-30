@@ -27,6 +27,17 @@ async def create_assessment(course_id: int, body: AssessmentIn,
                             user: User = Depends(_staff)) -> Assessment:
     await require_owned(session, Course, course_id, tenant_id)
     await require_course_access(session, course_id, user, tenant_id)
+
+    # Check for duplicate assessment name and term in this course
+    existing = (await session.execute(
+        scoped(select(Assessment), Assessment, tenant_id)
+        .where(Assessment.course_id == course_id, Assessment.name == body.name, Assessment.term == body.term)
+    )).scalar_one_or_none()
+    if existing:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"An assessment named '{body.name}' already exists for term '{body.term}' in this course."
+        )
     
     comp_type = body.component_type
     if body.rubric_id and not comp_type:
@@ -56,23 +67,46 @@ async def create_assessment(course_id: int, body: AssessmentIn,
         stmt = select(Rubric).where(Rubric.id == body.rubric_id).options(selectinload(Rubric.criteria))
         rubric_with_crit = (await session.execute(stmt)).scalar()
         
-        # Populate questions from criteria
+        # Populate questions from criteria safely
         if rubric_with_crit and rubric_with_crit.criteria:
-            for criterion in rubric_with_crit.criteria:
-                # Resolve the correct CO ID for the current course
-                crit_co = await require_owned(session, CO, criterion.co_id, tenant_id)
-                if crit_co.course_id != course_id:
-                    # Look up a CO in the current course with the same code (e.g. "CO1")
-                    same_code_stmt = select(CO).where(CO.course_id == course_id, CO.code == crit_co.code)
-                    matching_co = (await session.execute(same_code_stmt)).scalar()
-                    co_to_use_id = matching_co.id if matching_co else criterion.co_id
-                else:
-                    co_to_use_id = criterion.co_id
+            # Pre-fetch first available CO for fallback if criterion CO doesn't exist or match
+            first_co_stmt = scoped(select(CO), CO, tenant_id).where(CO.course_id == course_id)
+            default_co = (await session.execute(first_co_stmt)).scalars().first()
+
+            for idx, criterion in enumerate(rubric_with_crit.criteria, start=1):
+                co_to_use_id = None
+                if criterion.co_id:
+                    crit_co = (await session.execute(
+                        scoped(select(CO), CO, tenant_id).where(CO.id == criterion.co_id)
+                    )).scalar_one_or_none()
+
+                    if crit_co:
+                        if crit_co.course_id != course_id:
+                            # Look up a CO in the current course with the same code (e.g. "CO1")
+                            same_code_stmt = select(CO).where(CO.course_id == course_id, CO.code == crit_co.code)
+                            matching_co = (await session.execute(same_code_stmt)).scalar()
+                            co_to_use_id = matching_co.id if matching_co else (default_co.id if default_co else None)
+                        else:
+                            co_to_use_id = criterion.co_id
+
+                if not co_to_use_id:
+                    if default_co:
+                        co_to_use_id = default_co.id
+                    else:
+                        raise HTTPException(
+                            status.HTTP_400_BAD_REQUEST,
+                            "Course has no Course Outcomes (COs) defined to map rubric criteria."
+                        )
+
+                crit_name = criterion.name if criterion.name else f"Criterion {idx}"
+                q_number = crit_name[:110]
+                if len(rubric_with_crit.criteria) > 1:
+                    q_number = f"{q_number}_{idx}"
 
                 q = Question(
                     assessment_id=row.id,
                     co_id=co_to_use_id,
-                    number=criterion.name[:120],
+                    number=q_number,
                     max_marks=criterion.max_marks,
                     bloom=criterion.bloom,
                     text=criterion.description,
