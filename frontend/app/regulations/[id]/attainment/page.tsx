@@ -3,12 +3,13 @@ import { use, useCallback, useEffect, useState } from "react";
 import { PoAttainmentView, type PoAttainment, type PoRow } from "@/components/PoAttainmentView";
 import { PeoAttainmentView, type PeoAttainmentData } from "@/components/PeoAttainmentView";
 import { AttainmentTrendChart, type SnapshotItem } from "@/components/AttainmentTrendChart";
+import { FormulaConfigPanel } from "@/components/FormulaConfigPanel";
 import { api } from "@/lib/api";
 
 export default function PoAttainmentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const regId = Number(id);
-  const [activeTab, setActiveTab] = useState<"po" | "peo" | "trends">("po");
+  const [activeTab, setActiveTab] = useState<"po" | "peo" | "trends" | "config">("po");
 
   const [poData, setPoData] = useState<PoAttainment | null>(null);
   const [peoData, setPeoData] = useState<PeoAttainmentData | null>(null);
@@ -16,6 +17,7 @@ export default function PoAttainmentPage({ params }: { params: Promise<{ id: str
 
   const [directWeight, setDirectWeight] = useState(0.8);
   const [indirectWeight, setIndirectWeight] = useState(0.2);
+  const [targetLevel, setTargetLevel] = useState(2.0);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -26,10 +28,11 @@ export default function PoAttainmentPage({ params }: { params: Promise<{ id: str
       api.getAttainmentConfig(regId).catch(() => null),
     ]);
 
-    const dW = cfg?.direct_weight ?? 0.8;
-    const iW = cfg?.indirect_weight ?? 0.2;
+    const dW = cfg?.po_direct_weight ?? 0.8;
+    const iW = cfg?.po_indirect_weight ?? 0.2;
     setDirectWeight(dW);
     setIndirectWeight(iW);
+    setTargetLevel(cfg?.target_level ?? 2.0);
 
     const indirectMap: Record<number, any> = {};
     if (Array.isArray(indirectPos)) {
@@ -89,39 +92,39 @@ export default function PoAttainmentPage({ params }: { params: Promise<{ id: str
 
   if (error)
     return (
-      <main className="p-8 max-w-4xl mx-auto text-rose-400 font-bold bg-rose-950/20 border border-rose-800 rounded-3xl">
+      <main className="p-8 max-w-4xl mx-auto text-[#DC3545] font-bold bg-[#DC3545]/10 border border-[#DC3545]/35 rounded-3xl">
         Failed to load attainment data: {error}
       </main>
     );
 
   if (loading && !poData)
     return (
-      <main className="p-8 max-w-4xl mx-auto text-slate-400 animate-pulse font-mono text-xs">
+      <main className="p-8 max-w-4xl mx-auto text-slate-500 animate-pulse font-mono text-xs">
         Computing Direct & Indirect Outcome Attainment...
       </main>
     );
 
   return (
     <main className="p-6 md:p-10 max-w-5xl mx-auto space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-panel p-6 rounded-3xl border border-slate-800 shadow-2xl">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-panel p-6 rounded-3xl border border-slate-200 shadow-2xl">
         <div>
-          <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-2">
+          <h1 className="text-2xl font-black text-[#1e2432] tracking-tight flex items-center gap-2">
             🏆 Regulation Attainment & YoY Trend Suite
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Integrated Direct & Indirect Attainment for PO, PSO & PEO Outcomes with Historical Batch Snapshots
           </p>
         </div>
       </header>
 
       {/* Main Tab Navigation */}
-      <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+      <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
         <button
           onClick={() => setActiveTab("po")}
           className={`px-5 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === "po"
               ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
-              : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
+              : "bg-slate-50 text-slate-500 hover:text-[#1e2432] border border-slate-200"
           }`}
         >
           🎯 PO & PSO Attainment
@@ -132,7 +135,7 @@ export default function PoAttainmentPage({ params }: { params: Promise<{ id: str
           className={`px-5 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === "peo"
               ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-500/20"
-              : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
+              : "bg-slate-50 text-slate-500 hover:text-[#1e2432] border border-slate-200"
           }`}
         >
           🎓 PEO Attainment Engine
@@ -143,10 +146,21 @@ export default function PoAttainmentPage({ params }: { params: Promise<{ id: str
           className={`px-5 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === "trends"
               ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-500/20"
-              : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
+              : "bg-slate-50 text-slate-500 hover:text-[#1e2432] border border-slate-200"
           }`}
         >
-          📈 Historical YoY Trends & Snapshots
+          📈 Historical YoY Trends &amp; Snapshots
+        </button>
+
+        <button
+          onClick={() => setActiveTab("config")}
+          className={`px-5 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+            activeTab === "config"
+              ? "bg-[#423A8E] text-white shadow-lg"
+              : "bg-slate-50 text-slate-500 hover:text-[#1e2432] border border-slate-200"
+          }`}
+        >
+          ⚙️ Configure Formulas
         </button>
       </div>
 
@@ -156,11 +170,12 @@ export default function PoAttainmentPage({ params }: { params: Promise<{ id: str
           data={poData}
           directWeight={directWeight}
           indirectWeight={indirectWeight}
+          targetLevel={targetLevel}
         />
       )}
 
       {activeTab === "peo" && peoData && (
-        <PeoAttainmentView data={peoData} />
+        <PeoAttainmentView data={peoData} targetLevel={targetLevel} />
       )}
 
       {activeTab === "trends" && (
@@ -168,6 +183,15 @@ export default function PoAttainmentPage({ params }: { params: Promise<{ id: str
           regulationId={regId}
           snapshots={snapshots}
           onRefresh={loadAll}
+        />
+      )}
+
+      {activeTab === "config" && (
+        <FormulaConfigPanel
+          regulationId={regId}
+          onSaved={() => {
+            loadAll();
+          }}
         />
       )}
     </main>

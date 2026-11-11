@@ -56,6 +56,20 @@ async def list_students(regulation_id: int,
     return list((await session.execute(stmt)).scalars().all())
 
 
+@router.get("/students", response_model=list[StudentOut])
+async def list_all_students(
+    search: str | None = None,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(require_roles(Role.IQAC, Role.HOD, Role.FACULTY, perm="sis.profiles.view")),
+) -> list[Student]:
+    stmt = scoped(select(Student), Student, tenant_id)
+    if search:
+        stmt = stmt.where(Student.roll_no.ilike(f"%{search}%") | Student.name.ilike(f"%{search}%"))
+    stmt = stmt.order_by(Student.roll_no)
+    return list((await session.execute(stmt)).scalars().all())
+
+
 @router.get("/org/programs/{program_id}/active-roster")
 async def get_active_roster(program_id: int,
                             term: str | None = None,

@@ -41,3 +41,15 @@ class POPEOMap(Base, TenantMixin, TimestampMixin):
     id: Mapped[int] = mapped_column(primary_key=True)
     po_id: Mapped[int] = mapped_column(ForeignKey("pos.id"), index=True)
     peo_id: Mapped[int] = mapped_column(ForeignKey("peos.id"), index=True)
+
+
+class PEOMissionMap(Base, TenantMixin, TimestampMixin):
+    __tablename__ = "peo_mission_map"
+    __table_args__ = (UniqueConstraint("peo_id", "mission_code", name="uq_peo_mission"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    regulation_id: Mapped[int] = mapped_column(ForeignKey("regulations.id"), index=True)
+    peo_id: Mapped[int] = mapped_column(ForeignKey("peos.id", ondelete="CASCADE"), index=True)
+    mission_code: Mapped[str] = mapped_column(String(20))
+    weight: Mapped[int] = mapped_column(default=3)  # 1 = Low, 2 = Medium, 3 = High
+    rationale: Mapped[str | None] = mapped_column(Text, nullable=True)

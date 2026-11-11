@@ -1,12 +1,30 @@
+import re
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.enums import Role
-from app.models import PEO, PO, PSO, POPEOMap, Regulation
+from app.models import College, Department, PEO, PEOMissionMap, PO, POPEOMap, Program, PSO, Regulation
 from app.schemas.outcomes import (
-    PEOIn, PEOOut, POIn, POOut, POPEOMapIn, POPEOMapOut, PSOIn, PSOOut,
+    LoadPEOTemplateIn,
+    LoadPOTemplateIn,
+    LoadPSOTemplateIn,
+    MissionStatementItem,
+    PEOIn,
+    PEOOut,
+    PEOUpdateIn,
+    PEOMissionMapIn,
+    PEOMissionMapOut,
+    POIn,
+    POOut,
+    POUpdateIn,
+    POPEOMapIn,
+    POPEOMapOut,
+    PSOIn,
+    PSOOut,
+    PSOUpdateIn,
+    RegulationMissionsOut,
 )
 from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
 
@@ -14,6 +32,140 @@ router = APIRouter(tags=["outcomes"])
 _staff = require_roles(Role.IQAC, Role.HOD)
 _read_roles = require_roles(Role.IQAC, Role.HOD, Role.MODULE_COORDINATOR, Role.BOS, Role.FACULTY)
 
+
+UG_PEO_TEMPLATES = [
+    {
+        "code": "PEO1",
+        "statement": "Professional Career: Graduates will achieve successful careers in engineering and computing, applying core principles, scalable architectures, and analytical problem-solving skills."
+    },
+    {
+        "code": "PEO2",
+        "statement": "Higher Studies & Continuous Learning: Graduates will pursue advanced postgraduate studies, specialized certifications, and adapt to emerging scientific technologies through lifelong learning."
+    },
+    {
+        "code": "PEO3",
+        "statement": "Ethical Leadership & Multidisciplinary Teamwork: Graduates will demonstrate professional ethics, clear technical communication, and collaborative leadership in diverse global organizations."
+    },
+    {
+        "code": "PEO4",
+        "statement": "Innovation & Social Responsibility: Graduates will formulate sustainable technological innovations, engage in entrepreneurship, and address critical environmental and societal challenges."
+    }
+]
+
+PG_PEO_TEMPLATES = [
+    {
+        "code": "PEO1",
+        "statement": "Advanced Research & Domain Mastery: Postgraduates will apply deep theoretical foundations and specialized research methodologies to address complex domain-specific challenges."
+    },
+    {
+        "code": "PEO2",
+        "statement": "Innovation, Scholarship & Publications: Postgraduates will formulate novel algorithms, author peer-reviewed scholarly publications, and create patented intellectual property."
+    },
+    {
+        "code": "PEO3",
+        "statement": "Strategic & Ethical Leadership: Postgraduates will steer advanced R&D projects and academic initiatives with high professional integrity, mentorship, and societal consciousness."
+    }
+]
+
+UG_PO_TEMPLATES = [
+    {
+        "code": "PO1",
+        "statement": "Engineering Knowledge: Apply the knowledge of mathematics, science, engineering fundamentals, and an engineering specialization to the solution of complex engineering problems."
+    },
+    {
+        "code": "PO2",
+        "statement": "Problem Analysis: Identify, formulate, review research literature, and analyze complex engineering problems reaching substantiated conclusions using first principles of mathematics, natural sciences, and engineering sciences."
+    },
+    {
+        "code": "PO3",
+        "statement": "Design/Development of Solutions: Design solutions for complex engineering problems and design system components or processes that meet the specified needs with appropriate consideration for public health and safety, and cultural, societal, and environmental considerations."
+    },
+    {
+        "code": "PO4",
+        "statement": "Conduct Investigations of Complex Problems: Use research-based knowledge and research methods including design of experiments, analysis and interpretation of data, and synthesis of the information to provide valid conclusions."
+    },
+    {
+        "code": "PO5",
+        "statement": "Modern Tool Usage: Create, select, and apply appropriate techniques, resources, and modern engineering and IT tools including prediction and modeling to complex engineering activities with an understanding of the limitations."
+    },
+    {
+        "code": "PO6",
+        "statement": "The Engineer and Society: Apply reasoning informed by the contextual knowledge to assess societal, health, safety, legal and cultural issues and the consequent responsibilities relevant to the professional engineering practice."
+    },
+    {
+        "code": "PO7",
+        "statement": "Environment and Sustainability: Understand the impact of the professional engineering solutions in societal and environmental contexts, and demonstrate the knowledge of, and need for sustainable development."
+    },
+    {
+        "code": "PO8",
+        "statement": "Ethics: Apply ethical principles and commit to professional ethics and responsibilities and norms of the engineering practice."
+    },
+    {
+        "code": "PO9",
+        "statement": "Individual and Team Work: Function effectively as an individual, and as a member or leader in diverse teams, and in multidisciplinary settings."
+    },
+    {
+        "code": "PO10",
+        "statement": "Communication: Communicate effectively on complex engineering activities with the engineering community and with society at large, such as, being able to comprehend and write effective reports and design documentation, make effective presentations, and give and receive clear instructions."
+    },
+    {
+        "code": "PO11",
+        "statement": "Project Management and Finance: Demonstrate knowledge and understanding of the engineering and management principles and apply these to one’s own work, as a member and leader in a team, to manage projects and in multidisciplinary environments."
+    },
+    {
+        "code": "PO12",
+        "statement": "Life-long Learning: Recognize the need for, and have the preparation and ability to engage in independent and life-long learning in the broadest context of technological change."
+    }
+]
+
+PG_PO_TEMPLATES = [
+    {
+        "code": "PO1",
+        "statement": "Scholarship of Knowledge: Acquire in-depth knowledge of computing discipline, critically evaluate existing literature, and synthesize wider knowledge to solve advanced research problems."
+    },
+    {
+        "code": "PO2",
+        "statement": "Critical Problem Solving: Analyze complex technological and algorithmic challenges critically, making innovative decisions with intellectual rigor and empirical evidence."
+    },
+    {
+        "code": "PO3",
+        "statement": "Collaborative & Multidisciplinary Practice: Collaborate effectively within multidisciplinary engineering and scientific research teams to deliver impactful innovations."
+    },
+    {
+        "code": "PO4",
+        "statement": "Research Methodology: Formulate original research hypotheses, design rigorous experimental setups, evaluate statistical evidence, and author scholarly scientific literature."
+    },
+    {
+        "code": "PO5",
+        "statement": "Scientific Communication: Communicate advanced technical concepts effectively with clarity through scientific publications, peer-reviewed journals, and international conferences."
+    },
+    {
+        "code": "PO6",
+        "statement": "Lifelong Learning & Intellectual Property: Pursue self-directed lifelong learning, uphold professional integrity, and protect and commercialize intellectual property."
+    }
+]
+
+UG_PSO_TEMPLATES = [
+    {
+        "code": "PSO1",
+        "statement": "Software Engineering & Cloud Infrastructure: Analyze, architect, and deploy high-performance scalable software systems utilizing modern full-stack, distributed cloud, and microservices frameworks."
+    },
+    {
+        "code": "PSO2",
+        "statement": "Intelligent Systems & Algorithmic Design: Formulate and implement intelligent data-driven solutions using advanced data structures, machine learning algorithms, and secure computational models."
+    }
+]
+
+PG_PSO_TEMPLATES = [
+    {
+        "code": "PSO1",
+        "statement": "Deep Learning & Advanced Artificial Intelligence: Design, train, and optimize state-of-the-art deep neural networks and generative AI models for complex real-world perceptual and predictive tasks."
+    },
+    {
+        "code": "PSO2",
+        "statement": "Scalable Big Data Architecture: Architect end-to-end distributed data pipelines, streaming architectures, and high-throughput big data processing clusters."
+    }
+]
 
 
 async def _create(session, model, regulation_id, tenant_id, code, statement):
@@ -39,7 +191,52 @@ async def create_peo(regulation_id: int, body: PEOIn,
                      tenant_id: int = Depends(get_tenant_id),
                      session: AsyncSession = Depends(get_session),
                      _: object = Depends(_staff)) -> PEO:
-    return await _create(session, PEO, regulation_id, tenant_id, body.code, body.statement)
+    return await _create(session, PEO, regulation_id, tenant_id, body.code.strip(), body.statement.strip())
+
+
+@router.put("/regulations/{regulation_id}/peos/{peo_id}", response_model=PEOOut)
+async def update_peo(regulation_id: int, peo_id: int, body: PEOUpdateIn,
+                     tenant_id: int = Depends(get_tenant_id),
+                     session: AsyncSession = Depends(get_session),
+                     _: object = Depends(_staff)) -> PEO:
+    await require_owned(session, Regulation, regulation_id, tenant_id)
+    peo = await require_owned(session, PEO, peo_id, tenant_id)
+    if peo.regulation_id != regulation_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "PEO not in this regulation")
+    if body.code is not None:
+        peo.code = body.code.strip()
+    if body.statement is not None:
+        peo.statement = body.statement.strip()
+    await session.commit()
+    await session.refresh(peo)
+    return peo
+
+
+@router.post("/regulations/{regulation_id}/peos/template", response_model=list[PEOOut],
+             status_code=status.HTTP_201_CREATED)
+async def load_peo_template(regulation_id: int, body: LoadPEOTemplateIn,
+                           tenant_id: int = Depends(get_tenant_id),
+                           session: AsyncSession = Depends(get_session),
+                           _: object = Depends(_staff)) -> list[PEO]:
+    reg = await require_owned(session, Regulation, regulation_id, tenant_id)
+    program = await require_owned(session, Program, reg.program_id, tenant_id)
+    level = (body.level or program.level or "UG").upper()
+    templates = PG_PEO_TEMPLATES if level == "PG" else UG_PEO_TEMPLATES
+
+    existing_peos = await _list(session, PEO, regulation_id, tenant_id)
+    existing_codes = {p.code.upper() for p in existing_peos}
+
+    for item in templates:
+        if item["code"].upper() not in existing_codes:
+            new_peo = PEO(
+                regulation_id=regulation_id,
+                code=item["code"],
+                statement=item["statement"],
+                tenant_id=tenant_id
+            )
+            session.add(new_peo)
+    await session.commit()
+    return await _list(session, PEO, regulation_id, tenant_id)
 
 
 @router.get("/regulations/{regulation_id}/peos", response_model=list[PEOOut])
@@ -56,7 +253,34 @@ async def create_po(regulation_id: int, body: POIn,
                     tenant_id: int = Depends(get_tenant_id),
                     session: AsyncSession = Depends(get_session),
                     _: object = Depends(_staff)) -> PO:
-    return await _create(session, PO, regulation_id, tenant_id, body.code, body.statement)
+    return await _create(session, PO, regulation_id, tenant_id, body.code.strip(), body.statement.strip())
+
+
+@router.post("/regulations/{regulation_id}/pos/template", response_model=list[POOut],
+             status_code=status.HTTP_201_CREATED)
+async def load_po_template(regulation_id: int, body: LoadPOTemplateIn,
+                          tenant_id: int = Depends(get_tenant_id),
+                          session: AsyncSession = Depends(get_session),
+                          _: object = Depends(_staff)) -> list[PO]:
+    reg = await require_owned(session, Regulation, regulation_id, tenant_id)
+    program = await require_owned(session, Program, reg.program_id, tenant_id)
+    level = (body.level or program.level or "UG").upper()
+    templates = PG_PO_TEMPLATES if level == "PG" else UG_PO_TEMPLATES
+
+    existing_pos = await _list(session, PO, regulation_id, tenant_id)
+    existing_codes = {p.code.upper() for p in existing_pos}
+
+    for item in templates:
+        if item["code"].upper() not in existing_codes:
+            new_po = PO(
+                regulation_id=regulation_id,
+                code=item["code"],
+                statement=item["statement"],
+                tenant_id=tenant_id
+            )
+            session.add(new_po)
+    await session.commit()
+    return await _list(session, PO, regulation_id, tenant_id)
 
 
 @router.get("/regulations/{regulation_id}/pos", response_model=list[POOut])
@@ -73,7 +297,34 @@ async def create_pso(regulation_id: int, body: PSOIn,
                      tenant_id: int = Depends(get_tenant_id),
                      session: AsyncSession = Depends(get_session),
                      _: object = Depends(_staff)) -> PSO:
-    return await _create(session, PSO, regulation_id, tenant_id, body.code, body.statement)
+    return await _create(session, PSO, regulation_id, tenant_id, body.code.strip(), body.statement.strip())
+
+
+@router.post("/regulations/{regulation_id}/psos/template", response_model=list[PSOOut],
+             status_code=status.HTTP_201_CREATED)
+async def load_pso_template(regulation_id: int, body: LoadPSOTemplateIn,
+                           tenant_id: int = Depends(get_tenant_id),
+                           session: AsyncSession = Depends(get_session),
+                           _: object = Depends(_staff)) -> list[PSO]:
+    reg = await require_owned(session, Regulation, regulation_id, tenant_id)
+    program = await require_owned(session, Program, reg.program_id, tenant_id)
+    level = (body.level or program.level or "UG").upper()
+    templates = PG_PSO_TEMPLATES if level == "PG" else UG_PSO_TEMPLATES
+
+    existing_psos = await _list(session, PSO, regulation_id, tenant_id)
+    existing_codes = {p.code.upper() for p in existing_psos}
+
+    for item in templates:
+        if item["code"].upper() not in existing_codes:
+            new_pso = PSO(
+                regulation_id=regulation_id,
+                code=item["code"],
+                statement=item["statement"],
+                tenant_id=tenant_id
+            )
+            session.add(new_pso)
+    await session.commit()
+    return await _list(session, PSO, regulation_id, tenant_id)
 
 
 @router.get("/regulations/{regulation_id}/psos", response_model=list[PSOOut])
@@ -120,6 +371,68 @@ async def list_po_peo_map(regulation_id: int,
     return list((await session.execute(stmt)).scalars().all())
 
 
+@router.post("/regulations/{regulation_id}/po-peo-map/auto", response_model=list[POPEOMapOut])
+async def auto_map_po_peo(regulation_id: int,
+                          tenant_id: int = Depends(get_tenant_id),
+                          session: AsyncSession = Depends(get_session),
+                          _: object = Depends(_staff)) -> list[POPEOMap]:
+    reg = await require_owned(session, Regulation, regulation_id, tenant_id)
+    program = await require_owned(session, Program, reg.program_id, tenant_id)
+    level = (program.level or "UG").upper()
+
+    pos = await _list(session, PO, regulation_id, tenant_id)
+    peos = await _list(session, PEO, regulation_id, tenant_id)
+    po_by_code = {p.code.upper(): p.id for p in pos}
+    peo_by_code = {p.code.upper(): p.id for p in peos}
+
+    ug_alignments = {
+        "PO1": ["PEO1", "PEO2"],
+        "PO2": ["PEO1", "PEO2"],
+        "PO3": ["PEO1", "PEO4"],
+        "PO4": ["PEO2", "PEO4"],
+        "PO5": ["PEO1", "PEO2"],
+        "PO6": ["PEO3", "PEO4"],
+        "PO7": ["PEO4"],
+        "PO8": ["PEO3"],
+        "PO9": ["PEO3"],
+        "PO10": ["PEO1", "PEO3"],
+        "PO11": ["PEO1", "PEO3"],
+        "PO12": ["PEO2"],
+    }
+
+    pg_alignments = {
+        "PO1": ["PEO1", "PEO2"],
+        "PO2": ["PEO1", "PEO2"],
+        "PO3": ["PEO3"],
+        "PO4": ["PEO1", "PEO2"],
+        "PO5": ["PEO2", "PEO3"],
+        "PO6": ["PEO1", "PEO2", "PEO3"],
+    }
+
+    alignments = pg_alignments if level == "PG" else ug_alignments
+
+    # Query existing mappings
+    existing_stmt = (scoped(select(POPEOMap), POPEOMap, tenant_id)
+                     .join(PO, PO.id == POPEOMap.po_id)
+                     .where(PO.regulation_id == regulation_id))
+    existing_maps = (await session.execute(existing_stmt)).scalars().all()
+    existing_pairs = {(m.po_id, m.peo_id) for m in existing_maps}
+
+    for po_code, target_peos in alignments.items():
+        po_id = po_by_code.get(po_code)
+        if not po_id:
+            continue
+        for peo_code in target_peos:
+            peo_id = peo_by_code.get(peo_code)
+            if peo_id and (po_id, peo_id) not in existing_pairs:
+                session.add(POPEOMap(po_id=po_id, peo_id=peo_id, tenant_id=tenant_id))
+                existing_pairs.add((po_id, peo_id))
+
+    await session.commit()
+    return await list_po_peo_map(regulation_id, tenant_id, session, None)
+
+
+
 @router.delete("/regulations/{regulation_id}/peos/{peo_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_peo(regulation_id: int, peo_id: int,
                      tenant_id: int = Depends(get_tenant_id),
@@ -146,6 +459,42 @@ async def delete_po(regulation_id: int, po_id: int,
     await session.commit()
 
 
+@router.put("/regulations/{regulation_id}/pos/{po_id}", response_model=POOut)
+async def update_po(regulation_id: int, po_id: int, body: POUpdateIn,
+                    tenant_id: int = Depends(get_tenant_id),
+                    session: AsyncSession = Depends(get_session),
+                    _: object = Depends(_staff)) -> PO:
+    await require_owned(session, Regulation, regulation_id, tenant_id)
+    po = await require_owned(session, PO, po_id, tenant_id)
+    if po.regulation_id != regulation_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "PO not in this regulation")
+    if body.code is not None:
+        po.code = body.code.strip()
+    if body.statement is not None:
+        po.statement = body.statement.strip()
+    await session.commit()
+    await session.refresh(po)
+    return po
+
+
+@router.put("/regulations/{regulation_id}/psos/{pso_id}", response_model=PSOOut)
+async def update_pso(regulation_id: int, pso_id: int, body: PSOUpdateIn,
+                     tenant_id: int = Depends(get_tenant_id),
+                     session: AsyncSession = Depends(get_session),
+                     _: object = Depends(_staff)) -> PSO:
+    await require_owned(session, Regulation, regulation_id, tenant_id)
+    pso = await require_owned(session, PSO, pso_id, tenant_id)
+    if pso.regulation_id != regulation_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "PSO not in this regulation")
+    if body.code is not None:
+        pso.code = body.code.strip()
+    if body.statement is not None:
+        pso.statement = body.statement.strip()
+    await session.commit()
+    await session.refresh(pso)
+    return pso
+
+
 @router.delete("/regulations/{regulation_id}/psos/{pso_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_pso(regulation_id: int, pso_id: int,
                      tenant_id: int = Depends(get_tenant_id),
@@ -157,6 +506,144 @@ async def delete_pso(regulation_id: int, pso_id: int,
         raise HTTPException(status.HTTP_404_NOT_FOUND, "PSO not in this regulation")
     await session.delete(pso)
     await session.commit()
+
+
+def _parse_mission_statements(raw_text: str | None) -> list[MissionStatementItem]:
+    if not raw_text:
+        return []
+    lines = [line.strip() for line in raw_text.splitlines() if line.strip()]
+    results: list[MissionStatementItem] = []
+    idx = 1
+    for line in lines:
+        m = re.match(r"^(?:M(?:ission)?\s*(\d+)[\s:.-]+|(\d+)[\s:.-]+)(.*)$", line, re.IGNORECASE)
+        if m:
+            num = m.group(1) or m.group(2)
+            code = f"M{num}"
+            content = m.group(3).strip()
+            results.append(MissionStatementItem(code=code, statement=content if content else line))
+        else:
+            results.append(MissionStatementItem(code=f"M{idx}", statement=line))
+            idx += 1
+    return results
+
+
+@router.get("/regulations/{regulation_id}/missions", response_model=RegulationMissionsOut)
+async def get_regulation_missions(regulation_id: int,
+                                  tenant_id: int = Depends(get_tenant_id),
+                                  session: AsyncSession = Depends(get_session),
+                                  _: object = Depends(_read_roles)) -> RegulationMissionsOut:
+    reg = await require_owned(session, Regulation, regulation_id, tenant_id)
+    prog = await require_owned(session, Program, reg.program_id, tenant_id)
+    dept = await require_owned(session, Department, prog.department_id, tenant_id)
+    college = (await session.execute(select(College).where(College.id == dept.tenant_id))).scalar_one_or_none()
+    college_mission = college.mission if college else None
+
+    # Use department mission as primary anchor for NBA Criterion 1.5; fallback to program
+    source_mission = dept.mission or prog.mission or college_mission or ""
+    parsed = _parse_mission_statements(source_mission)
+    if not parsed and (dept.mission or prog.mission):
+        raw = dept.mission or prog.mission or ""
+        parsed = [MissionStatementItem(code="M1", statement=raw)]
+
+    return RegulationMissionsOut(
+        regulation_id=reg.id,
+        program_id=prog.id,
+        program_name=prog.name,
+        level=prog.level,
+        department_id=dept.id,
+        department_name=dept.name,
+        college_mission=college_mission,
+        department_mission=dept.mission,
+        program_mission=prog.mission,
+        parsed_statements=parsed
+    )
+
+
+@router.get("/regulations/{regulation_id}/peo-mission-map", response_model=list[PEOMissionMapOut])
+async def list_peo_mission_map(regulation_id: int,
+                              tenant_id: int = Depends(get_tenant_id),
+                              session: AsyncSession = Depends(get_session),
+                              _: object = Depends(_read_roles)) -> list[PEOMissionMap]:
+    await require_owned(session, Regulation, regulation_id, tenant_id)
+    stmt = (
+        scoped(select(PEOMissionMap), PEOMissionMap, tenant_id)
+        .where(PEOMissionMap.regulation_id == regulation_id)
+        .order_by(PEOMissionMap.peo_id, PEOMissionMap.mission_code)
+    )
+    return list((await session.execute(stmt)).scalars().all())
+
+
+@router.post("/regulations/{regulation_id}/peo-mission-map", response_model=PEOMissionMapOut)
+async def save_peo_mission_weight(regulation_id: int, body: PEOMissionMapIn,
+                                 tenant_id: int = Depends(get_tenant_id),
+                                 session: AsyncSession = Depends(get_session),
+                                 _: object = Depends(_staff)) -> PEOMissionMap:
+    await require_owned(session, Regulation, regulation_id, tenant_id)
+    peo = await require_owned(session, PEO, body.peo_id, tenant_id)
+    if peo.regulation_id != regulation_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "PEO not in this regulation")
+
+    existing = (await session.execute(
+        scoped(select(PEOMissionMap), PEOMissionMap, tenant_id)
+        .where(PEOMissionMap.peo_id == body.peo_id, PEOMissionMap.mission_code == body.mission_code)
+    )).scalar_one_or_none()
+
+    if body.weight <= 0:
+        if existing:
+            await session.delete(existing)
+            await session.commit()
+        raise HTTPException(status.HTTP_200_OK, "Mapping cleared")
+
+    if existing:
+        existing.weight = body.weight
+        existing.rationale = body.rationale
+        await session.commit()
+        await session.refresh(existing)
+        return existing
+    else:
+        new_map = PEOMissionMap(
+            regulation_id=regulation_id,
+            peo_id=body.peo_id,
+            mission_code=body.mission_code,
+            weight=body.weight,
+            rationale=body.rationale,
+            tenant_id=tenant_id
+        )
+        session.add(new_map)
+        await session.commit()
+        await session.refresh(new_map)
+        return new_map
+
+
+@router.delete("/regulations/{regulation_id}/peo-mission-map/{peo_id}/{mission_code}",
+               status_code=status.HTTP_204_NO_CONTENT)
+async def delete_peo_mission_weight(regulation_id: int, peo_id: int, mission_code: str,
+                                   tenant_id: int = Depends(get_tenant_id),
+                                   session: AsyncSession = Depends(get_session),
+                                   _: object = Depends(_staff)):
+    await require_owned(session, Regulation, regulation_id, tenant_id)
+    existing = (await session.execute(
+        scoped(select(PEOMissionMap), PEOMissionMap, tenant_id)
+        .where(PEOMissionMap.peo_id == peo_id, PEOMissionMap.mission_code == mission_code)
+    )).scalar_one_or_none()
+    if existing:
+        await session.delete(existing)
+        await session.commit()
+
+
+@router.delete("/regulations/{regulation_id}/po-peo-map/{po_id}/{peo_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_po_peo_map(regulation_id: int, po_id: int, peo_id: int,
+                            tenant_id: int = Depends(get_tenant_id),
+                            session: AsyncSession = Depends(get_session),
+                            _: object = Depends(_staff)):
+    await require_owned(session, Regulation, regulation_id, tenant_id)
+    existing = (await session.execute(
+        scoped(select(POPEOMap), POPEOMap, tenant_id)
+        .where(POPEOMap.po_id == po_id, POPEOMap.peo_id == peo_id)
+    )).scalar_one_or_none()
+    if existing:
+        await session.delete(existing)
+        await session.commit()
 from app.agent.llm import get_llm_client
 from app.models import Course, CO, Program
 from app.schemas.outcomes import GapAnalysisRequest, GapAnalysisResponse

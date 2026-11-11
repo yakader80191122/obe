@@ -109,5 +109,49 @@ describe("AuthGuard", () => {
       expect(replace).not.toHaveBeenCalled();
     }
   });
+
+  it("allows STUDENT_PORTAL / PARENT_PORTAL users on their own /students/[id] profile and self-service pages", async () => {
+    const allowedPaths = ["/dashboard", "/students/42", "/timetable", "/library", "/campus-services", "/welfare"];
+    for (const path of allowedPaths) {
+      replace.mockClear();
+      pathnameMock.mockReturnValue(path);
+      meMock.mockResolvedValue({
+        role: "faculty",
+        portal_scope: "STUDENT",
+        linked_student_id: 42,
+      });
+      render(<AuthGuard><div>child</div></AuthGuard>);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(replace).not.toHaveBeenCalled();
+    }
+  });
+
+  it("blocks STUDENT_PORTAL / PARENT_PORTAL users from other students or staff/admin pages", async () => {
+    const blockedPaths = ["/students/99", "/students", "/org", "/users", "/hr", "/finance"];
+    for (const path of blockedPaths) {
+      replace.mockClear();
+      pathnameMock.mockReturnValue(path);
+      meMock.mockResolvedValue({
+        role: "faculty",
+        portal_scope: "PARENT",
+        linked_student_id: 42,
+      });
+      render(<AuthGuard><div>child</div></AuthGuard>);
+      await waitFor(() => expect(replace).toHaveBeenCalledWith("/students/42"));
+    }
+  });
+
+  it("allows CUSTOM_STAFF on /students when sis.profiles.view permission is granted", async () => {
+    replace.mockClear();
+    pathnameMock.mockReturnValue("/students");
+    meMock.mockResolvedValue({
+      role: "faculty",
+      portal_scope: "CUSTOM_STAFF",
+      permissions: ["library.catalog.manage", "sis.profiles.view"],
+    });
+    render(<AuthGuard><div>child</div></AuthGuard>);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(replace).not.toHaveBeenCalled();
+  });
 });
 

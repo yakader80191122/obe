@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { api } from "@/lib/api";
 
 interface QuestionInput {
@@ -148,47 +149,55 @@ export default function SurveysPage() {
 
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-2">
+          <h1 className="text-2xl font-black text-[#1e2432] tracking-tight flex items-center gap-2">
             📋 Indirect Attainment Surveys
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-slate-500 mt-1">
             Build Likert 1–5 scale surveys for Course Exit, Graduate Exit, Alumni & Employer feedback.
           </p>
         </div>
 
-        <button
-          onClick={() => setShowModal(true)}
-          className="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-sm rounded-xl shadow-lg shadow-blue-500/25 transition-all flex items-center gap-2"
-        >
-          <span>➕</span> Create New Survey
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/attainment?tab=config"
+            className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-[#423A8E] font-bold text-xs transition-all flex items-center gap-1.5"
+          >
+            <span>⚙️</span> Configure Indirect Formula
+          </Link>
+          <button
+            onClick={() => setShowModal(true)}
+            className="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-sm rounded-xl shadow-lg shadow-blue-500/25 transition-all flex items-center gap-2"
+          >
+            <span>➕</span> Create New Survey
+          </button>
+        </div>
       </div>
 
       {error && (
         <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold flex items-center justify-between">
           <span>⚠️ {error}</span>
-          <button onClick={() => setError("")} className="text-red-400 hover:text-white">✕</button>
+          <button onClick={() => setError("")} className="text-red-400 hover:text-[#1e2432]">✕</button>
         </div>
       )}
 
       {success && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-semibold flex items-center justify-between">
+        <div className="p-4 rounded-xl bg-[#198754]/10 border border-[#198754]/30 text-[#198754] text-sm font-semibold flex items-center justify-between">
           <span>✅ {success}</span>
-          <button onClick={() => setSuccess("")} className="text-emerald-400 hover:text-white">✕</button>
+          <button onClick={() => setSuccess("")} className="text-[#198754] hover:text-[#1e2432]">✕</button>
         </div>
       )}
 
       {/* Survey Cards */}
       {loading ? (
-        <div className="p-12 text-center text-slate-400 animate-pulse">Loading surveys...</div>
+        <div className="p-12 text-center text-slate-500 animate-pulse">Loading surveys...</div>
       ) : surveys.length === 0 ? (
-        <div className="p-12 text-center bg-slate-900/50 border border-slate-800 rounded-2xl">
-          <p className="text-slate-400 text-base font-medium">No indirect attainment surveys created yet.</p>
+        <div className="p-12 text-center bg-slate-50 border border-slate-200 rounded-2xl">
+          <p className="text-slate-500 text-base font-medium">No indirect attainment surveys created yet.</p>
           <button
             onClick={() => setShowModal(true)}
-            className="mt-4 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-blue-400 font-semibold text-sm rounded-xl transition-all"
+            className="mt-4 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-[#0D6EFD] font-semibold text-sm rounded-xl transition-all"
           >
             Create Your First Survey
           </button>
@@ -200,48 +209,48 @@ export default function SurveysPage() {
             return (
               <div
                 key={s.id}
-                className="bg-slate-900/80 border border-slate-800 hover:border-slate-700/80 rounded-2xl p-5 space-y-4 shadow-xl flex flex-col justify-between transition-all"
+                className="bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-2xl p-5 space-y-4 shadow-xl flex flex-col justify-between transition-all"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-1 text-[11px] font-extrabold uppercase rounded-lg bg-blue-500/15 text-blue-400 border border-blue-500/30">
+                    <span className="px-2.5 py-1 text-[11px] font-extrabold uppercase rounded-lg bg-[#0D6EFD]/10 text-[#0D6EFD] border border-blue-500/30">
                       {s.kind.replace("_", " ")}
                     </span>
                     <span
                       className={`px-2.5 py-1 text-[11px] font-extrabold uppercase rounded-lg border ${
                         isPub
-                          ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                          : "bg-slate-800 text-slate-400 border-slate-700"
+                          ? "bg-[#198754]/10 text-[#198754] border-[#198754]/30"
+                          : "bg-slate-100 text-slate-500 border-slate-300"
                       }`}
                     >
                       {s.status}
                     </span>
                   </div>
 
-                  <h3 className="text-lg font-bold text-white tracking-tight">{s.title}</h3>
+                  <h3 className="text-lg font-bold text-[#1e2432] tracking-tight">{s.title}</h3>
                   {s.description && (
-                    <p className="text-xs text-slate-400 line-clamp-2">{s.description}</p>
+                    <p className="text-xs text-slate-500 line-clamp-2">{s.description}</p>
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-slate-800/80 space-y-3">
-                  <div className="flex items-center justify-between text-xs text-slate-400 font-medium">
+                <div className="pt-3 border-t border-slate-200 space-y-3">
+                  <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
                     <span>Questions: {s.questions?.length || 0}</span>
-                    <span>Responses: <strong className="text-emerald-400 font-bold">{s.response_count || 0}</strong></span>
+                    <span>Responses: <strong className="text-[#198754] font-bold">{s.response_count || 0}</strong></span>
                   </div>
 
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => copyPublicUrl(s.id)}
-                        className="flex-1 py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5"
+                        className="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5"
                       >
                         🔗 Copy Link
                       </button>
                       <button
                         onClick={() => handleDispatch(s.id, s.title)}
                         disabled={dispatchingId === s.id}
-                        className="flex-1 py-2 px-3 bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5"
+                        className="flex-1 py-2 px-3 bg-[#423A8E]/10 hover:bg-[#423A8E]/20 text-[#423A8E] border border-[#423A8E]/30 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5"
                         title="Dispatch survey link to enrolled students via SMS & Email"
                       >
                         {dispatchingId === s.id ? "Sending..." : "📱 Dispatch SMS/Email"}
@@ -251,7 +260,7 @@ export default function SurveysPage() {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleViewResponses(s)}
-                        className="flex-1 py-2 px-3 bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 border border-blue-500/30 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5"
+                        className="flex-1 py-2 px-3 bg-[#0D6EFD]/10 hover:bg-[#0D6EFD]/10 text-[#0D6EFD] border border-blue-500/30 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5"
                       >
                         👥 View Responses ({s.response_count || 0})
                       </button>
@@ -259,8 +268,8 @@ export default function SurveysPage() {
                         onClick={() => toggleStatus(s.id, s.status)}
                         className={`py-2 px-3 font-bold text-xs rounded-xl transition-all ${
                           isPub
-                            ? "bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30"
-                            : "bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30"
+                            ? "bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 border border-amber-500/30"
+                            : "bg-[#198754]/10 hover:bg-emerald-500/25 text-[#198754] border border-[#198754]/30"
                         }`}
                       >
                         {isPub ? "Close" : "Publish"}
@@ -283,27 +292,27 @@ export default function SurveysPage() {
 
       {/* Modal for Viewing Responses */}
       {responsesModalSurvey && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-3xl p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 bg-slate-50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl w-full max-w-3xl p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div>
-                <h2 className="text-lg font-bold text-white">
+                <h2 className="text-lg font-bold text-[#1e2432]">
                   Responses for "{responsesModalSurvey.title}"
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500">
                   Total Submissions: {responsesList.length}
                 </p>
               </div>
               <button
                 onClick={() => setResponsesModalSurvey(null)}
-                className="text-slate-400 hover:text-white"
+                className="text-slate-500 hover:text-[#1e2432]"
               >
                 ✕
               </button>
             </div>
 
             {responsesLoading ? (
-              <div className="p-8 text-center text-slate-400 animate-pulse">
+              <div className="p-8 text-center text-slate-500 animate-pulse">
                 Loading responses...
               </div>
             ) : responsesList.length === 0 ? (
@@ -314,7 +323,7 @@ export default function SurveysPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-800 text-slate-400 uppercase font-bold">
+                    <tr className="border-b border-slate-200 text-slate-500 uppercase font-bold">
                       <th className="py-2.5 px-3">#</th>
                       <th className="py-2.5 px-3">Respondent Name</th>
                       <th className="py-2.5 px-3">Email</th>
@@ -322,7 +331,7 @@ export default function SurveysPage() {
                       <th className="py-2.5 px-3">Ratings Summary</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/40">
+                  <tbody className="divide-y divide-slate-200">
                     {responsesList.map((r: any, idx: number) => {
                       const avgScore =
                         r.answers && r.answers.length > 0
@@ -333,19 +342,19 @@ export default function SurveysPage() {
                           : "—";
 
                       return (
-                        <tr key={r.id} className="hover:bg-slate-800/20">
-                          <td className="py-3 px-3 text-slate-400 font-mono">{idx + 1}</td>
-                          <td className="py-3 px-3 font-bold text-white">
+                        <tr key={r.id} className="hover:bg-slate-100">
+                          <td className="py-3 px-3 text-slate-500 font-mono">{idx + 1}</td>
+                          <td className="py-3 px-3 font-bold text-[#1e2432]">
                             {r.respondent_name || "Anonymous Student"}
                           </td>
-                          <td className="py-3 px-3 text-slate-300 font-mono">
+                          <td className="py-3 px-3 text-slate-700 font-mono">
                             {r.respondent_email || "N/A"}
                           </td>
-                          <td className="py-3 px-3 text-slate-400 font-mono">
+                          <td className="py-3 px-3 text-slate-500 font-mono">
                             {new Date(r.created_at).toLocaleDateString()}
                           </td>
                           <td className="py-3 px-3">
-                            <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold font-mono">
+                            <span className="px-2 py-0.5 rounded-lg bg-[#198754]/10 text-[#198754] border border-[#198754]/30 font-bold font-mono">
                               Avg Likert: {avgScore} / 5.0
                             </span>
                           </td>
@@ -357,10 +366,10 @@ export default function SurveysPage() {
               </div>
             )}
 
-            <div className="flex justify-end pt-3 border-t border-slate-800">
+            <div className="flex justify-end pt-3 border-t border-slate-200">
               <button
                 onClick={() => setResponsesModalSurvey(null)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl"
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl"
               >
                 Close
               </button>
@@ -374,33 +383,33 @@ export default function SurveysPage() {
 
       {/* Modal for Creating New Survey */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h2 className="text-lg font-bold text-white">Create Indirect Attainment Survey</h2>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-white">✕</button>
+        <div className="fixed inset-0 z-50 bg-slate-50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl w-full max-w-2xl p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h2 className="text-lg font-bold text-[#1e2432]">Create Indirect Attainment Survey</h2>
+              <button onClick={() => setShowModal(false)} className="text-slate-500 hover:text-[#1e2432]">✕</button>
             </div>
 
             <form onSubmit={handleCreate} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Survey Title</label>
+                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Survey Title</label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Course Exit Survey - CS501"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-[#1e2432] focus:outline-none focus:border-blue-500"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Survey Type</label>
+                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Survey Type</label>
                   <select
                     value={kind}
                     onChange={(e) => setKind(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-[#1e2432] focus:outline-none focus:border-blue-500"
                   >
                     <option value="course_exit">Course Exit Survey</option>
                     <option value="graduate_exit">Graduate Exit Survey</option>
@@ -410,13 +419,13 @@ export default function SurveysPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 uppercase mb-1">Description (Optional)</label>
+                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Description (Optional)</label>
                   <input
                     type="text"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Brief description for respondents"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-[#1e2432] focus:outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
@@ -424,11 +433,11 @@ export default function SurveysPage() {
               {/* Survey Questions Section */}
               <div className="space-y-3 pt-2">
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-bold text-slate-300 uppercase">Survey Questions (Likert 1-5 Rating)</label>
+                  <label className="block text-xs font-bold text-slate-700 uppercase">Survey Questions (Likert 1-5 Rating)</label>
                   <button
                     type="button"
                     onClick={addQuestion}
-                    className="text-xs text-blue-400 font-bold hover:underline"
+                    className="text-xs text-[#0D6EFD] font-bold hover:underline"
                   >
                     + Add Question
                   </button>
@@ -442,7 +451,7 @@ export default function SurveysPage() {
                       value={q.prompt}
                       onChange={(e) => updateQuestion(idx, e.target.value)}
                       placeholder="e.g. Rate your confidence in designing algorithms (1 = Poor, 5 = Excellent)"
-                      className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                      className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm text-[#1e2432] focus:outline-none focus:border-blue-500"
                       required
                     />
                     {questions.length > 1 && (
@@ -458,17 +467,17 @@ export default function SurveysPage() {
                 ))}
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm rounded-xl"
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-xl"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm rounded-xl shadow-lg shadow-blue-500/25"
+                  className="px-5 py-2 bg-[#0D6EFD] hover:bg-[#0b5ed7] text-white font-bold text-sm rounded-xl shadow-lg shadow-blue-500/25"
                 >
                   Save & Draft Survey
                 </button>

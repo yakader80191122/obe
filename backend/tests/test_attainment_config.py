@@ -90,3 +90,35 @@ async def test_put_config_rejects_out_of_range_target_level(client, reg1):
     r = await client.put(f"/regulations/{reg1['regulation']}/attainment-config",
                          json={"target_level": 4})
     assert r.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_custom_formulas_and_presets_roundtrip(client, reg1):
+    await login(client, "iqac@alpha.edu")
+    r_presets = await client.get("/attainment/formula-presets")
+    assert r_presets.status_code == 200
+    keys = {p["key"] for p in r_presets.json()}
+    assert {"nba_default", "continuous_proportional", "nba_scaled_po", "credit_weighted_40_60"} <= keys
+
+    url = f"/regulations/{reg1['regulation']}/attainment-config"
+    r_save = await client.put(
+        url,
+        json={
+            "direct_scale": "continuous",
+            "po_formula": "nba_scaled",
+            "po_direct_weight": 0.7,
+            "po_indirect_weight": 0.3,
+            "indirect_method": "linear_mean",
+            "indirect_likert_max": 4,
+            "indirect_min_rating": 3,
+        },
+    )
+    assert r_save.status_code == 200, r_save.text
+    saved = r_save.json()
+    assert saved["direct_scale"] == "continuous"
+    assert saved["po_formula"] == "nba_scaled"
+    assert saved["po_direct_weight"] == 0.7
+    assert saved["po_indirect_weight"] == 0.3
+    assert saved["indirect_method"] == "linear_mean"
+    assert saved["indirect_likert_max"] == 4
+    assert saved["indirect_min_rating"] == 3

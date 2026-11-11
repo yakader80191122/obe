@@ -16,6 +16,69 @@ router = APIRouter(tags=["attainment"])
 _staff = require_roles(Role.IQAC, Role.HOD, Role.FACULTY)
 _config_writer = require_roles(Role.IQAC)
 
+FORMULA_PRESETS = [
+    {
+        "key": "nba_default",
+        "label": "Default NBA Standard (Currently Active)",
+        "description": "% students >= 60% mapped to Levels 1/2/3 (50/60/70), 20:80 CIE-SEE, Weighted PO Rollup, 80:20 Direct/Indirect.",
+        "config": AttainmentConfigIn().model_dump(),
+    },
+    {
+        "key": "continuous_proportional",
+        "label": "Continuous Proportional (0.00 - 3.00)",
+        "description": "Computes exact decimal levels proportionally from passing % and Likert mean without coarse 1/2/3 jumps.",
+        "config": AttainmentConfigIn(
+            direct_scale="continuous",
+            indirect_method="linear_mean",
+            internal_weight=0.3,
+            external_weight=0.7,
+        ).model_dump(),
+    },
+    {
+        "key": "nba_scaled_po",
+        "label": "NBA Scaled 3-Point Matrix (w/3)",
+        "description": "Classic NBA formula where CO->PO weights 1, 2, 3 pass 33%, 67%, 100% of CO level across mapped COs.",
+        "config": AttainmentConfigIn(
+            po_formula="nba_scaled",
+            internal_weight=0.25,
+            external_weight=0.75,
+        ).model_dump(),
+    },
+    {
+        "key": "credit_weighted_40_60",
+        "label": "Autonomous Credit-Weighted (40% CIE / 60% SEE)",
+        "description": "40:60 CIE-SEE split, 50% student target benchmark, Credit-weighted PO rollup, % respondents >= 4 Likert.",
+        "config": AttainmentConfigIn(
+            target_pct=50.0,
+            l1_min=45.0,
+            l2_min=55.0,
+            l3_min=70.0,
+            internal_weight=0.4,
+            external_weight=0.6,
+            po_formula="credit_weighted",
+            indirect_method="threshold_pct_band",
+            indirect_min_rating=4,
+        ).model_dump(),
+    },
+]
+
+
+@router.get("/attainment/formula-presets")
+async def get_formula_presets(_: object = Depends(_staff)) -> list[dict]:
+    """Return built-in OBE calculation formula presets alongside default institutional rule."""
+    return [
+        {
+            "key": p["key"],
+            "label": p["label"],
+            "description": p["description"],
+            "config": {
+                **p["config"],
+                "method": p["config"]["method"].value if hasattr(p["config"]["method"], "value") else p["config"]["method"],
+            },
+        }
+        for p in FORMULA_PRESETS
+    ]
+
 
 @router.get("/regulations/{regulation_id}/attainment-config", response_model=AttainmentConfigOut)
 async def get_config(regulation_id: int,

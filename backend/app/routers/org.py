@@ -21,11 +21,14 @@ from app.models import (
     Regulation,
     Student,
 )
+from app.models.org import infer_program_duration
 from app.schemas.org import (
     DepartmentIn,
     DepartmentOut,
+    DepartmentUpdateIn,
     ProgramIn,
     ProgramOut,
+    ProgramUpdateIn,
     RegulationIn,
     RegulationOut,
 )
@@ -43,8 +46,42 @@ async def create_department(
     session: AsyncSession = Depends(get_session),
     _: object = Depends(_staff),
 ) -> Department:
-    dept = Department(name=body.name, code=body.code, tenant_id=tenant_id)
+    dept = Department(
+        name=body.name,
+        code=body.code,
+        vision=body.vision,
+        mission=body.mission,
+        tenant_id=tenant_id,
+    )
     session.add(dept)
+    await session.commit()
+    await session.refresh(dept)
+    return dept
+
+
+@router.patch("/departments/{department_id}", response_model=DepartmentOut)
+async def update_department(
+    department_id: int,
+    body: DepartmentUpdateIn,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(_staff),
+) -> Department:
+    dept = (
+        await session.execute(
+            scoped(select(Department), Department, tenant_id).where(Department.id == department_id)
+        )
+    ).scalar_one_or_none()
+    if dept is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Department not found")
+    if body.name is not None:
+        dept.name = body.name
+    if body.code is not None:
+        dept.code = body.code
+    if body.vision is not None:
+        dept.vision = body.vision
+    if body.mission is not None:
+        dept.mission = body.mission
     await session.commit()
     await session.refresh(dept)
     return dept
@@ -83,8 +120,49 @@ async def create_program(
     ).scalar_one_or_none()
     if dept is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Department not found")
-    prog = Program(name=body.name, department_id=body.department_id, tenant_id=tenant_id)
+    prog = Program(
+        name=body.name,
+        department_id=body.department_id,
+        level=body.level.upper() if body.level else "UG",
+        degree=body.degree,
+        duration_years=body.duration_years or infer_program_duration(body.level, body.degree),
+        vision=body.vision,
+        mission=body.mission,
+        tenant_id=tenant_id,
+    )
     session.add(prog)
+    await session.commit()
+    await session.refresh(prog)
+    return prog
+
+
+@router.patch("/programs/{program_id}", response_model=ProgramOut)
+async def update_program(
+    program_id: int,
+    body: ProgramUpdateIn,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(_staff),
+) -> Program:
+    prog = (
+        await session.execute(
+            scoped(select(Program), Program, tenant_id).where(Program.id == program_id)
+        )
+    ).scalar_one_or_none()
+    if prog is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Program not found")
+    if body.name is not None:
+        prog.name = body.name
+    if body.level is not None:
+        prog.level = body.level.upper()
+    if body.degree is not None:
+        prog.degree = body.degree
+    if body.duration_years is not None:
+        prog.duration_years = body.duration_years
+    if body.vision is not None:
+        prog.vision = body.vision
+    if body.mission is not None:
+        prog.mission = body.mission
     await session.commit()
     await session.refresh(prog)
     return prog
@@ -95,6 +173,7 @@ async def list_programs(
     page: int = 1,
     limit: int = 10,
     department_id: int | None = None,
+    level: str | None = None,
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
     _: object = Depends(_read_staff),
@@ -103,6 +182,8 @@ async def list_programs(
     stmt = scoped(select(Program), Program, tenant_id)
     if department_id is not None:
         stmt = stmt.where(Program.department_id == department_id)
+    if level is not None:
+        stmt = stmt.where(Program.level == level.upper())
     stmt = stmt.order_by(Program.id).offset(offset).limit(limit)
     result = await session.execute(stmt)
     return list(result.scalars().all())
@@ -114,7 +195,7 @@ async def create_regulation(
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
     _: object = Depends(_staff),
-) -> Regulation:
+) -> RegulationOut:
     prog = (
         await session.execute(
             scoped(select(Program), Program, tenant_id).where(Program.id == body.program_id)
@@ -126,25 +207,52 @@ async def create_regulation(
     session.add(reg)
     await session.commit()
     await session.refresh(reg)
-    return reg
+    return RegulationOut(
+        id=reg.id,
+        program_id=reg.program_id,
+        code=reg.code,
+        year=reg.year,
+        program_name=prog.name,
+        level=prog.level,
+        degree=prog.degree,
+    )
 
 
 @router.get("/regulations", response_model=list[RegulationOut])
 async def list_regulations(
     page: int = 1,
-    limit: int = 10,
+    limit: int = 50,
     program_id: int | None = None,
+    level: str | None = None,
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
     _: object = Depends(_read_staff),
-) -> list[Regulation]:
+) -> list[RegulationOut]:
     offset = (page - 1) * limit
-    stmt = scoped(select(Regulation), Regulation, tenant_id)
+    stmt = (
+        scoped(select(Regulation, Program), Regulation, tenant_id)
+        .join(Program, Program.id == Regulation.program_id)
+    )
     if program_id is not None:
         stmt = stmt.where(Regulation.program_id == program_id)
-    stmt = stmt.order_by(Regulation.id).offset(offset).limit(limit)
-    result = await session.execute(stmt)
-    return list(result.scalars().all())
+    if level is not None and level.strip():
+        stmt = stmt.where(Program.level == level.strip().upper())
+    stmt = stmt.order_by(Regulation.id.desc()).offset(offset).limit(limit)
+    rows = (await session.execute(stmt)).all()
+    results: list[RegulationOut] = []
+    for reg, prog in rows:
+        results.append(
+            RegulationOut(
+                id=reg.id,
+                program_id=reg.program_id,
+                code=reg.code,
+                year=reg.year,
+                program_name=prog.name,
+                level=prog.level,
+                degree=prog.degree,
+            )
+        )
+    return results
 
 
 @router.delete("/departments/{department_id}", status_code=status.HTTP_204_NO_CONTENT)

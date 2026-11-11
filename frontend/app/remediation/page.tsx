@@ -147,12 +147,12 @@ export default function RemediationPage() {
   }
 
   const bloomColorMap: Record<string, string> = {
-    K1: "bg-blue-500/15 text-blue-400 border-blue-500/30",
-    K2: "bg-cyan-500/15 text-cyan-400 border-cyan-500/30",
-    K3: "bg-indigo-500/15 text-indigo-400 border-indigo-500/30",
-    K4: "bg-purple-500/15 text-purple-400 border-purple-500/30",
-    K5: "bg-pink-500/15 text-pink-400 border-pink-500/30",
-    K6: "bg-amber-500/15 text-amber-400 border-amber-500/30",
+    K1: "bg-[#0D6EFD]/10 text-[#0D6EFD] border-blue-500/30",
+    K2: "bg-[#00CCCD]/15 text-[#008e90] border-cyan-500/30",
+    K3: "bg-[#423A8E]/10 text-[#423A8E] border-[#423A8E]/30",
+    K4: "bg-[#423A8E]/10 text-[#423A8E] border-[#423A8E]/30",
+    K5: "bg-pink-500/15 text-pink-700 border-pink-500/30",
+    K6: "bg-amber-500/15 text-amber-700 border-amber-500/30",
   };
 
   const bloomDescMap: Record<string, string> = {
@@ -165,26 +165,26 @@ export default function RemediationPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
+    <div className="min-h-screen bg-[#f4f6fa] text-slate-800 p-6 md:p-10 relative overflow-hidden space-y-8">
       {/* Ambient Lighting */}
       <div className="glow-effect top-10 right-1/4 !bg-[radial-gradient(circle,rgba(168,85,247,0.18)_0%,rgba(0,0,0,0)_70%)]"></div>
       <div className="glow-effect bottom-20 left-10 !bg-[radial-gradient(circle,rgba(6,182,212,0.18)_0%,rgba(0,0,0,0)_70%)]"></div>
 
       <div className="max-w-7xl mx-auto space-y-8 relative z-10">
         {/* Header */}
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-6 rounded-3xl border border-slate-800">
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-6 rounded-3xl border border-slate-200">
           <div className="flex items-center gap-4">
             <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-pink-500 via-purple-600 to-indigo-600 flex items-center justify-center font-bold text-2xl text-white shadow-lg shadow-purple-600/30">
               🤖
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-extrabold text-white tracking-tight">AI Diagnostics & Student Remediation</h1>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/15 border border-purple-500/30 text-purple-300">
+                <h1 className="text-2xl font-extrabold text-[#1e2432] tracking-tight">AI Diagnostics & Student Remediation</h1>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#423A8E]/10 border border-[#423A8E]/30 text-[#423A8E]">
                   Phase 2 AI Active
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Question-Level Failure Heatmaps (&lt;40% score), Dual-View Action Plans, and Cross-Semester Progress Tracking
               </p>
             </div>
@@ -194,11 +194,11 @@ export default function RemediationPage() {
           <div className="flex items-center gap-3">
             {regulations.length > 0 && (
               <div>
-                <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Select Regulation</label>
+                <label className="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Select Regulation</label>
                 <select
                   value={regId}
                   onChange={(e) => setRegId(Number(e.target.value))}
-                  className="px-4 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-purple-500 min-w-[150px]"
+                  className="px-4 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:border-[#423A8E] min-w-[150px]"
                 >
                   {regulations.map((r) => (
                     <option key={r.id} value={r.id}>
@@ -210,7 +210,7 @@ export default function RemediationPage() {
             )}
 
             <div>
-              <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Target Course</label>
+              <label className="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Target Course</label>
               <select
                 value={selectedCourseId ?? ""}
                 onChange={(e) => {
@@ -218,7 +218,7 @@ export default function RemediationPage() {
                   setSelectedCourseId(id);
                   fetchHeatmap(id);
                 }}
-                className="px-4 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-purple-500"
+                className="px-4 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:border-[#423A8E]"
               >
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -231,7 +231,7 @@ export default function RemediationPage() {
         </header>
 
         {error && (
-          <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm font-medium">
+          <div className="p-4 rounded-2xl bg-[#DC3545]/10 border border-[#DC3545]/30 text-[#DC3545] text-sm font-medium">
             {error}
           </div>
         )}
@@ -240,8 +240,8 @@ export default function RemediationPage() {
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-bold text-white">2.1 Question-Level Failure Heatmap (&lt;40% Score)</h2>
-              <p className="text-xs text-slate-400">Bloom Taxonomy score breakdown for at-risk student cohorts</p>
+              <h2 className="text-xl font-bold text-[#1e2432]">2.1 Question-Level Failure Heatmap (&lt;40% Score)</h2>
+              <p className="text-xs text-slate-500">Bloom Taxonomy score breakdown for at-risk student cohorts</p>
             </div>
 
             {selectedCourseId && (
@@ -257,9 +257,9 @@ export default function RemediationPage() {
 
           {loadingConfig || loadingHeatmap ? (
             <div className="glass-panel p-12 text-center text-slate-500 text-sm rounded-3xl animate-pulse space-y-4">
-              <div className="h-4 bg-slate-800/80 rounded-full w-2/3 mx-auto"></div>
-              <div className="h-4 bg-slate-800/80 rounded-full w-1/2 mx-auto"></div>
-              <div className="pt-2 text-xs text-purple-400 font-bold uppercase tracking-wider">Analyzing Bloom Taxonomy Performance...</div>
+              <div className="h-4 bg-slate-100 rounded-full w-2/3 mx-auto"></div>
+              <div className="h-4 bg-slate-100 rounded-full w-1/2 mx-auto"></div>
+              <div className="pt-2 text-xs text-[#423A8E] font-bold uppercase tracking-wider">Analyzing Bloom Taxonomy Performance...</div>
             </div>
           ) : !heatmap ? (
             <div className="glass-panel p-12 text-center text-slate-550 text-sm rounded-3xl">
@@ -273,16 +273,16 @@ export default function RemediationPage() {
                   const avg = heatmap.bloom_averages[bloomKey] ?? heatmap.bloom_averages[bloomKey.toLowerCase()] ?? 100.0;
                   const isLow = avg < 50.0;
                   return (
-                    <div key={bloomKey} className="glass-card p-4 rounded-2xl border border-slate-800 text-center flex flex-col justify-between min-h-[110px]">
+                    <div key={bloomKey} className="glass-card p-4 rounded-2xl border border-slate-200 text-center flex flex-col justify-between min-h-[110px]">
                       <div>
                         <span className={`px-2.5 py-0.5 text-[9px] font-bold rounded-full border block w-max mx-auto mb-1 ${bloomColorMap[bloomKey]}`}>
                           {bloomKey}
                         </span>
-                        <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">
+                        <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider block">
                           {bloomDescMap[bloomKey]}
                         </span>
                       </div>
-                      <h4 className={`text-xl font-extrabold my-1 ${isLow ? "text-rose-400" : "text-emerald-400"}`}>
+                      <h4 className={`text-xl font-extrabold my-1 ${isLow ? "text-[#DC3545]" : "text-[#198754]"}`}>
                         {avg}%
                       </h4>
                       <p className="text-[9px] text-slate-500">Cohort Average</p>
@@ -292,23 +292,23 @@ export default function RemediationPage() {
               </div>
 
               {/* At-Risk Students Heatmap Table */}
-              <div className="glass-panel p-6 rounded-3xl border border-slate-800">
+              <div className="glass-panel p-6 rounded-3xl border border-slate-200">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-bold text-white">At-Risk Students ({heatmap.at_risk_count} / {heatmap.total_students})</h3>
-                  <span className="text-xs text-rose-400 font-semibold bg-rose-500/10 px-3 py-1 rounded-full border border-rose-500/20">
+                  <h3 className="text-sm font-bold text-[#1e2432]">At-Risk Students ({heatmap.at_risk_count} / {heatmap.total_students})</h3>
+                  <span className="text-xs text-[#DC3545] font-semibold bg-[#DC3545]/10 px-3 py-1 rounded-full border border-[#DC3545]/30">
                     Flagged: Overall &lt;40% or Bloom Deficit
                   </span>
                 </div>
 
                 {heatmap.at_risk_students.length === 0 ? (
-                  <div className="text-center py-8 text-emerald-400 text-sm font-medium">
+                  <div className="text-center py-8 text-[#198754] text-sm font-medium">
                     🎉 Great news! No students currently fall below the 40% failure threshold for this course.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead>
-                        <tr className="border-b border-slate-800 text-slate-400 text-xs font-semibold uppercase tracking-wider">
+                        <tr className="border-b border-slate-200 text-slate-500 text-xs font-semibold uppercase tracking-wider">
                           <th className="py-3 px-4">Roll No</th>
                           <th className="py-3 px-4">Student Name</th>
                           <th className="py-3 px-4">Overall Score %</th>
@@ -316,20 +316,20 @@ export default function RemediationPage() {
                           <th className="py-3 px-4 text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/60">
+                      <tbody className="divide-y divide-slate-200">
                         {heatmap.at_risk_students.map((s) => (
-                          <tr key={s.student_id} className="hover:bg-slate-800/30 transition-colors">
-                            <td className="py-3 px-4 font-mono text-xs text-purple-400 font-bold">{s.roll_no}</td>
-                            <td className="py-3 px-4 font-semibold text-white">{s.name}</td>
+                          <tr key={s.student_id} className="hover:bg-slate-100 transition-colors">
+                            <td className="py-3 px-4 font-mono text-xs text-[#423A8E] font-bold">{s.roll_no}</td>
+                            <td className="py-3 px-4 font-semibold text-[#1e2432]">{s.name}</td>
                             <td className="py-3 px-4">
-                              <span className={`font-bold ${s.overall_pct < 40 ? "text-rose-400" : "text-amber-400"}`}>
+                              <span className={`font-bold ${s.overall_pct < 40 ? "text-[#DC3545]" : "text-amber-700"}`}>
                                 {s.overall_pct}%
                               </span>
                             </td>
                             <td className="py-3 px-4">
                               <div className="flex flex-wrap gap-1.5">
                                 {s.weak_bloom_levels.map((b) => (
-                                  <span key={b} className={`px-2 py-0.5 text-[10px] font-bold rounded-full border ${bloomColorMap[b.toUpperCase()] || "bg-rose-500/15 text-rose-400"}`}>
+                                  <span key={b} className={`px-2 py-0.5 text-[10px] font-bold rounded-full border ${bloomColorMap[b.toUpperCase()] || "bg-[#DC3545]/10 text-[#DC3545]"}`}>
                                     {b.toUpperCase()} Deficit
                                   </span>
                                 ))}
@@ -346,7 +346,7 @@ export default function RemediationPage() {
                                     }, 100);
                                   });
                                 }}
-                                className="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
+                                className="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300"
                               >
                                 View Progress ➔
                               </button>
@@ -364,26 +364,26 @@ export default function RemediationPage() {
 
         {/* Section 2.2 — Dual-View AI Remediation Suggestions */}
         {remediation && (
-          <div className="glass-panel p-8 rounded-3xl border border-purple-500/30 space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div className="glass-panel p-8 rounded-3xl border border-[#423A8E]/30 space-y-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-xl font-bold text-white">2.2 AI Remediation Action Plan</h2>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/20 text-purple-300 border border-purple-500/40">
+                  <h2 className="text-xl font-bold text-[#1e2432]">2.2 AI Remediation Action Plan</h2>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#423A8E]/10 text-[#423A8E] border border-[#423A8E]/30">
                     Provider: {remediation.provider}
                   </span>
                 </div>
-                <p className="text-xs text-slate-400">Auto-generated recommendations tailored for teachers and students</p>
+                <p className="text-xs text-slate-500">Auto-generated recommendations tailored for teachers and students</p>
               </div>
 
               {/* Dual View Selector Tabs */}
-              <div className="flex bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800">
+              <div className="flex bg-slate-50 p-1.5 rounded-2xl border border-slate-200">
                 <button
                   onClick={() => setActiveTab("teacher")}
                   className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                     activeTab === "teacher"
                       ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md"
-                      : "text-slate-400 hover:text-white"
+                      : "text-slate-500 hover:text-[#1e2432]"
                   }`}
                 >
                   👩‍🏫 Teacher View (Action Plan)
@@ -393,7 +393,7 @@ export default function RemediationPage() {
                   className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                     activeTab === "student"
                       ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md"
-                      : "text-slate-400 hover:text-white"
+                      : "text-slate-500 hover:text-[#1e2432]"
                   }`}
                 >
                   🎓 Student View (Study & Practice)
@@ -404,14 +404,14 @@ export default function RemediationPage() {
             {/* Tab 1: Teacher View */}
             {activeTab === "teacher" && (
               <div className="space-y-4">
-                <h3 className="text-sm font-bold text-purple-300">Remedial Teaching Action Plan</h3>
+                <h3 className="text-sm font-bold text-[#423A8E]">Remedial Teaching Action Plan</h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {remediation.teacher_action_plan.map((action, idx) => (
-                    <div key={idx} className="glass-card p-5 rounded-2xl border border-purple-500/20 flex gap-3 items-start">
-                      <div className="w-8 h-8 rounded-xl bg-purple-500/20 text-purple-300 font-bold flex items-center justify-center shrink-0">
+                    <div key={idx} className="glass-card p-5 rounded-2xl border border-[#423A8E]/30 flex gap-3 items-start">
+                      <div className="w-8 h-8 rounded-xl bg-[#423A8E]/10 text-[#423A8E] font-bold flex items-center justify-center shrink-0">
                         {idx + 1}
                       </div>
-                      <p className="text-xs text-slate-200 leading-relaxed">{action}</p>
+                      <p className="text-xs text-slate-800 leading-relaxed">{action}</p>
                     </div>
                   ))}
                 </div>
@@ -421,11 +421,11 @@ export default function RemediationPage() {
             {/* Tab 2: Student View */}
             {activeTab === "student" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="glass-card p-6 rounded-2xl border border-slate-800 space-y-3">
-                  <h3 className="text-sm font-bold text-cyan-300">Suggested Review Topics</h3>
+                <div className="glass-card p-6 rounded-2xl border border-slate-200 space-y-3">
+                  <h3 className="text-sm font-bold text-[#008e90]">Suggested Review Topics</h3>
                   <ul className="space-y-2">
                     {remediation.student_study_topics.map((topic, idx) => (
-                      <li key={idx} className="text-xs text-slate-300 flex items-center gap-2">
+                      <li key={idx} className="text-xs text-slate-700 flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
                         {topic}
                       </li>
@@ -433,17 +433,17 @@ export default function RemediationPage() {
                   </ul>
                 </div>
 
-                <div className="glass-card p-6 rounded-2xl border border-slate-800 space-y-3">
-                  <h3 className="text-sm font-bold text-pink-300">Sample Practice Questions</h3>
+                <div className="glass-card p-6 rounded-2xl border border-slate-200 space-y-3">
+                  <h3 className="text-sm font-bold text-pink-700">Sample Practice Questions</h3>
                   <div className="space-y-3">
                     {remediation.student_practice_questions.map((q, idx) => (
-                      <div key={idx} className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-1">
+                      <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
                         {q.bloom && (
-                          <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full border ${bloomColorMap[q.bloom] || "bg-purple-500/15 text-purple-300"}`}>
+                          <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full border ${bloomColorMap[q.bloom] || "bg-[#423A8E]/10 text-[#423A8E]"}`}>
                             {q.bloom}
                           </span>
                         )}
-                        <p className="text-slate-200 mt-1">{q.question}</p>
+                        <p className="text-slate-800 mt-1">{q.question}</p>
                       </div>
                     ))}
                   </div>
@@ -454,11 +454,11 @@ export default function RemediationPage() {
         )}
 
         {/* Section 2.3 — Cross-Semester Progress Tracking */}
-        <div className="glass-panel p-8 rounded-3xl border border-slate-800 space-y-6">
+        <div className="glass-panel p-8 rounded-3xl border border-slate-200 space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold text-white">2.3 Cross-Semester Progress Tracking (Sem 1 ➔ Sem 2)</h2>
-              <p className="text-xs text-slate-400">Track student improvement across terms to measure remediation effectiveness</p>
+              <h2 className="text-xl font-bold text-[#1e2432]">2.3 Cross-Semester Progress Tracking (Sem 1 ➔ Sem 2)</h2>
+              <p className="text-xs text-slate-500">Track student improvement across terms to measure remediation effectiveness</p>
             </div>
 
             <form onSubmit={handleSearchProgress} className="flex items-center gap-2">
@@ -467,12 +467,12 @@ export default function RemediationPage() {
                 placeholder="Enter Student ID"
                 value={searchStudentId}
                 onChange={(e) => setSearchStudentId(e.target.value)}
-                className="w-44 px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-purple-500"
+                className="w-44 px-4 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:border-[#423A8E]"
               />
               <button
                 type="submit"
                 disabled={loadingProgress}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold"
               >
                 {loadingProgress ? "Searching..." : "Track Progress"}
               </button>
@@ -484,7 +484,7 @@ export default function RemediationPage() {
                     setSearchStudentId("");
                     setError("");
                   }}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/25 transition-all font-bold"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#DC3545]/10 border border-[#DC3545]/30 text-[#DC3545] hover:bg-rose-500/25 transition-all font-bold"
                 >
                   Clear
                 </button>
@@ -493,11 +493,11 @@ export default function RemediationPage() {
           </div>
 
           {studentProgress && (
-            <div className="glass-card p-6 rounded-2xl border border-slate-800 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="glass-card p-6 rounded-2xl border border-slate-200 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                 <div>
-                  <h3 className="text-base font-bold text-white">{studentProgress.name}</h3>
-                  <p className="text-xs text-slate-400 font-mono">Roll No: {studentProgress.roll_no} | Student ID: #{studentProgress.student_id}</p>
+                  <h3 className="text-base font-bold text-[#1e2432]">{studentProgress.name}</h3>
+                  <p className="text-xs text-slate-500 font-mono">Roll No: {studentProgress.roll_no} | Student ID: #{studentProgress.student_id}</p>
                 </div>
               </div>
 
@@ -508,17 +508,17 @@ export default function RemediationPage() {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {studentProgress.terms.map((t, idx) => (
-                    <div key={idx} className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
+                    <div key={idx} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-purple-300">{t.term}</span>
-                        <span className="text-sm font-extrabold text-emerald-400">{t.average_score_pct}% Avg</span>
+                        <span className="text-xs font-bold text-[#423A8E]">{t.term}</span>
+                        <span className="text-sm font-extrabold text-[#198754]">{t.average_score_pct}% Avg</span>
                       </div>
 
                       <div className="space-y-1 pt-2">
                         {t.courses.map((c) => (
-                          <div key={c.course_id} className="flex justify-between text-[11px] text-slate-400">
+                          <div key={c.course_id} className="flex justify-between text-[11px] text-slate-500">
                             <span>{c.course_code}</span>
-                            <span className="font-semibold text-slate-200">{c.score_pct}%</span>
+                            <span className="font-semibold text-slate-800">{c.score_pct}%</span>
                           </div>
                         ))}
                       </div>

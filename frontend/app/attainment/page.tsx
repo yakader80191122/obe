@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { type COAttainment } from "@/components/AttainmentTable";
+import { FormulaConfigPanel } from "@/components/FormulaConfigPanel";
 
 type Course = {
   id: number;
@@ -20,21 +21,24 @@ export default function AttainmentOverviewPage() {
   const [loading, setLoading] = useState(true);
   const [academicYear, setAcademicYear] = useState("2026-2027");
   const [attainmentMap, setAttainmentMap] = useState<Record<number, COAttainment[]>>({});
-  const [configMap, setConfigMap] = useState<Record<number, { target_level: number }>>({});
+  const [configMap, setConfigMap] = useState<Record<number, any>>({});
+  const [activeTab, setActiveTab] = useState<"overview" | "config">("overview");
+  const [selectedRegId, setSelectedRegId] = useState<number | null>(null);
   const [showGuide, setShowGuide] = useState(false);
 
-  async function loadData() {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
       const regList = await api.listRegulations().catch(() => []);
       setRegulations(regList);
+      setSelectedRegId((prev) => prev ?? regList[0]?.id ?? null);
       const configs = await Promise.all(
         regList.map((r: { id: number }) => api.getAttainmentConfig(r.id).catch(() => null))
       );
-      const confMap: Record<number, { target_level: number }> = {};
+      const confMap: Record<number, any> = {};
       regList.forEach((r: { id: number }, idx: number) => {
         if (configs[idx]) {
-          confMap[r.id] = { target_level: configs[idx].target_level };
+          confMap[r.id] = configs[idx];
         }
       });
       setConfigMap(confMap);
@@ -58,40 +62,43 @@ export default function AttainmentOverviewPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     loadData();
     if (typeof window !== "undefined") {
       setAcademicYear(localStorage.getItem("obe_academic_year") || "2026-2027");
+      if (window.location.search.includes("tab=config")) {
+        setActiveTab("config");
+      }
       const listener = () => {
         setAcademicYear(localStorage.getItem("obe_academic_year") || "2026-2027");
       };
       window.addEventListener("academic_year_changed", listener);
       return () => window.removeEventListener("academic_year_changed", listener);
     }
-  }, []);
+  }, [loadData]);
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
+    <div className="min-h-screen bg-[#f4f6fa] text-slate-800 p-6 md:p-10 relative overflow-hidden space-y-8">
       {/* Ambient Lighting */}
       <div className="glow-effect top-10 left-1/3 !bg-[radial-gradient(circle,rgba(16,185,129,0.18)_0%,rgba(0,0,0,0)_70%)]"></div>
 
       <div className="max-w-7xl mx-auto space-y-8 relative z-10">
         {/* Top Header */}
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-6 rounded-3xl border border-slate-800 shadow-2xl">
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-6 rounded-3xl border border-slate-200 shadow-2xl">
           <div className="flex items-center gap-4">
             <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-emerald-600 via-teal-600 to-indigo-600 flex items-center justify-center font-bold text-2xl text-white shadow-lg shadow-emerald-600/30">
               🎯
             </div>
             <div>
               <div className="flex items-center gap-2.5">
-                <h1 className="text-2xl font-extrabold text-white tracking-tight">CO-PO Attainment Analysis</h1>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                <h1 className="text-2xl font-extrabold text-[#1e2432] tracking-tight">CO-PO Attainment Analysis</h1>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#198754]/10 border border-[#198754]/30 text-[#198754]">
                   📅 Academic Year {academicYear}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Direct Outcome Attainment Calculation, NAAC/NBA Compliance Thresholds, and CO-PO Correlation Heatmaps
               </p>
             </div>
@@ -116,62 +123,99 @@ export default function AttainmentOverviewPage() {
 
             <button
               onClick={() => setShowGuide(!showGuide)}
-              className="px-4 py-2.5 rounded-2xl bg-slate-900 border border-slate-800 text-xs font-bold hover:bg-slate-850 hover:border-emerald-500/30 text-emerald-400 transition-all flex items-center gap-2 cursor-pointer"
+              className="px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold hover:bg-slate-100 hover:border-[#198754]/30 text-[#198754] transition-all flex items-center gap-2 cursor-pointer"
             >
               <span>💡</span> {showGuide ? "Hide Guide" : "Calculation Guide"}
             </button>
           </div>
         </header>
 
+        {/* Sub-Navigation Tabs: Overview vs Configure Formulas */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab("overview")}
+            className={`px-5 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+              activeTab === "overview"
+                ? "bg-[#198754] text-white shadow-md"
+                : "bg-slate-50 text-slate-500 hover:text-[#1e2432] border border-slate-200"
+            }`}
+          >
+            📊 Course Attainment Overview
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("config")}
+            className={`px-5 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+              activeTab === "config"
+                ? "bg-[#423A8E] text-white shadow-md"
+                : "bg-slate-50 text-slate-500 hover:text-[#1e2432] border border-slate-200"
+            }`}
+          >
+            ⚙️ Configure Formulas
+          </button>
+        </div>
+
         {/* Expandable Attainment & Credits Calculation Guide */}
-        {showGuide && (
-          <div className="glass-panel p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-4 animate-fade-in bg-slate-900/40">
-            <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+        {activeTab === "config" ? (
+          <FormulaConfigPanel
+            regulationId={selectedRegId}
+            regulations={regulations}
+            onRegulationChange={(rid) => setSelectedRegId(rid)}
+            onSaved={() => {
+              loadData();
+            }}
+          />
+        ) : (
+          <>
+            {showGuide && (
+          <div className="glass-panel p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-4 animate-fade-in ">
+            <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
               <span className="text-lg">💡</span>
-              <h2 className="text-base font-bold text-white">OBE Attainment & Curricular Weighting Guide</h2>
+              <h2 className="text-base font-bold text-[#1e2432]">OBE Attainment & Curricular Weighting Guide</h2>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs leading-relaxed">
               {/* Credits Section */}
-              <div className="space-y-2 p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80">
-                <h3 className="font-bold text-emerald-300 flex items-center gap-1.5 text-sm">
+              <div className="space-y-2 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                <h3 className="font-bold text-[#198754] flex items-center gap-1.5 text-sm">
                   <span>📚</span> Course Credits (e.g., 5 Credits)
                 </h3>
-                <p className="text-slate-400">
+                <p className="text-slate-500">
                   Credits measure a course's workload and contact hours (e.g., core math has 5 credits; lab has 2 credits).
                 </p>
-                <div className="text-[11px] text-slate-300 bg-slate-950 p-2 rounded-xl font-mono mt-2">
+                <div className="text-[11px] text-slate-700 bg-white p-2 rounded-xl font-mono mt-2">
                   <strong>Role in Calculations:</strong> Credits act as weighting multipliers. Higher credit courses contribute more to Program Outcome (PO) rollup levels, matching NAAC guidelines.
                 </div>
               </div>
 
               {/* Correlation Section */}
-              <div className="space-y-2 p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80">
-                <h3 className="font-bold text-cyan-300 flex items-center gap-1.5 text-sm">
+              <div className="space-y-2 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                <h3 className="font-bold text-[#008e90] flex items-center gap-1.5 text-sm">
                   <span>🎯</span> Correlation Mappings (1, 2, 3)
                 </h3>
-                <p className="text-slate-400">
+                <p className="text-slate-500">
                   Determines how strongly a Course Outcome (CO) aligns with a Program Outcome (PO):
                 </p>
-                <ul className="list-disc list-inside space-y-1 text-slate-400 mt-1 pl-1">
-                  <li><strong className="text-slate-300">3 (High):</strong> Essential core mapping.</li>
-                  <li><strong className="text-slate-300">2 (Medium):</strong> Significant practice.</li>
-                  <li><strong className="text-slate-300">1 (Low):</strong> Introductory concept.</li>
+                <ul className="list-disc list-inside space-y-1 text-slate-500 mt-1 pl-1">
+                  <li><strong className="text-slate-700">3 (High):</strong> Essential core mapping.</li>
+                  <li><strong className="text-slate-700">2 (Medium):</strong> Significant practice.</li>
+                  <li><strong className="text-slate-700">1 (Low):</strong> Introductory concept.</li>
                 </ul>
               </div>
 
               {/* Attainment Levels Section */}
-              <div className="space-y-2 p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80">
-                <h3 className="font-bold text-purple-300 flex items-center gap-1.5 text-sm">
+              <div className="space-y-2 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                <h3 className="font-bold text-[#423A8E] flex items-center gap-1.5 text-sm">
                   <span>📊</span> Attainment Target Levels (1 to 3)
                 </h3>
-                <p className="text-slate-400">
+                <p className="text-slate-500">
                   Raw scores are converted to a standard 3-point attainment scale (NAAC):
                 </p>
-                <ul className="list-disc list-inside space-y-1 text-slate-400 mt-1 pl-1">
-                  <li><strong className="text-slate-300">Level 3 (High):</strong> ≥ 70% of students met target mark.</li>
-                  <li><strong className="text-slate-300">Level 2 (Medium):</strong> ≥ 60% of students met target.</li>
-                  <li><strong className="text-slate-300">Level 1 (Low):</strong> ≥ 50% of students met target.</li>
+                <ul className="list-disc list-inside space-y-1 text-slate-500 mt-1 pl-1">
+                  <li><strong className="text-slate-700">Level 3 (High):</strong> ≥ 70% of students met target mark.</li>
+                  <li><strong className="text-slate-700">Level 2 (Medium):</strong> ≥ 60% of students met target.</li>
+                  <li><strong className="text-slate-700">Level 1 (Low):</strong> ≥ 50% of students met target.</li>
                 </ul>
                 <p className="text-slate-500 text-[10px] mt-1 italic">
                   A target of 2.00 means the course must achieve Moderate (Level 2) attainment.
@@ -189,17 +233,17 @@ export default function AttainmentOverviewPage() {
             ))}
           </div>
         ) : courses.length === 0 ? (
-          <div className="glass-panel p-8 rounded-3xl border border-slate-800 text-center space-y-4 max-w-lg mx-auto">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-3xl mx-auto">
+          <div className="glass-panel p-8 rounded-3xl border border-slate-200 text-center space-y-4 max-w-lg mx-auto">
+            <div className="w-16 h-16 rounded-2xl bg-[#198754]/10 border border-[#198754]/30 flex items-center justify-center text-3xl mx-auto">
               🎯
             </div>
-            <h3 className="text-lg font-bold text-white">No Courses Available</h3>
-            <p className="text-xs text-slate-400">
+            <h3 className="text-lg font-bold text-[#1e2432]">No Courses Available</h3>
+            <p className="text-xs text-slate-500">
               Create courses and enter assessment marks to compute real-time CO-PO attainment.
             </p>
             <Link
               href="/courses"
-              className="inline-block px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-md"
+              className="inline-block px-5 py-2.5 rounded-xl text-xs font-bold bg-[#198754] text-white shadow-md"
             >
               Go to Courses Catalog ➔
             </Link>
@@ -220,58 +264,65 @@ export default function AttainmentOverviewPage() {
             <div key={c.id} className="glass-card p-6 rounded-3xl space-y-4 flex flex-col justify-between group">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-xs font-mono font-extrabold text-emerald-400 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                  <span className="text-xs font-mono font-extrabold text-[#198754] px-2.5 py-1 rounded-lg bg-[#198754]/10 border border-[#198754]/30">
                     {c.code}
                   </span>
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
                       !hasData
-                        ? "bg-slate-500/15 text-slate-400 border-slate-500/30"
+                        ? "bg-slate-500/15 text-slate-500 border-slate-500/30"
                         : isMet
-                        ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                        : "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                        ? "bg-[#198754]/10 text-[#198754] border-[#198754]/30"
+                        : "bg-[#DC3545]/10 text-[#DC3545] border-[#DC3545]/30"
                     }`}
                   >
                     {!hasData ? "No Data ⚪" : isMet ? "Target Met 🟢" : "Gap Detected 🔴"}
                   </span>
                 </div>
 
-                <h3 className="text-lg font-bold text-white group-hover:text-emerald-300 transition-colors">
+                <h3 className="text-lg font-bold text-[#1e2432] group-hover:text-[#198754] transition-colors">
                   {c.title}
                 </h3>
-                <p className="text-xs font-semibold text-slate-400 mt-1">
+                <p className="text-xs font-semibold text-slate-500 mt-1">
                   Semester {c.semester} • {c.credits} Credits
                 </p>
+                {configMap[c.regulation_id] && (
+                  <p className="text-[10px] font-mono text-[#423A8E] mt-1">
+                    {configMap[c.regulation_id].method === "average" ? "Mean%" : `Pass≥${configMap[c.regulation_id].target_pct}%`}{" "}
+                    ({configMap[c.regulation_id].direct_scale === "continuous" ? "0–3 Linear" : "0/1/2/3"}) • CIE/SEE{" "}
+                    {Math.round(configMap[c.regulation_id].internal_weight * 100)}/{Math.round(configMap[c.regulation_id].external_weight * 100)}
+                  </p>
+                )}
               </div>
 
               {/* Progress Bar */}
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs font-bold">
-                  <span className="text-slate-400">Blended Attainment:</span>
-                  <span className={!hasData ? "text-slate-400 font-mono" : isMet ? "text-emerald-400 font-mono" : "text-rose-400 font-mono"}>
+                  <span className="text-slate-500">Blended Attainment:</span>
+                  <span className={!hasData ? "text-slate-500 font-mono" : isMet ? "text-[#198754] font-mono" : "text-[#DC3545] font-mono"}>
                     {hasData ? `${avgLevel.toFixed(2)} / ${targetLevel.toFixed(2)}` : "No Evaluated COs"}
                   </span>
                 </div>
-                <div className="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-800">
+                <div className="w-full bg-slate-50 rounded-full h-2 overflow-hidden border border-slate-200">
                   <div
-                    className={`h-full rounded-full ${!hasData ? "bg-slate-700" : isMet ? "bg-emerald-500" : "bg-rose-500"}`}
+                    className={`h-full rounded-full ${!hasData ? "bg-slate-200" : isMet ? "bg-emerald-500" : "bg-rose-500"}`}
                     style={{ width: `${scorePct}%` }}
                   ></div>
                 </div>
               </div>
 
                   {/* Links */}
-                  <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs font-bold">
+                  <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-2 text-xs font-bold">
                     <Link
                       href={`/courses/${c.id}/attainment`}
-                      className="px-3 py-1.5 rounded-xl bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30 transition-all flex items-center gap-1"
+                      className="px-3 py-1.5 rounded-xl bg-[#198754]/10 text-[#198754] border border-[#198754]/30 hover:bg-emerald-600/30 transition-all flex items-center gap-1"
                     >
                       <span>📊</span> Attainment Table
                     </Link>
 
                     <Link
                       href={`/courses/${c.id}/matrix`}
-                      className="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition-all"
+                      className="px-3 py-1.5 rounded-xl bg-slate-50 text-slate-700 hover:text-[#1e2432] border border-slate-200 transition-all"
                     >
                       🎯 Matrix
                     </Link>
@@ -280,6 +331,8 @@ export default function AttainmentOverviewPage() {
               );
             })}
           </div>
+        )}
+          </>
         )}
       </div>
     </div>

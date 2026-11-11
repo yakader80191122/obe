@@ -37,3 +37,17 @@ def test_blend_direct_indirect():
     # (2.0 * 0.8 + 3.0 * 0.2) / 1.0 = (1.6 + 0.6) = 2.2
     blended = blend_direct_indirect(2.0, 3.0, direct_weight=0.8, indirect_weight=0.2)
     assert blended == 2.2
+
+
+def test_indirect_custom_formulas():
+    # linear_mean on 4-point Likert scale: mean 3.0 / 4.0 * 3.0 = 2.25
+    p_lin = AttainmentParams(indirect_method="linear_mean", indirect_likert_max=4)
+    lvl, pct = compute_indirect_level([4, 2], p_lin)
+    assert pct == 75.0
+    assert lvl == 2.25
+
+    # threshold_pct_band: 3 of 4 scores >= 4 => 75% => Band Level 3 (>=70)
+    p_pct = AttainmentParams(indirect_method="threshold_pct_band", indirect_likert_max=5, indirect_min_rating=4)
+    lvl2, pct2 = compute_indirect_level([5, 4, 4, 2], p_pct)
+    assert pct2 == 75.0
+    assert lvl2 == 3.0

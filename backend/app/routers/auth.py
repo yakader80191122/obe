@@ -8,6 +8,7 @@ from app.db import get_session
 from app.models import College, User
 from app.schemas.auth import LoginRequest, UserOut
 from app.security import SESSION_MAX_AGE_SECONDS, sign_session, verify_password
+from app.services.institution import resolve_user_access_context
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -36,11 +37,17 @@ async def login(
     )
     college_name = None
     college_code = None
+    college_vision = None
+    college_mission = None
     if user.college_id:
         c = await session.get(College, user.college_id)
         if c:
             college_name = c.name
             college_code = c.code
+            college_vision = c.vision
+            college_mission = c.mission
+
+    ctx = await resolve_user_access_context(session, user)
 
     return {
         "id": user.id,
@@ -49,6 +56,9 @@ async def login(
         "college_id": user.college_id,
         "college_name": college_name,
         "college_code": college_code,
+        "college_vision": college_vision,
+        "college_mission": college_mission,
+        **ctx,
     }
 
 
@@ -67,6 +77,8 @@ async def me(
     college_code = None
     college_logo_url = None
     college_primary_color = None
+    college_vision = None
+    college_mission = None
     if user.college_id:
         c = await session.get(College, user.college_id)
         if c:
@@ -74,6 +86,10 @@ async def me(
             college_code = c.code
             college_logo_url = c.logo_url
             college_primary_color = c.primary_color
+            college_vision = c.vision
+            college_mission = c.mission
+
+    ctx = await resolve_user_access_context(session, user)
 
     return {
         "id": user.id,
@@ -85,4 +101,7 @@ async def me(
         "college_code": college_code,
         "college_logo_url": college_logo_url,
         "college_primary_color": college_primary_color,
+        "college_vision": college_vision,
+        "college_mission": college_mission,
+        **ctx,
     }

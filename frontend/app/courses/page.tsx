@@ -20,11 +20,16 @@ type Regulation = {
   code: string;
   year: number;
   program_id: number;
+  program_name?: string;
+  level?: string;
+  degree?: string;
 };
 
 type Program = {
   id: number;
   name: string;
+  level?: string;
+  degree?: string;
   department_id: number;
 };
 
@@ -33,12 +38,14 @@ function CoursesCatalogBody() {
   const initialRegId = searchParams.get("regulation_id") ? Number(searchParams.get("regulation_id")) : "";
 
   const [courses, setCourses] = useState<Course[]>([]);
+  const [coCounts, setCoCounts] = useState<Record<number, number>>({});
   const [regulations, setRegulations] = useState<Regulation[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [loading, setLoading] = useState(true);
   const [academicYear, setAcademicYear] = useState("2026-2027");
 
   // Filtering State
+  const [levelFilter, setLevelFilter] = useState<"ALL" | "UG" | "PG">("ALL");
   const [filterProgramId, setFilterProgramId] = useState<number | "">("");
   const [filterRegId, setFilterRegId] = useState<number | "">(initialRegId);
   const [filterSemester, setFilterSemester] = useState<number | "">("");
@@ -74,8 +81,10 @@ function CoursesCatalogBody() {
   async function loadData() {
     setLoading(true);
     try {
-      const regList = await api.listRegulations().catch(() => []);
-      const progList = await api.listPrograms().catch(() => []);
+      const [regList, progList] = await Promise.all([
+        api.listRegulations().catch(() => []),
+        api.listPrograms().catch(() => []),
+      ]);
       setRegulations(regList);
       setPrograms(progList);
 
@@ -83,7 +92,17 @@ function CoursesCatalogBody() {
         const cLists = await Promise.all(
           regList.map((r: Regulation) => api.listCourses(r.id).catch(() => []))
         );
-        setCourses(cLists.flat());
+        const allCourses = cLists.flat();
+        setCourses(allCourses);
+
+        // Fetch CO counts for each course in the background
+        Promise.all(allCourses.map((c) => api.listCos(c.id).catch(() => []))).then((coLists) => {
+          const counts: Record<number, number> = {};
+          allCourses.forEach((c, idx) => {
+            counts[c.id] = coLists[idx]?.length || 0;
+          });
+          setCoCounts(counts);
+        });
       } else {
         setCourses([]);
       }
@@ -104,6 +123,7 @@ function CoursesCatalogBody() {
         semester: Number(semester),
       });
       setCourses((prev) => [...prev, newCourse]);
+      setCoCounts((prev) => ({ ...prev, [newCourse.id]: 0 }));
       setCode("");
       setTitle("");
       setIsModalOpen(false);
@@ -127,37 +147,45 @@ function CoursesCatalogBody() {
   const activeSemesters = Array.from(new Set(courses.map((c) => c.semester))).sort((a, b) => a - b);
 
   // Filter regulations shown in dropdown based on program selection
-  const visibleRegulations = regulations.filter((r) => filterProgramId === "" || r.program_id === filterProgramId);
+  const visibleRegulations = regulations.filter((r) => {
+    const matchesProg = filterProgramId === "" || r.program_id === filterProgramId;
+    const matchesLevel = levelFilter === "ALL" || (r.level || "UG").toUpperCase() === levelFilter;
+    return matchesProg && matchesLevel;
+  });
 
-  // Filter courses by selected program, regulation, and semester
+  // Filter courses by selected level, program, regulation, and semester
   const displayedCourses = courses.filter((c) => {
     const reg = regulations.find((r) => r.id === c.regulation_id);
+    const prog = programs.find((p) => p.id === reg?.program_id);
+    const courseLevel = (reg?.level || prog?.level || "UG").toUpperCase();
+
+    const matchesLevel = levelFilter === "ALL" || courseLevel === levelFilter;
     const matchesProg = filterProgramId === "" || (reg && reg.program_id === filterProgramId);
     const matchesReg = filterRegId === "" || c.regulation_id === filterRegId;
     const matchesSem = filterSemester === "" || c.semester === filterSemester;
-    return matchesProg && matchesReg && matchesSem;
+    return matchesLevel && matchesProg && matchesReg && matchesSem;
   });
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
+    <div className="min-h-screen bg-[#f4f6fa] text-slate-800 p-6 md:p-10 relative overflow-hidden space-y-8">
       {/* Ambient Glow */}
       <div className="glow-effect top-10 left-1/4 !bg-[radial-gradient(circle,rgba(59,130,246,0.18)_0%,rgba(0,0,0,0)_70%)]"></div>
 
       <div className="max-w-7xl mx-auto space-y-8 relative z-10">
         {/* Top Header */}
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-6 rounded-3xl border border-slate-800 shadow-2xl">
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-6 rounded-3xl border border-slate-200 shadow-2xl">
           <div className="flex items-center gap-4">
             <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-blue-600 flex items-center justify-center font-bold text-2xl text-white shadow-lg shadow-purple-600/30">
               📚
             </div>
             <div>
               <div className="flex items-center gap-2.5">
-                <h1 className="text-2xl font-extrabold text-white tracking-tight">Course Catalog & CO-PO Matrices</h1>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/15 border border-purple-500/30 text-purple-300">
+                <h1 className="text-2xl font-extrabold text-[#1e2432] tracking-tight">Course Catalog & CO-PO Matrices</h1>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#423A8E]/10 border border-[#423A8E]/30 text-[#423A8E]">
                   📅 Academic Year {academicYear}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Manage Course Outcomes (COs), Bloom Taxonomy Levels, and Articulation Matrices
               </p>
             </div>
@@ -166,11 +194,11 @@ function CoursesCatalogBody() {
           <div className="flex flex-wrap items-center gap-4">
             {/* Program Filter Dropdown */}
             <div className="flex items-center gap-2">
-              <label className="text-xs font-semibold text-slate-400">Program:</label>
+              <label className="text-xs font-semibold text-slate-500">Program:</label>
               <select
                 value={filterProgramId}
                 onChange={(e) => handleProgramFilterChange(e.target.value === "" ? "" : Number(e.target.value))}
-                className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-200 focus:outline-none focus:border-purple-500"
+                className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#423A8E]"
               >
                 <option value="">All Programs</option>
                 {programs.map((p) => (
@@ -183,11 +211,11 @@ function CoursesCatalogBody() {
 
             {/* Regulation Filter Dropdown */}
             <div className="flex items-center gap-2">
-              <label className="text-xs font-semibold text-slate-400">Regulation:</label>
+              <label className="text-xs font-semibold text-slate-500">Regulation:</label>
               <select
                 value={filterRegId}
                 onChange={(e) => setFilterRegId(e.target.value === "" ? "" : Number(e.target.value))}
-                className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-200 focus:outline-none focus:border-purple-500"
+                className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#423A8E]"
               >
                 <option value="">All Regulations</option>
                 {visibleRegulations.map((r) => (
@@ -200,11 +228,11 @@ function CoursesCatalogBody() {
 
             {/* Semester Filter Dropdown */}
             <div className="flex items-center gap-2">
-              <label className="text-xs font-semibold text-slate-400">Semester:</label>
+              <label className="text-xs font-semibold text-slate-500">Semester:</label>
               <select
                 value={filterSemester}
                 onChange={(e) => setFilterSemester(e.target.value === "" ? "" : Number(e.target.value))}
-                className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-200 focus:outline-none focus:border-purple-500"
+                className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#423A8E]"
               >
                 <option value="">All Semesters</option>
                 {activeSemesters.map((sem) => (
@@ -217,12 +245,60 @@ function CoursesCatalogBody() {
 
             <button
               onClick={() => setIsModalOpen(true)}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-md shadow-purple-600/30 transition-all shrink-0 flex items-center gap-1.5"
+              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#423A8E] hover:bg-[#352e75] text-white shadow-md shadow-purple-600/30 transition-all shrink-0 flex items-center gap-1.5"
             >
               + Create New Course
             </button>
           </div>
         </header>
+
+        {/* Academic Level Navigation Tabs */}
+        <div className="flex items-center gap-2 border-b border-slate-200">
+          <button
+            onClick={() => { setLevelFilter("ALL"); setFilterRegId(""); }}
+            className={`px-5 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 flex items-center gap-2 ${
+              levelFilter === "ALL"
+                ? "border-[#423A8E] text-[#423A8E] bg-[#423A8E]/10"
+                : "border-transparent text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            <span>📚</span> All Courses ({courses.length})
+          </button>
+
+          <button
+            onClick={() => { setLevelFilter("UG"); setFilterRegId(""); }}
+            className={`px-5 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 flex items-center gap-2 ${
+              levelFilter === "UG"
+                ? "border-blue-500 text-[#0D6EFD] bg-[#0D6EFD]/10"
+                : "border-transparent text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            <span>🎓</span> Undergraduate (UG)
+            <span className="px-2 py-0.5 rounded-full text-[10px] bg-slate-100 text-slate-700 font-mono">
+              {courses.filter(c => {
+                const reg = regulations.find(r => r.id === c.regulation_id);
+                return (reg?.level || "UG").toUpperCase() === "UG";
+              }).length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => { setLevelFilter("PG"); setFilterRegId(""); }}
+            className={`px-5 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 flex items-center gap-2 ${
+              levelFilter === "PG"
+                ? "border-[#423A8E] text-[#423A8E] bg-[#423A8E]/10"
+                : "border-transparent text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            <span>🔬</span> Postgraduate (PG)
+            <span className="px-2 py-0.5 rounded-full text-[10px] bg-slate-100 text-slate-700 font-mono">
+              {courses.filter(c => {
+                const reg = regulations.find(r => r.id === c.regulation_id);
+                return (reg?.level || "").toUpperCase() === "PG";
+              }).length}
+            </span>
+          </button>
+        </div>
 
         {/* Courses Grid */}
         {loading ? (
@@ -232,17 +308,17 @@ function CoursesCatalogBody() {
             ))}
           </div>
         ) : displayedCourses.length === 0 ? (
-          <div className="glass-panel p-8 rounded-3xl border border-slate-800 text-center space-y-4 max-w-lg mx-auto">
-            <div className="w-16 h-16 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-3xl mx-auto">
+          <div className="glass-panel p-8 rounded-3xl border border-slate-200 text-center space-y-4 max-w-lg mx-auto">
+            <div className="w-16 h-16 rounded-2xl bg-[#423A8E]/10 border border-[#423A8E]/30 flex items-center justify-center text-3xl mx-auto">
               📚
             </div>
-            <h3 className="text-lg font-bold text-white">No Courses Found</h3>
-            <p className="text-xs text-slate-400">
+            <h3 className="text-lg font-bold text-[#1e2432]">No Courses Found</h3>
+            <p className="text-xs text-slate-500">
               No courses match the selected criteria. Create a course or select a different regulation.
             </p>
             <button
               onClick={() => setIsModalOpen(true)}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 text-white shadow-md"
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#423A8E] text-white shadow-md"
             >
               + Create New Course
             </button>
@@ -252,40 +328,72 @@ function CoursesCatalogBody() {
             {displayedCourses.map((c) => {
               const yrOfStudy = Math.ceil(c.semester / 2);
               const suffixes = ["", "st", "nd", "rd", "th", "th", "th", "th", "th"];
+              const reg = regulations.find((r) => r.id === c.regulation_id);
+              const prog = programs.find((p) => p.id === reg?.program_id);
+              const isPG = (reg?.level || prog?.level || "").toUpperCase() === "PG";
+              const count = coCounts[c.id] ?? 0;
+
               return (
                 <div key={c.id} className="glass-card p-6 rounded-3xl space-y-4 flex flex-col justify-between group">
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-xs font-mono font-extrabold text-purple-400 px-2.5 py-1 rounded-lg bg-purple-500/10 border border-purple-500/20">
-                        {c.code}
-                      </span>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase">
-                        {yrOfStudy}{suffixes[yrOfStudy] || "th"} Year (Sem {c.semester}) • {c.credits} Credits
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-mono font-extrabold text-[#423A8E] px-2.5 py-1 rounded-lg bg-[#423A8E]/10 border border-[#423A8E]/30">
+                          {c.code}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider ${
+                            isPG
+                              ? "bg-[#423A8E]/10 text-[#423A8E] border border-[#423A8E]/30"
+                              : "bg-[#0D6EFD]/10 text-[#0D6EFD] border border-[#0D6EFD]/30"
+                          }`}
+                        >
+                          {isPG ? "PG" : "UG"}
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-bold text-slate-500 uppercase">
+                        {yrOfStudy}{suffixes[yrOfStudy] || "th"} Year (Sem {c.semester}) • {c.credits} Cr
                       </span>
                     </div>
-                    <h3 className="text-lg font-bold text-white group-hover:text-purple-300 transition-colors">
+
+                    <h3 className="text-lg font-bold text-[#1e2432] group-hover:text-[#423A8E] transition-colors">
                       {c.title}
                     </h3>
+
+                    <div className="flex items-center justify-between text-xs text-slate-500 mt-2">
+                      <span className="text-[11px] text-slate-500 truncate max-w-[180px]">
+                        {reg?.code || "Regulation"} • {prog?.name || "Program"}
+                      </span>
+                      <span
+                        className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                          count > 0
+                            ? "bg-[#198754]/10 text-[#198754] border border-[#198754]/30"
+                            : "bg-amber-500/10 text-amber-700 border border-amber-500/30"
+                        }`}
+                      >
+                        {count > 0 ? `${count} COs defined` : "0 COs"}
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+                  <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
                     <Link
                       href={`/courses/${c.id}/matrix`}
-                      className="px-2.5 py-1.5 rounded-xl bg-purple-600/20 text-purple-300 border border-purple-500/30 hover:bg-purple-600/30 transition-all flex items-center gap-1"
+                      className="px-2.5 py-1.5 rounded-xl bg-[#423A8E]/10 text-[#423A8E] border border-[#423A8E]/30 hover:bg-[#423A8E]/20 transition-all flex items-center gap-1"
                     >
-                      <span>🎯</span> Mapping
+                      <span>🎯</span> CO Matrix
                     </Link>
 
                     <Link
                       href={`/courses/${c.id}/attainment`}
-                      className="px-2.5 py-1.5 rounded-xl bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition-all flex items-center gap-1"
+                      className="px-2.5 py-1.5 rounded-xl bg-slate-50 text-slate-700 hover:text-[#1e2432] border border-slate-200 transition-all flex items-center gap-1"
                     >
                       <span>📊</span> Attainment
                     </Link>
 
                     <Link
                       href={`/courses/${c.id}/course-file`}
-                      className="px-2.5 py-1.5 rounded-xl bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-600/30 transition-all flex items-center gap-1"
+                      className="px-2.5 py-1.5 rounded-xl bg-[#423A8E]/10 text-[#423A8E] border border-[#423A8E]/30 hover:bg-[#423A8E]/20 transition-all flex items-center gap-1"
                     >
                       <span>📦</span> Course File
                     </Link>
@@ -298,63 +406,67 @@ function CoursesCatalogBody() {
 
         {/* Modal: Create Course */}
         {isModalOpen && (
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 className="text-base font-bold text-white">Create New Course</h3>
-                <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white font-bold">
+          <div className="fixed inset-0 bg-slate-50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h3 className="text-base font-bold text-[#1e2432]">Create New Course</h3>
+                <button onClick={() => setIsModalOpen(false)} className="text-slate-500 hover:text-[#1e2432] font-bold">
                   ✕
                 </button>
               </div>
 
               <form onSubmit={handleCreateCourse} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Regulation</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Regulation</label>
                   <select
                     required
                     value={selectedRegId}
                     onChange={(e) => setSelectedRegId(Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none focus:border-[#423A8E]"
                   >
                     <option value="">-- Choose Regulation --</option>
-                    {regulations.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.code} ({r.year})
-                      </option>
-                    ))}
+                    {regulations.map((r) => {
+                      const prog = programs.find((p) => p.id === r.program_id);
+                      const lvl = (r.level || prog?.level || "UG").toUpperCase();
+                      return (
+                        <option key={r.id} value={r.id}>
+                          [{lvl}] {r.code} - {r.program_name || prog?.name || "Program"} ({r.year})
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Course Code</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Course Code</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. CS101"
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white uppercase font-mono"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] uppercase font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Course Title</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Course Title</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. Programming in Python"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Course Part / Category</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Course Part / Category</label>
                   <select
                     value={part}
                     onChange={(e) => setPart(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none focus:border-[#423A8E]"
                   >
                     <option value="part_i">Part I - Foundation / Language</option>
                     <option value="part_ii">Part II - English / Communication</option>
@@ -366,7 +478,7 @@ function CoursesCatalogBody() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Credits</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Credits</label>
                     <input
                       type="number"
                       required
@@ -374,11 +486,11 @@ function CoursesCatalogBody() {
                       max={12}
                       value={credits}
                       onChange={(e) => setCredits(Number(e.target.value))}
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Semester</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Semester</label>
                     <input
                       type="number"
                       required
@@ -386,7 +498,7 @@ function CoursesCatalogBody() {
                       max={8}
                       value={semester}
                       onChange={(e) => setSemester(Number(e.target.value))}
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] font-mono"
                     />
                   </div>
                 </div>
@@ -395,13 +507,13 @@ function CoursesCatalogBody() {
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md"
+                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#423A8E] text-white hover:bg-[#352e75] shadow-md"
                   >
                     Save Course
                   </button>
@@ -417,7 +529,7 @@ function CoursesCatalogBody() {
 
 export default function CoursesCatalogPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#090d16] flex items-center justify-center text-white">Loading Course Catalog...</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-[#f4f6fa] flex items-center justify-center text-[#1e2432]">Loading Course Catalog...</div>}>
       <CoursesCatalogBody />
     </Suspense>
   );

@@ -67,13 +67,13 @@ export function WorkflowActionBar({
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+        <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
           Governance Actions
         </h4>
         <p className="text-xs text-slate-500">
-          Current State: <span className="text-indigo-400 font-semibold uppercase">{currentState.replace("_", " ")}</span>
+          Current State: <span className="text-[#423A8E] font-semibold uppercase">{currentState.replace("_", " ")}</span>
         </p>
       </div>
 
@@ -81,7 +81,7 @@ export function WorkflowActionBar({
         {canSubmit && (
           <button
             onClick={() => setModalAction("submit")}
-            className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-medium transition"
+            className="px-3.5 py-1.5 bg-[#423A8E] hover:bg-[#352e75] text-white rounded-lg text-xs font-medium transition"
           >
             Submit for Review
           </button>
@@ -90,7 +90,7 @@ export function WorkflowActionBar({
         {canApproveMC && (
           <button
             onClick={() => setModalAction("approve_mc")}
-            className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-medium transition"
+            className="px-3.5 py-1.5 bg-[#198754] hover:bg-[#157347] text-white rounded-lg text-xs font-medium transition"
           >
             Approve (MC Tier)
           </button>
@@ -99,7 +99,7 @@ export function WorkflowActionBar({
         {canApproveHOD && (
           <button
             onClick={() => setModalAction("approve_hod")}
-            className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-medium transition"
+            className="px-3.5 py-1.5 bg-[#198754] hover:bg-[#157347] text-white rounded-lg text-xs font-medium transition"
           >
             Approve (HOD Tier)
           </button>
@@ -108,7 +108,7 @@ export function WorkflowActionBar({
         {canApproveBOS && (
           <button
             onClick={() => setModalAction("approve_bos")}
-            className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-medium transition"
+            className="px-3.5 py-1.5 bg-[#198754] hover:bg-[#157347] text-white rounded-lg text-xs font-medium transition"
           >
             Approve (BoS Tier)
           </button>
@@ -118,13 +118,13 @@ export function WorkflowActionBar({
           <>
             <button
               onClick={() => setModalAction("request_changes")}
-              className="px-3.5 py-1.5 bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 rounded-lg text-xs font-medium transition"
+              className="px-3.5 py-1.5 bg-amber-600/20 hover:bg-amber-600/30 text-amber-700 border border-amber-500/30 rounded-lg text-xs font-medium transition"
             >
               Request Changes
             </button>
             <button
               onClick={() => setModalAction("reject")}
-              className="px-3.5 py-1.5 bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 rounded-lg text-xs font-medium transition"
+              className="px-3.5 py-1.5 bg-[#DC3545]/10 hover:bg-rose-600/30 text-[#DC3545] border border-[#DC3545]/30 rounded-lg text-xs font-medium transition"
             >
               Reject
             </button>
@@ -134,7 +134,7 @@ export function WorkflowActionBar({
         {canReopen && (
           <button
             onClick={() => setModalAction("request_changes")}
-            className="px-3.5 py-1.5 bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 rounded-lg text-xs font-medium transition"
+            className="px-3.5 py-1.5 bg-amber-600/20 hover:bg-amber-600/30 text-amber-700 border border-amber-500/30 rounded-lg text-xs font-medium transition"
           >
             Reopen Curriculum for Revisions
           </button>
@@ -143,22 +143,22 @@ export function WorkflowActionBar({
 
       {/* Confirmation & Comments Modal */}
       {modalAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 w-full max-w-md shadow-2xl">
-            <h3 className="text-base font-semibold text-slate-100 mb-2">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-white p-4">
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 w-full max-w-md shadow-2xl">
+            <h3 className="text-base font-semibold text-slate-800 mb-2">
               {actionTitles[modalAction] || "Confirm Action"}
             </h3>
-            <p className="text-xs text-slate-400 mb-4">
+            <p className="text-xs text-slate-500 mb-4">
               Enter comments or feedback justification for the audit trail.
               {["reject", "request_changes"].includes(modalAction) && (
-                <span className="text-rose-400 block mt-1 font-medium">
+                <span className="text-[#DC3545] block mt-1 font-medium">
                   * Comments are mandatory for rejections and change requests.
                 </span>
               )}
             </p>
 
             {error && (
-              <div className="mb-4 text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-lg">
+              <div className="mb-4 text-xs text-[#DC3545] bg-[#DC3545]/10 border border-[#DC3545]/30 p-2.5 rounded-lg">
                 {error}
               </div>
             )}
@@ -168,7 +168,7 @@ export function WorkflowActionBar({
               value={comments}
               onChange={(e) => setComments(e.target.value)}
               placeholder="Provide comments or rationale..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 mb-4"
+              className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#423A8E] mb-4"
             />
 
             <div className="flex items-center justify-end gap-2">
@@ -178,14 +178,14 @@ export function WorkflowActionBar({
                   setModalAction(null);
                   setError(null);
                 }}
-                className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg transition"
+                className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs rounded-lg transition"
               >
                 Cancel
               </button>
               <button
                 disabled={loading}
                 onClick={handleExecuteTransition}
-                className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-lg transition"
+                className="px-3.5 py-1.5 bg-[#423A8E] hover:bg-[#352e75] text-white text-xs font-medium rounded-lg transition"
               >
                 {loading ? "Saving..." : "Confirm Transition"}
               </button>

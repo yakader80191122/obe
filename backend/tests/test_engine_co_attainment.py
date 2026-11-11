@@ -118,3 +118,14 @@ def test_blend_exact_no_float_artifact():
     assert r.internal_level == 3.0 and r.external_level == 3.0
     assert r.level == 3.0            # exact equality — no floating-point tail
     assert type(r.level) is float
+
+
+def test_continuous_scale_computes_proportional_direct_level():
+    # 2 of 3 clear >= 60% -> 66.6667% ; continuous = 3.0 * 66.6667 / 100 = 2.0
+    # 1 of 4 clear >= 60% -> 25% -> continuous = 0.75 (discrete would be 0.0)
+    params = replace(DEFAULT_PARAMS, direct_scale="continuous")
+    co = COInput(co_id=1, questions=[QuestionInput(1, 10.0, False, {1: 8, 2: 4, 3: 4, 4: 4})])
+    r = co_attainment(co, params)
+    assert r.internal_pct == 25.0
+    assert r.internal_level == 0.75
+    assert r.level == 0.75

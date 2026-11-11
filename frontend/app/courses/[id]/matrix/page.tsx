@@ -204,6 +204,29 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
     }
   }
 
+  async function handleLoadTemplate() {
+    if (!confirm("Load standard 5 Bloom's Taxonomy Course Outcomes (K2 to K6)? Existing COs will be preserved.")) return;
+    try {
+      await api.loadCoTemplate(courseId);
+      apply(await fetchAll());
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to load Bloom CO template");
+    }
+  }
+
+  async function handleAutoMap() {
+    if (cos.length === 0) {
+      alert("Please load or add Course Outcomes first before auto-aligning.");
+      return;
+    }
+    try {
+      await api.autoMapCourse(courseId);
+      apply(await fetchAll());
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to auto-align matrix");
+    }
+  }
+
   async function handleApplyMappingSuggestions(suggestions: { co_po_mappings: any[]; co_pso_mappings: any[] }) {
     try {
       const poPromises = (suggestions.co_po_mappings || []).map((m) =>
@@ -254,20 +277,20 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 z-20">
         <Link
           href="/courses"
-          className="text-sm font-semibold text-slate-400 hover:text-white transition-colors flex items-center gap-2 group whitespace-nowrap"
+          className="text-sm font-semibold text-slate-500 hover:text-[#1e2432] transition-colors flex items-center gap-2 group whitespace-nowrap"
         >
           <span className="text-lg leading-none group-hover:-translate-x-1 transition-transform">←</span> Back to Course Catalog
         </Link>
         
         <div className="flex flex-col sm:flex-row items-center gap-4 w-full lg:w-auto">
           {/* Faculty Assignment Header Control */}
-          <div className="flex items-center gap-2 w-full sm:w-auto bg-slate-900 border border-slate-800 rounded-lg p-1.5 pr-3">
-            <span className="text-[11px] font-semibold text-slate-400 pl-2 whitespace-nowrap uppercase tracking-widest">Faculty:</span>
+          <div className="flex items-center gap-2 w-full sm:w-auto bg-slate-50 border border-slate-200 rounded-lg p-1.5 pr-3">
+            <span className="text-[11px] font-semibold text-slate-500 pl-2 whitespace-nowrap uppercase tracking-widest">Faculty:</span>
             
             {assignedFaculty.length > 0 ? (
               <div className="flex -space-x-2">
                 {assignedFaculty.map((fac, idx) => (
-                  <div key={fac.id} title={fac.email} className={`w-6 h-6 rounded-full bg-indigo-900/50 text-indigo-300 flex items-center justify-center text-[10px] font-bold border border-indigo-700/50 uppercase ring-2 ring-slate-950 z-${10 - idx}`}>
+                  <div key={fac.id} title={fac.email} className={`w-6 h-6 rounded-full bg-[#423A8E]/10 text-[#423A8E] flex items-center justify-center text-[10px] font-bold border border-[#423A8E]/30 uppercase ring-2 ring-slate-950 z-${10 - idx}`}>
                     {fac.email.charAt(0)}
                   </div>
                 ))}
@@ -281,7 +304,7 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
                 <select
                   value={selectedFacultyId}
                   onChange={(e) => setSelectedFacultyId(e.target.value === "" ? "" : Number(e.target.value))}
-                  className="px-2 py-1 rounded bg-slate-950 border border-slate-800 focus:border-purple-500/50 text-xs text-white focus:outline-none min-w-[120px]"
+                  className="px-2 py-1 rounded bg-white border border-slate-200 focus:border-[#423A8E]/50 text-xs text-[#1e2432] focus:outline-none min-w-[120px]"
                 >
                   <option value="">-- Add Faculty --</option>
                   {allFaculty
@@ -295,7 +318,7 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
                 <button
                   type="submit"
                   disabled={assigningFacultyLoading || selectedFacultyId === ""}
-                  className="px-2.5 py-1 rounded text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white disabled:opacity-50 transition-all"
+                  className="px-2.5 py-1 rounded text-xs font-bold bg-slate-100 hover:bg-slate-200 text-[#1e2432] disabled:opacity-50 transition-all"
                 >
                   +
                 </button>
@@ -321,41 +344,53 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
       {/* Legend & AI Banner Row */}
       <div className="flex flex-col md:flex-row gap-4 items-stretch justify-between">
         {/* Legend */}
-        <div className="flex-1 bg-slate-900/30 border border-slate-800/60 rounded-xl p-4 flex flex-col justify-center">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] text-slate-400">
+        <div className="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col justify-center">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] text-slate-500">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-300">CO:</span> Course Outcome
+              <span className="font-bold text-slate-700">CO:</span> Course Outcome
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-300">PO:</span> Program Outcome
+              <span className="font-bold text-slate-700">PO:</span> Program Outcome
             </div>
             {psos.length > 0 && (
               <div className="flex items-center gap-2">
-                <span className="font-bold text-slate-300">PSO:</span> Program Specific Outcome
+                <span className="font-bold text-slate-700">PSO:</span> Program Specific Outcome
               </div>
             )}
             <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-300">Weights:</span> 1 (Low), 2 (Medium), 3 (High)
+              <span className="font-bold text-slate-700">Weights:</span> 1 (Low), 2 (Medium), 3 (High)
             </div>
           </div>
         </div>
 
         {/* Sleek AI Banner */}
-        <div className="bg-gradient-to-r from-purple-900/20 to-slate-900/20 border border-purple-500/20 rounded-xl p-4 flex items-center justify-between gap-6 md:w-2/5">
+        <div className="bg-gradient-to-r from-slate-50 to-[#00CCCD]/10 border border-[#423A8E]/30 rounded-xl p-4 flex items-center justify-between gap-6 md:w-2/5">
           <div className="flex flex-col">
-            <span className="text-sm font-bold text-purple-100">AI Assistant</span>
-            <span className="text-[11px] text-purple-300/70">Generate COs or map them</span>
+            <span className="text-sm font-bold text-[#423A8E]">AI Assistant</span>
+            <span className="text-[11px] text-[#423A8E]/70">Generate COs or map them</span>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={handleAutoMap}
+              className="px-3 py-2 rounded-lg text-xs font-semibold bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-md shadow-purple-900/30 transition-all whitespace-nowrap flex items-center gap-1"
+            >
+              <span>⚡</span> Auto-Align Matrix
+            </button>
+            <button
+              onClick={handleLoadTemplate}
+              className="px-3 py-2 rounded-lg text-xs font-semibold bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-md shadow-indigo-900/30 transition-all whitespace-nowrap flex items-center gap-1"
+            >
+              <span>⚡</span> Load Bloom COs
+            </button>
             <button
               onClick={() => setShowMappingSuggester(true)}
-              className="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-all shadow-sm whitespace-nowrap"
+              className="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition-all shadow-sm whitespace-nowrap"
             >
               Suggest Mappings
             </button>
             <button
               onClick={() => setShowAIAssistant(true)}
-              className="px-4 py-2 rounded-lg text-xs font-semibold bg-purple-600/80 hover:bg-purple-600 text-white border border-purple-500/50 transition-all shadow-sm whitespace-nowrap"
+              className="px-3 py-2 rounded-lg text-xs font-semibold bg-purple-600/80 hover:bg-[#423A8E] text-white border border-[#423A8E]/50 transition-all shadow-sm whitespace-nowrap"
             >
               Generate COs
             </button>
@@ -363,29 +398,161 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
         </div>
       </div>
 
+      {/* 2D Articulation Matrix Grid Table (NBA Criterion 3 Standard) */}
+      {cos.length > 0 && (pos.length > 0 || psos.length > 0) && (
+        <div className="glass-panel p-6 rounded-2xl border border-slate-200 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-[#1e2432] flex items-center gap-2">
+                <span>📊</span> Course Articulation Matrix (CO-PO & CO-PSO)
+              </h3>
+              <p className="text-xs text-slate-500">
+                NBA Criterion 3 format showing correlation between Course Outcomes and Program Outcomes. Click any cell to cycle weights (0 → 1 → 2 → 3 → 0).
+              </p>
+            </div>
+
+            <button
+              onClick={handleAutoMap}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-md shadow-purple-900/30 transition-all flex items-center gap-1.5 shrink-0"
+            >
+              <span>⚡</span> Auto-Align Matrix
+            </button>
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
+                  <th className="py-3 px-3.5 w-24">CO Code</th>
+                  <th className="py-3 px-3.5 w-24 text-center">Bloom</th>
+                  {pos.map((po) => (
+                    <th key={po.id} className="py-3 px-2 text-center min-w-[48px]">
+                      <span title={po.statement} className="cursor-help font-mono font-bold text-[#423A8E]">
+                        {po.code}
+                      </span>
+                    </th>
+                  ))}
+                  {psos.map((pso) => (
+                    <th key={pso.id} className="py-3 px-2 text-center min-w-[52px]">
+                      <span title={pso.statement} className="cursor-help font-mono font-bold text-[#0D6EFD]">
+                        {pso.code}
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 bg-white">
+                {cos.map((co) => (
+                  <tr key={co.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="py-3 px-3.5 font-mono font-black text-[#423A8E]">
+                      {co.code}
+                    </td>
+                    <td className="py-3 px-3.5 text-center font-mono font-bold text-slate-500 uppercase text-[11px]">
+                      {co.bloom?.toUpperCase() || "—"}
+                    </td>
+                    {pos.map((po) => {
+                      const weight = poCells.find((c) => c.co_id === co.id && c.col_id === po.id)?.weight || 0;
+                      return (
+                        <td key={po.id} className="py-2 px-1 text-center">
+                          <button
+                            onClick={() => handlePoClick(co.id, po.id)}
+                            className={`w-8 h-8 rounded-lg font-mono font-black text-xs transition-all flex items-center justify-center mx-auto ${
+                              weight === 3
+                                ? "bg-purple-600/30 text-[#423A8E] border border-[#423A8E] shadow-sm"
+                                : weight === 2
+                                ? "bg-blue-600/30 text-[#0D6EFD] border border-blue-500"
+                                : weight === 1
+                                ? "bg-amber-600/30 text-amber-700 border border-amber-500"
+                                : "bg-slate-50 text-slate-600 border border-slate-200 hover:border-slate-300"
+                            }`}
+                            title={`Click to cycle weight (Current: ${weight})`}
+                          >
+                            {weight > 0 ? weight : "—"}
+                          </button>
+                        </td>
+                      );
+                    })}
+                    {psos.map((pso) => {
+                      const weight = psoCells.find((c) => c.co_id === co.id && c.col_id === pso.id)?.weight || 0;
+                      return (
+                        <td key={pso.id} className="py-2 px-1 text-center">
+                          <button
+                            onClick={() => handlePsoClick(co.id, pso.id)}
+                            className={`w-8 h-8 rounded-lg font-mono font-black text-xs transition-all flex items-center justify-center mx-auto ${
+                              weight === 3
+                                ? "bg-blue-600/30 text-[#0D6EFD] border border-blue-500 shadow-sm"
+                                : weight === 2
+                                ? "bg-indigo-600/30 text-[#423A8E] border border-[#423A8E]"
+                                : weight === 1
+                                ? "bg-amber-600/30 text-amber-700 border border-amber-500"
+                                : "bg-slate-50 text-slate-600 border border-slate-200 hover:border-slate-300"
+                            }`}
+                            title={`Click to cycle weight (Current: ${weight})`}
+                          >
+                            {weight > 0 ? weight : "—"}
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+                {/* Course Average Row */}
+                <tr className="bg-slate-50 font-bold border-t-2 border-slate-300 text-slate-800">
+                  <td colSpan={2} className="py-3 px-3.5 uppercase tracking-wider text-[11px] text-[#423A8E] font-extrabold">
+                    Course Average
+                  </td>
+                  {pos.map((po) => {
+                    const mappedWeights = poCells.filter((c) => c.col_id === po.id && c.weight > 0).map((c) => c.weight);
+                    const avg = mappedWeights.length > 0
+                      ? (mappedWeights.reduce((a, b) => a + b, 0) / mappedWeights.length).toFixed(2)
+                      : "—";
+                    return (
+                      <td key={po.id} className="py-3 px-1 text-center font-mono text-[11px] text-[#423A8E] font-extrabold">
+                        {avg}
+                      </td>
+                    );
+                  })}
+                  {psos.map((pso) => {
+                    const mappedWeights = psoCells.filter((c) => c.col_id === pso.id && c.weight > 0).map((c) => c.weight);
+                    const avg = mappedWeights.length > 0
+                      ? (mappedWeights.reduce((a, b) => a + b, 0) / mappedWeights.length).toFixed(2)
+                      : "—";
+                    return (
+                      <td key={pso.id} className="py-3 px-1 text-center font-mono text-[11px] text-[#0D6EFD] font-extrabold">
+                        {avg}
+                      </td>
+                    );
+                  })}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* Main Single Column Layout for COs */}
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-lg font-bold text-slate-200 flex items-center gap-3 tracking-wide">
+          <h2 className="text-lg font-bold text-slate-800 flex items-center gap-3 tracking-wide">
             Course Outcomes & Mappings
-            <span className="bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-mono px-2 py-0.5 rounded-full">{cos.length}</span>
+            <span className="bg-slate-100 border border-slate-300 text-slate-700 text-[11px] font-mono px-2 py-0.5 rounded-full">{cos.length}</span>
           </h2>
         </div>
 
         {/* CO Cards */}
         {cos.length === 0 ? (
-          <div className="bg-slate-900/20 p-12 text-center flex flex-col items-center justify-center rounded-2xl border border-slate-800/50">
-            <h3 className="text-slate-300 font-semibold text-sm">No Outcomes Yet</h3>
+          <div className="bg-slate-50 p-12 text-center flex flex-col items-center justify-center rounded-2xl border border-slate-200">
+            <h3 className="text-slate-700 font-semibold text-sm">No Outcomes Yet</h3>
             <p className="text-slate-500 text-xs mt-1 max-w-sm">Add outcomes manually below or use the AI Assistant to generate them automatically.</p>
           </div>
         ) : (
           <div className="flex flex-col gap-3">
             {cos.map((co) => (
-              <div key={co.id} className="bg-slate-900/40 p-5 rounded-xl border border-slate-800/80 hover:border-slate-700/80 transition-colors relative group">
+              <div key={co.id} className="bg-slate-50 p-5 rounded-xl border border-slate-200 hover:border-slate-300 transition-colors relative group">
                 <div className="absolute top-0 right-0 p-3">
                   <button
                     onClick={() => handleDeleteCo(co.id)}
-                    className="p-1.5 rounded-md text-slate-500 hover:bg-rose-500/10 hover:text-rose-400 transition-colors opacity-0 group-hover:opacity-100"
+                    className="p-1.5 rounded-md text-slate-500 hover:bg-[#DC3545]/10 hover:text-[#DC3545] transition-colors opacity-0 group-hover:opacity-100"
                     title="Delete Outcome"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
@@ -393,22 +560,22 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
                 </div>
 
                 <div className="flex items-center gap-3 mb-2.5">
-                  <span className="text-[13px] font-mono font-bold text-purple-300 px-2 py-0.5 rounded bg-purple-500/10 border border-purple-500/20">
+                  <span className="text-[13px] font-mono font-bold text-[#423A8E] px-2 py-0.5 rounded bg-[#423A8E]/10 border border-[#423A8E]/30">
                     {co.code}
                   </span>
                   {co.bloom && (
-                    <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 px-2 py-0.5 rounded bg-slate-800/50 border border-slate-700/50">
+                    <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 px-2 py-0.5 rounded bg-slate-100 border border-slate-300">
                       Bloom: {co.bloom.toUpperCase()}
                     </span>
                   )}
                 </div>
                 
-                <p className="text-sm text-slate-300 leading-relaxed pr-10">
+                <p className="text-sm text-slate-700 leading-relaxed pr-10">
                   {co.statement}
                 </p>
 
                 {/* Inline Mappings Section */}
-                <div className="mt-5 pt-4 border-t border-slate-800/50 space-y-3">
+                <div className="mt-5 pt-4 border-t border-slate-200 space-y-3">
                   {/* PO Mappings */}
                   {pos.length > 0 && (
                     <div className="flex items-start gap-4">
@@ -421,16 +588,16 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
                               key={po.id}
                               onClick={() => handlePoClick(co.id, po.id)}
                               className={`
-                                flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold transition-all border
-                                ${weight > 0 
-                                  ? "bg-purple-500/10 border-purple-500/30 text-purple-300 hover:bg-purple-500/20" 
-                                  : "bg-slate-900/30 border-slate-800 text-slate-500 hover:text-slate-300 hover:border-slate-700 hover:bg-slate-800"}
+ flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold transition-all border
+ ${weight > 0 
+                                  ? "bg-[#423A8E]/10 border-[#423A8E]/30 text-[#423A8E] hover:bg-[#423A8E]/10" 
+                                  : "bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-700 hover:border-slate-300 hover:bg-slate-100"}
                               `}
                               title={po.statement}
                             >
                               {po.code} 
                               {weight > 0 && (
-                                <span className="bg-purple-500/20 text-purple-200 border border-purple-500/30 rounded w-3.5 h-3.5 flex items-center justify-center text-[9px] font-bold">
+                                <span className="bg-[#423A8E]/10 text-[#423A8E] border border-[#423A8E]/30 rounded w-3.5 h-3.5 flex items-center justify-center text-[9px] font-bold">
                                   {weight}
                                 </span>
                               )}
@@ -453,16 +620,16 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
                               key={pso.id}
                               onClick={() => handlePsoClick(co.id, pso.id)}
                               className={`
-                                flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold transition-all border
-                                ${weight > 0 
-                                  ? "bg-blue-500/10 border-blue-500/30 text-blue-300 hover:bg-blue-500/20" 
-                                  : "bg-slate-900/30 border-slate-800 text-slate-500 hover:text-slate-300 hover:border-slate-700 hover:bg-slate-800"}
+ flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold transition-all border
+ ${weight > 0 
+                                  ? "bg-[#0D6EFD]/10 border-blue-500/30 text-[#0D6EFD] hover:bg-[#0D6EFD]/10" 
+                                  : "bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-700 hover:border-slate-300 hover:bg-slate-100"}
                               `}
                               title={pso.code}
                             >
                               {pso.code} 
                               {weight > 0 && (
-                                <span className="bg-blue-500/20 text-blue-200 border border-blue-500/30 rounded w-3.5 h-3.5 flex items-center justify-center text-[9px] font-bold">
+                                <span className="bg-[#0D6EFD]/10 text-[#0D6EFD] border border-blue-500/30 rounded w-3.5 h-3.5 flex items-center justify-center text-[9px] font-bold">
                                   {weight}
                                 </span>
                               )}
@@ -479,8 +646,8 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
         )}
 
         {/* Add Manual Form inside a card */}
-        <div className="bg-slate-900/30 p-5 rounded-xl border border-slate-800/60 mt-2">
-          <h3 className="text-xs font-semibold text-slate-400 mb-3 uppercase tracking-widest">Add Outcome Manually</h3>
+        <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 mt-2">
+          <h3 className="text-xs font-semibold text-slate-500 mb-3 uppercase tracking-widest">Add Outcome Manually</h3>
           <form onSubmit={handleAddCo} className="flex flex-col sm:flex-row gap-3">
             <input
               type="text"
@@ -488,12 +655,12 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
               placeholder="CO Code (e.g. CO1)"
               value={newCoCode}
               onChange={(e) => setNewCoCode(e.target.value)}
-              className="w-full sm:w-32 px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-purple-500/50 text-xs text-white uppercase font-semibold transition-all focus:outline-none"
+              className="w-full sm:w-32 px-3 py-2 rounded-lg bg-white border border-slate-200 focus:border-[#423A8E]/50 text-xs text-[#1e2432] uppercase font-semibold transition-all focus:outline-none"
             />
             <select
               value={newCoBloom}
               onChange={(e) => setNewCoBloom(e.target.value)}
-              className="w-full sm:w-36 px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-purple-500/50 text-xs text-slate-300 transition-all focus:outline-none"
+              className="w-full sm:w-36 px-3 py-2 rounded-lg bg-white border border-slate-200 focus:border-[#423A8E]/50 text-xs text-slate-700 transition-all focus:outline-none"
             >
               <option value="k1">K1 - Remember</option>
               <option value="k2">K2 - Understand</option>
@@ -508,12 +675,12 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
               placeholder="Enter outcome statement..."
               value={newCoStatement}
               onChange={(e) => setNewCoStatement(e.target.value)}
-              className="flex-1 px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-purple-500/50 text-xs text-white transition-all focus:outline-none"
+              className="flex-1 px-3 py-2 rounded-lg bg-white border border-slate-200 focus:border-[#423A8E]/50 text-xs text-[#1e2432] transition-all focus:outline-none"
             />
             <button
               type="submit"
               disabled={adding}
-              className="px-5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all disabled:opacity-50 whitespace-nowrap"
+              className="px-5 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition-all disabled:opacity-50 whitespace-nowrap"
             >
               {adding ? "Adding..." : "Add"}
             </button>

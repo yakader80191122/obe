@@ -1,5 +1,5 @@
 from sqlalchemy import (
-    CheckConstraint, Enum as SAEnum, Float, ForeignKey, JSON, String, UniqueConstraint,
+    CheckConstraint, Enum as SAEnum, Float, ForeignKey, JSON, String, Text, UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -17,7 +17,6 @@ class Student(Base, TenantMixin, TimestampMixin):
     name: Mapped[str] = mapped_column(String(255))
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
-
 
 
 class Enrollment(Base, TenantMixin, TimestampMixin):
@@ -90,20 +89,20 @@ class Question(Base, TenantMixin, TimestampMixin):
     id: Mapped[int] = mapped_column(primary_key=True)
     assessment_id: Mapped[int] = mapped_column(ForeignKey("assessments.id"), index=True)
     co_id: Mapped[int] = mapped_column(ForeignKey("cos.id"), index=True)
-    number: Mapped[str] = mapped_column(String(120))
+    number: Mapped[str] = mapped_column(String(20))
     max_marks: Mapped[float] = mapped_column(Float)
     bloom: Mapped[Bloom] = mapped_column(SAEnum(Bloom, name="bloom"))
-    text: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    text: Mapped[str | None] = mapped_column(Text, nullable=True)
     section: Mapped[str | None] = mapped_column(String(50), nullable=True)
     choice_group: Mapped[str | None] = mapped_column(String(50), nullable=True)
-    unit: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    unit: Mapped[int | None] = mapped_column(nullable=True)
 
 
 class Mark(Base, TenantMixin, TimestampMixin):
     __tablename__ = "marks"
     __table_args__ = (
         UniqueConstraint("question_id", "student_id", name="uq_mark_question_student"),
-        CheckConstraint("marks >= 0", name="ck_mark_nonneg"),
+        CheckConstraint("marks >= 0", name="ck_mark_non_negative"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

@@ -23,9 +23,9 @@ function LevelCell({ level, pct }: { level: number | null; pct: number | null })
   }
   return (
     <td className="py-4 px-4">
-      <span className="font-bold text-slate-200">{level.toFixed(2)}</span>
+      <span className="font-bold text-slate-800">{level.toFixed(2)}</span>
       {p && (
-        <span className="ml-2 px-1.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-slate-900 border border-slate-800 text-slate-400 font-mono">
+        <span className="ml-2 px-1.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-slate-50 border border-slate-200 text-slate-500 font-mono">
           {p}
         </span>
       )}
@@ -39,25 +39,25 @@ export function AttainmentTable({ rows }: { rows: COAttainment[] }) {
   return (
     <table className="w-full text-left text-sm border-collapse">
       <thead>
-        <tr className="border-b border-slate-800 text-slate-400 text-xs font-semibold uppercase tracking-wider">
+        <tr className="border-b border-slate-200 text-slate-500 text-xs font-semibold uppercase tracking-wider">
           <th className="py-3 px-4">CO Outcome</th>
           <th className="py-3 px-4">Internal Attainment</th>
           <th className="py-3 px-4">End-Sem Attainment</th>
           <th className="py-3 px-4">Direct Attainment (80%)</th>
-          {hasIndirect && <th className="py-3 px-4 text-purple-400">Indirect Survey (20%)</th>}
-          {hasIndirect && <th className="py-3 px-4 text-emerald-400">Combined Attainment</th>}
+          {hasIndirect && <th className="py-3 px-4 text-[#423A8E]">Indirect Survey (20%)</th>}
+          {hasIndirect && <th className="py-3 px-4 text-[#198754]">Combined Attainment</th>}
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-800/40">
+      <tbody className="divide-y divide-slate-200">
         {rows.map((r) => {
           const directVal = r.level;
           const indirectVal = r.indirect_level;
           const combinedVal = r.combined_level ?? directVal;
 
           return (
-            <tr key={r.co_id} className="hover:bg-slate-800/20 transition-colors">
-              <td className="py-4 px-4 font-bold text-slate-100 font-mono">
-                <span className="px-2 py-1 rounded bg-slate-900 border border-slate-800">
+            <tr key={r.co_id} className="hover:bg-slate-100 transition-colors">
+              <td className="py-4 px-4 font-bold text-slate-800 font-mono">
+                <span className="px-2 py-1 rounded bg-slate-50 border border-slate-200">
                   {r.code}
                 </span>
               </td>
@@ -67,10 +67,10 @@ export function AttainmentTable({ rows }: { rows: COAttainment[] }) {
                 {directVal !== null ? (
                   <span className={`px-2.5 py-1 rounded-xl text-xs font-extrabold font-mono border ${
                     directVal >= 2.0
-                      ? "bg-blue-500/10 border-blue-500/20 text-blue-400"
+                      ? "bg-[#0D6EFD]/10 border-blue-500/20 text-[#0D6EFD]"
                       : directVal >= 1.5
-                      ? "bg-amber-500/10 border-amber-500/20 text-amber-400"
-                      : "bg-rose-500/10 border-rose-500/20 text-rose-400"
+                      ? "bg-amber-500/10 border-amber-500/20 text-amber-700"
+                      : "bg-[#DC3545]/10 border-[#DC3545]/30 text-[#DC3545]"
                   }`}>
                     {directVal.toFixed(2)}
                   </span>
@@ -79,9 +79,9 @@ export function AttainmentTable({ rows }: { rows: COAttainment[] }) {
                 )}
               </td>
               {hasIndirect && (
-                <td className="py-4 px-4 font-bold font-mono text-purple-300">
+                <td className="py-4 px-4 font-bold font-mono text-[#423A8E]">
                   {indirectVal !== null && indirectVal !== undefined ? (
-                    <span className="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-purple-500/10 border border-purple-500/20">
+                    <span className="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-[#423A8E]/10 border border-[#423A8E]/30">
                       {indirectVal.toFixed(2)}
                     </span>
                   ) : (
@@ -94,10 +94,10 @@ export function AttainmentTable({ rows }: { rows: COAttainment[] }) {
                   {combinedVal !== null && combinedVal !== undefined ? (
                     <span className={`px-2.5 py-1 rounded-xl text-xs font-extrabold border ${
                       combinedVal >= 2.0
-                        ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
+                        ? "bg-[#198754]/10 border-[#198754]/30 text-[#198754]"
                         : combinedVal >= 1.5
-                        ? "bg-amber-500/10 border-amber-500/20 text-amber-400"
-                        : "bg-rose-500/10 border-rose-500/20 text-rose-400"
+                        ? "bg-amber-500/10 border-amber-500/20 text-amber-700"
+                        : "bg-[#DC3545]/10 border-[#DC3545]/30 text-[#DC3545]"
                     }`}>
                       {combinedVal.toFixed(2)}
                     </span>

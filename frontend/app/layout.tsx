@@ -30,7 +30,7 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#090d16] text-slate-100">
+      <body className="min-h-full flex flex-col bg-[#f4f6fa] text-[#1e2432]">
         <AuthGuard>
           <Navbar />
           <Sidebar>{children}</Sidebar>

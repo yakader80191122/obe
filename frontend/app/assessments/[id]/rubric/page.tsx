@@ -142,7 +142,7 @@ export default function RubricEvaluationGridPage({
   const currentStudent = scorecardStudentIndex !== null && data?.students ? data.students[scorecardStudentIndex] : null;
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-6">
+    <div className="min-h-screen bg-[#f4f6fa] text-slate-800 p-6 md:p-10 relative overflow-hidden space-y-6">
       {/* Ambient Lighting */}
       <div className="glow-effect top-10 left-1/3 !bg-[radial-gradient(circle,rgba(168,85,247,0.18)_0%,rgba(0,0,0,0)_70%)]"></div>
 
@@ -152,27 +152,27 @@ export default function RubricEvaluationGridPage({
           <div className="flex items-center gap-3">
             <Link
               href="/assessments"
-              className="text-xs font-bold text-purple-400 hover:text-purple-300 flex items-center gap-1.5"
+              className="text-xs font-bold text-[#423A8E] hover:text-[#423A8E] flex items-center gap-1.5"
             >
               ← Assessments Catalog
             </Link>
             <span className="text-slate-600">/</span>
             <Link
               href={`/assessments/${assessmentId}/marks`}
-              className="text-xs font-semibold text-slate-400 hover:text-slate-200"
+              className="text-xs font-semibold text-slate-500 hover:text-slate-800"
             >
               Numerical Marks Grid
             </Link>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full flex items-center gap-1.5">
+            <span className="text-[11px] font-mono text-[#198754] bg-[#198754]/10 border border-[#198754]/30 px-3 py-1 rounded-full flex items-center gap-1.5">
               <span>🎯</span>
               <span>Feeds directly into CO & PO Attainment</span>
             </span>
             <Link
               href={`/assessments/${assessmentId}/marks`}
-              className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 transition-all cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 transition-all cursor-pointer"
             >
               Switch to Standard Grid ✍️
             </Link>
@@ -180,26 +180,26 @@ export default function RubricEvaluationGridPage({
         </div>
 
         {/* Assessment & Rubric Info Header */}
-        <header className="glass-panel p-6 rounded-3xl border border-slate-800 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <header className="glass-panel p-6 rounded-3xl border border-slate-200 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-pink-600 flex items-center justify-center font-bold text-2xl text-white shadow-lg shadow-purple-600/30">
               {COMPONENT_ICONS[data?.component_type || ""] || "📋"}
             </div>
             <div>
               <div className="flex items-center gap-2.5">
-                <h1 className="text-2xl font-extrabold text-white tracking-tight">
+                <h1 className="text-2xl font-extrabold text-[#1e2432] tracking-tight">
                   {data?.assessment_name || "Assessment"}
                 </h1>
                 {data?.component_type && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/15 border border-purple-500/30 text-purple-300">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#423A8E]/10 border border-[#423A8E]/30 text-[#423A8E]">
                     {data.component_type} Evaluation
                   </span>
                 )}
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-800 text-slate-300">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 text-slate-700">
                   Total Scale: {maxTotal}m
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Objective criteria-based evaluation grid with 4-tier performance level descriptors (Exemplary, Proficient, Developing, Novice).
               </p>
             </div>
@@ -219,40 +219,40 @@ export default function RubricEvaluationGridPage({
 
         {/* Live Attainment Contribution Banner */}
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-          <div className="p-4 rounded-2xl bg-slate-950 border border-slate-850 flex items-center justify-between">
+          <div className="p-4 rounded-2xl bg-white border border-slate-200 flex items-center justify-between">
             <div>
-              <div className="text-[10px] font-bold text-slate-400 uppercase">Enrolled Evaluated</div>
-              <div className="text-xl font-extrabold text-white font-mono mt-0.5">
+              <div className="text-[10px] font-bold text-slate-500 uppercase">Enrolled Evaluated</div>
+              <div className="text-xl font-extrabold text-[#1e2432] font-mono mt-0.5">
                 {validTotals.length} / {data?.students.length || 0}
               </div>
             </div>
             <span className="text-2xl">👥</span>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-950 border border-slate-850 flex items-center justify-between">
+          <div className="p-4 rounded-2xl bg-white border border-slate-200 flex items-center justify-between">
             <div>
-              <div className="text-[10px] font-bold text-slate-400 uppercase">Average Score</div>
-              <div className="text-xl font-extrabold text-purple-400 font-mono mt-0.5">
+              <div className="text-[10px] font-bold text-slate-500 uppercase">Average Score</div>
+              <div className="text-xl font-extrabold text-[#423A8E] font-mono mt-0.5">
                 {avgScore.toFixed(1)} / {maxTotal}m
               </div>
             </div>
             <span className="text-2xl">📊</span>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-950 border border-slate-850 flex items-center justify-between">
+          <div className="p-4 rounded-2xl bg-white border border-slate-200 flex items-center justify-between">
             <div>
-              <div className="text-[10px] font-bold text-slate-400 uppercase">Threshold Clearance (≥60%)</div>
-              <div className="text-xl font-extrabold text-blue-400 font-mono mt-0.5">
+              <div className="text-[10px] font-bold text-slate-500 uppercase">Threshold Clearance (≥60%)</div>
+              <div className="text-xl font-extrabold text-[#0D6EFD] font-mono mt-0.5">
                 {clearingPct}%
               </div>
             </div>
             <span className="text-2xl">🎯</span>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-950 border border-slate-850 flex items-center justify-between">
+          <div className="p-4 rounded-2xl bg-white border border-slate-200 flex items-center justify-between">
             <div>
-              <div className="text-[10px] font-bold text-slate-400 uppercase">Calculated Attainment</div>
-              <div className="text-xl font-extrabold text-emerald-400 font-mono mt-0.5">
+              <div className="text-[10px] font-bold text-slate-500 uppercase">Calculated Attainment</div>
+              <div className="text-xl font-extrabold text-[#198754] font-mono mt-0.5">
                 Level {attainmentLevel} / 3
               </div>
             </div>
@@ -262,34 +262,34 @@ export default function RubricEvaluationGridPage({
 
         {/* Criteria-Based Scoring Grid Table */}
         {loading ? (
-          <div className="p-12 glass-panel rounded-3xl border border-slate-800 text-center animate-pulse">
-            <span className="text-slate-400 text-sm">Loading Rubric Evaluation Matrix...</span>
+          <div className="p-12 glass-panel rounded-3xl border border-slate-200 text-center animate-pulse">
+            <span className="text-slate-500 text-sm">Loading Rubric Evaluation Matrix...</span>
           </div>
         ) : !data || data.criteria.length === 0 ? (
-          <div className="p-10 glass-panel rounded-3xl border border-slate-800 text-center space-y-3">
+          <div className="p-10 glass-panel rounded-3xl border border-slate-200 text-center space-y-3">
             <span className="text-3xl">📋</span>
-            <h3 className="text-base font-bold text-white">No Rubric Criteria Assigned</h3>
-            <p className="text-xs text-slate-400 max-w-md mx-auto">
+            <h3 className="text-base font-bold text-[#1e2432]">No Rubric Criteria Assigned</h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
               This assessment does not currently have rubric criteria configured. You can edit this assessment in the catalog to associate a rubric.
             </p>
             <Link
               href="/rubrics"
-              className="inline-block px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white"
+              className="inline-block px-4 py-2 rounded-xl text-xs font-bold bg-[#423A8E] text-white"
             >
               Browse Rubrics Catalog
             </Link>
           </div>
         ) : (
-          <div className="glass-panel rounded-3xl border border-slate-800 overflow-hidden shadow-2xl space-y-3">
-            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+          <div className="glass-panel rounded-3xl border border-slate-200 overflow-hidden shadow-2xl space-y-3">
+            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-300">Criteria Scoring Matrix</span>
+                <span className="text-xs font-bold text-slate-700">Criteria Scoring Matrix</span>
                 <span className="text-[10px] text-slate-500 font-mono">
                   Click any cell to score by 4-tier objective descriptor levels
                 </span>
               </div>
               {saving && (
-                <span className="text-[10px] text-purple-400 font-mono font-bold animate-pulse">
+                <span className="text-[10px] text-[#423A8E] font-mono font-bold animate-pulse">
                   Saving marks...
                 </span>
               )}
@@ -298,37 +298,37 @@ export default function RubricEvaluationGridPage({
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="bg-slate-900/90 border-b border-slate-800 text-slate-300">
-                    <th className="p-3.5 font-bold uppercase tracking-wider border-r border-slate-800 min-w-[180px] sticky left-0 bg-slate-900/95 z-10">
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
+                    <th className="p-3.5 font-bold uppercase tracking-wider border-r border-slate-200 min-w-[180px] sticky left-0 bg-slate-50 z-10">
                       Student Details
                     </th>
                     {data.criteria.map((c) => (
                       <th
                         key={c.id}
-                        className="p-3 text-center border-r border-slate-800 min-w-[160px] max-w-[200px]"
+                        className="p-3 text-center border-r border-slate-200 min-w-[160px] max-w-[200px]"
                       >
-                        <div className="font-bold text-purple-300 truncate" title={c.name}>
+                        <div className="font-bold text-[#423A8E] truncate" title={c.name}>
                           {c.name}
                         </div>
                         <div className="flex items-center justify-center gap-1.5 mt-1">
-                          <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-400">
+                          <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#423A8E]/10 text-[#423A8E]">
                             {c.co_code || `CO${c.co_id}`}
                           </span>
-                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
                             {c.bloom.toUpperCase()}
                           </span>
-                          <span className="text-[10px] font-mono font-bold text-slate-200">
+                          <span className="text-[10px] font-mono font-bold text-slate-800">
                             Max {c.max_marks}m
                           </span>
                         </div>
                       </th>
                     ))}
-                    <th className="p-3.5 text-center font-bold uppercase tracking-wider min-w-[110px] bg-slate-900/95">
+                    <th className="p-3.5 text-center font-bold uppercase tracking-wider min-w-[110px] bg-slate-50">
                       Total ({maxTotal}m)
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
+                <tbody className="divide-y divide-slate-200">
                   {data.students.length === 0 ? (
                     <tr>
                       <td
@@ -343,19 +343,19 @@ export default function RubricEvaluationGridPage({
                       const total = getStudentTotal(student.id);
                       const totalPct = maxTotal > 0 ? (total / maxTotal) * 100 : 0;
                       return (
-                        <tr key={student.id} className="hover:bg-slate-800/20 transition-colors">
-                          <td className="p-3.5 border-r border-slate-800 sticky left-0 bg-slate-900/80 z-10 backdrop-blur-sm">
-                            <div className="font-mono font-bold text-white flex items-center justify-between">
+                        <tr key={student.id} className="hover:bg-slate-100 transition-colors">
+                          <td className="p-3.5 border-r border-slate-200 sticky left-0 bg-slate-50 z-10 backdrop-blur-sm">
+                            <div className="font-mono font-bold text-[#1e2432] flex items-center justify-between">
                               <span>{student.roll_no}</span>
                               <button
                                 onClick={() => setScorecardStudentIndex(sIdx)}
-                                className="text-[10px] font-semibold text-purple-400 hover:text-purple-300 opacity-60 hover:opacity-100 cursor-pointer"
+                                className="text-[10px] font-semibold text-[#423A8E] hover:text-[#423A8E] opacity-60 hover:opacity-100 cursor-pointer"
                                 title="Open Scorecard"
                               >
                                 🔍 Review
                               </button>
                             </div>
-                            <div className="text-[11px] text-slate-400">{student.name}</div>
+                            <div className="text-[11px] text-slate-500">{student.name}</div>
                           </td>
 
                           {data.criteria.map((crit) => {
@@ -364,24 +364,24 @@ export default function RubricEvaluationGridPage({
                             const pct = hasValue && crit.max_marks > 0 ? (val / crit.max_marks) * 100 : 0;
                             const tierBadge =
                               pct >= 85
-                                ? { text: "L4 Exemplary", bg: "bg-emerald-500/15 border-emerald-500/30 text-emerald-300" }
+                                ? { text: "L4 Exemplary", bg: "bg-[#198754]/10 border-[#198754]/30 text-[#198754]" }
                                 : pct >= 70
-                                ? { text: "L3 Proficient", bg: "bg-blue-500/15 border-blue-500/30 text-blue-300" }
+                                ? { text: "L3 Proficient", bg: "bg-[#0D6EFD]/10 border-blue-500/30 text-[#0D6EFD]" }
                                 : pct >= 50
-                                ? { text: "L2 Developing", bg: "bg-amber-500/15 border-amber-500/30 text-amber-300" }
+                                ? { text: "L2 Developing", bg: "bg-amber-500/15 border-amber-500/30 text-amber-700" }
                                 : hasValue
-                                ? { text: "L1 Novice", bg: "bg-rose-500/15 border-rose-500/30 text-rose-300" }
+                                ? { text: "L1 Novice", bg: "bg-[#DC3545]/10 border-[#DC3545]/30 text-[#DC3545]" }
                                 : null;
 
                             return (
                               <td
                                 key={crit.id}
                                 onClick={() => setActiveCell({ student, criterion: crit })}
-                                className="p-2.5 text-center border-r border-slate-800/60 cursor-pointer hover:bg-purple-950/20 transition-colors group"
+                                className="p-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-[#423A8E]/10 transition-colors group"
                               >
                                 {hasValue ? (
                                   <div className="flex flex-col items-center gap-1">
-                                    <span className="font-mono font-bold text-sm text-white group-hover:text-purple-300">
+                                    <span className="font-mono font-bold text-sm text-[#1e2432] group-hover:text-[#423A8E]">
                                       {val} <span className="text-[10px] text-slate-500">/{crit.max_marks}</span>
                                     </span>
                                     {tierBadge && (
@@ -393,7 +393,7 @@ export default function RubricEvaluationGridPage({
                                     )}
                                   </div>
                                 ) : (
-                                  <span className="text-slate-600 text-[11px] group-hover:text-purple-400 font-mono">
+                                  <span className="text-slate-600 text-[11px] group-hover:text-[#423A8E] font-mono">
                                     + Score
                                   </span>
                                 )}
@@ -401,13 +401,13 @@ export default function RubricEvaluationGridPage({
                             );
                           })}
 
-                          <td className="p-3 text-center bg-slate-900/40">
-                            <div className="font-mono font-bold text-sm text-white">
+                          <td className="p-3 text-center bg-slate-50">
+                            <div className="font-mono font-bold text-sm text-[#1e2432]">
                               {total} <span className="text-[10px] text-slate-500">/{maxTotal}</span>
                             </div>
                             <span
                               className={`text-[10px] font-mono font-bold ${
-                                totalPct >= 60 ? "text-emerald-400" : "text-amber-400"
+                                totalPct >= 60 ? "text-[#198754]" : "text-amber-700"
                               }`}
                             >
                               {totalPct.toFixed(1)}%
@@ -425,25 +425,25 @@ export default function RubricEvaluationGridPage({
 
         {/* Modal / Popover: Single Criterion Evaluation with 4 Performance Tiers */}
         {activeCell && (
-          <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="glass-panel max-w-xl w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-5">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="fixed inset-0 bg-slate-50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-xl w-full p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-5">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                 <div>
-                  <span className="text-[10px] font-bold uppercase text-purple-400">
+                  <span className="text-[10px] font-bold uppercase text-[#423A8E]">
                     Evaluate Criterion • {activeCell.student.roll_no}
                   </span>
-                  <h3 className="text-base font-bold text-white">{activeCell.criterion.name}</h3>
+                  <h3 className="text-base font-bold text-[#1e2432]">{activeCell.criterion.name}</h3>
                 </div>
                 <button
                   onClick={() => setActiveCell(null)}
-                  className="text-slate-400 hover:text-white font-bold cursor-pointer"
+                  className="text-slate-500 hover:text-[#1e2432] font-bold cursor-pointer"
                 >
                   ✕
                 </button>
               </div>
 
               <div className="space-y-3">
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500">
                   Select an objective performance level descriptor to automatically assign marks, or enter custom marks below.
                 </p>
 
@@ -461,8 +461,8 @@ export default function RubricEvaluationGridPage({
                         }}
                         className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-3 ${
                           isSelected
-                            ? "bg-purple-600/20 border-purple-500 shadow-md shadow-purple-600/20"
-                            : "bg-slate-950 border-slate-800 hover:border-purple-500/50 hover:bg-slate-900"
+                            ? "bg-[#423A8E]/10 border-[#423A8E] shadow-md shadow-purple-600/20"
+                            : "bg-white border-slate-200 hover:border-[#423A8E]/50 hover:bg-slate-50"
                         }`}
                       >
                         <div className="space-y-1">
@@ -470,20 +470,20 @@ export default function RubricEvaluationGridPage({
                             <span
                               className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
                                 lvl.level === 4
-                                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                                  ? "bg-[#198754]/10 text-[#198754] border border-[#198754]/30"
                                   : lvl.level === 3
-                                  ? "bg-blue-500/20 text-blue-300 border border-blue-500/30"
+                                  ? "bg-[#0D6EFD]/10 text-[#0D6EFD] border border-blue-500/30"
                                   : lvl.level === 2
-                                  ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                                  : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
+                                  ? "bg-amber-500/20 text-amber-700 border border-amber-500/30"
+                                  : "bg-[#DC3545]/10 text-[#DC3545] border border-[#DC3545]/30"
                               }`}
                             >
                               Level {lvl.level}: {lvl.title} ({lvl.percentage}%)
                             </span>
                           </div>
-                          <p className="text-xs text-slate-300 leading-relaxed">{lvl.description}</p>
+                          <p className="text-xs text-slate-700 leading-relaxed">{lvl.description}</p>
                         </div>
-                        <div className="font-mono font-bold text-sm text-purple-300 shrink-0">
+                        <div className="font-mono font-bold text-sm text-[#423A8E] shrink-0">
                           {calculatedMarks}m
                         </div>
                       </div>
@@ -492,8 +492,8 @@ export default function RubricEvaluationGridPage({
                 </div>
 
                 {/* Custom Marks Input */}
-                <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between">
-                  <span className="text-xs text-slate-400">Or fine-tune custom numerical marks:</span>
+                <div className="p-3 rounded-2xl bg-white border border-slate-200 flex items-center justify-between">
+                  <span className="text-xs text-slate-500">Or fine-tune custom numerical marks:</span>
                   <div className="flex items-center gap-2">
                     <input
                       type="number"
@@ -507,7 +507,7 @@ export default function RubricEvaluationGridPage({
                           handleSetScore(activeCell.criterion.question_id, activeCell.student.id, val);
                         }
                       }}
-                      className="w-20 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono font-bold text-white text-center focus:outline-none focus:border-purple-500"
+                      className="w-20 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono font-bold text-[#1e2432] text-center focus:outline-none focus:border-[#423A8E]"
                     />
                     <span className="text-xs text-slate-500 font-mono">/ {activeCell.criterion.max_marks}</span>
                   </div>
@@ -517,7 +517,7 @@ export default function RubricEvaluationGridPage({
               <div className="flex justify-end pt-2">
                 <button
                   onClick={() => setActiveCell(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 border border-slate-800 text-slate-300 hover:text-white cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#1e2432] cursor-pointer"
                 >
                   Close
                 </button>
@@ -528,16 +528,16 @@ export default function RubricEvaluationGridPage({
 
         {/* Modal: Full Student Scorecard for Live Viva / Presentation Defense */}
         {currentStudent && data && (
-          <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-            <div className="glass-panel max-w-3xl w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="fixed inset-0 bg-slate-50 backdrop-blur-md z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-3xl w-full p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center font-bold text-lg text-purple-300">
+                  <div className="h-10 w-10 rounded-xl bg-[#423A8E]/10 border border-[#423A8E]/30 flex items-center justify-center font-bold text-lg text-[#423A8E]">
                     🎓
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-white">{currentStudent.name}</h3>
-                    <span className="text-xs font-mono text-purple-400">Roll No: {currentStudent.roll_no}</span>
+                    <h3 className="text-base font-bold text-[#1e2432]">{currentStudent.name}</h3>
+                    <span className="text-xs font-mono text-[#423A8E]">Roll No: {currentStudent.roll_no}</span>
                   </div>
                 </div>
 
@@ -545,23 +545,23 @@ export default function RubricEvaluationGridPage({
                   <button
                     disabled={scorecardStudentIndex! <= 0}
                     onClick={() => setScorecardStudentIndex(scorecardStudentIndex! - 1)}
-                    className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold disabled:opacity-30 cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold disabled:opacity-30 cursor-pointer"
                   >
                     ← Previous
                   </button>
-                  <span className="text-[11px] font-mono text-slate-400">
+                  <span className="text-[11px] font-mono text-slate-500">
                     {scorecardStudentIndex! + 1} of {data.students.length}
                   </span>
                   <button
                     disabled={scorecardStudentIndex! >= data.students.length - 1}
                     onClick={() => setScorecardStudentIndex(scorecardStudentIndex! + 1)}
-                    className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold disabled:opacity-30 cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold disabled:opacity-30 cursor-pointer"
                   >
                     Next →
                   </button>
                   <button
                     onClick={() => setScorecardStudentIndex(null)}
-                    className="ml-2 text-slate-400 hover:text-white font-bold cursor-pointer"
+                    className="ml-2 text-slate-500 hover:text-[#1e2432] font-bold cursor-pointer"
                   >
                     ✕
                   </button>
@@ -569,20 +569,20 @@ export default function RubricEvaluationGridPage({
               </div>
 
               {/* Total Score Meter */}
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+              <div className="p-4 rounded-2xl bg-white border border-slate-200 flex items-center justify-between">
                 <div>
-                  <span className="text-xs text-slate-400">Total Scored by Student:</span>
-                  <div className="text-2xl font-extrabold text-white font-mono mt-0.5">
+                  <span className="text-xs text-slate-500">Total Scored by Student:</span>
+                  <div className="text-2xl font-extrabold text-[#1e2432] font-mono mt-0.5">
                     {getStudentTotal(currentStudent.id)} <span className="text-xs text-slate-500">/ {maxTotal}m</span>
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs text-slate-400">Clearance Status:</span>
+                  <span className="text-xs text-slate-500">Clearance Status:</span>
                   <div
                     className={`text-sm font-bold font-mono mt-0.5 ${
                       maxTotal > 0 && (getStudentTotal(currentStudent.id) / maxTotal) >= 0.6
-                        ? "text-emerald-400"
-                        : "text-amber-400"
+                        ? "text-[#198754]"
+                        : "text-amber-700"
                     }`}
                   >
                     {maxTotal > 0 ? ((getStudentTotal(currentStudent.id) / maxTotal) * 100).toFixed(1) : 0}% (Target ≥60%)
@@ -595,13 +595,13 @@ export default function RubricEvaluationGridPage({
                 {data.criteria.map((c) => {
                   const currentMark = getMark(c.question_id, currentStudent.id);
                   return (
-                    <div key={c.id} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+                    <div key={c.id} className="p-4 rounded-2xl bg-white border border-slate-200 space-y-3">
                       <div className="flex items-center justify-between">
                         <div>
-                          <strong className="text-sm text-white">{c.name}</strong>
-                          <span className="text-xs font-mono text-purple-400 ml-2">({c.co_code} • {c.bloom.toUpperCase()})</span>
+                          <strong className="text-sm text-[#1e2432]">{c.name}</strong>
+                          <span className="text-xs font-mono text-[#423A8E] ml-2">({c.co_code} • {c.bloom.toUpperCase()})</span>
                         </div>
-                        <div className="font-mono font-bold text-sm text-purple-300">
+                        <div className="font-mono font-bold text-sm text-[#423A8E]">
                           {currentMark ?? 0} / {c.max_marks}m
                         </div>
                       </div>
@@ -618,19 +618,19 @@ export default function RubricEvaluationGridPage({
                               onClick={() => handleSetScore(c.question_id, currentStudent.id, targetScore)}
                               className={`p-2.5 rounded-xl border text-left text-xs transition-all cursor-pointer flex flex-col justify-between ${
                                 isPicked
-                                  ? "bg-purple-600/30 border-purple-500 shadow-md"
-                                  : "bg-slate-900 border-slate-800 hover:border-slate-700"
+                                  ? "bg-purple-600/30 border-[#423A8E] shadow-md"
+                                  : "bg-slate-50 border-slate-200 hover:border-slate-300"
                               }`}
                             >
                               <div>
-                                <span className="font-bold text-[10px] uppercase block text-purple-300">
+                                <span className="font-bold text-[10px] uppercase block text-[#423A8E]">
                                   L{lvl.level} {lvl.title}
                                 </span>
-                                <span className="text-[10px] text-slate-400 line-clamp-2 mt-0.5">
+                                <span className="text-[10px] text-slate-500 line-clamp-2 mt-0.5">
                                   {lvl.description}
                                 </span>
                               </div>
-                              <span className="font-mono font-bold text-xs text-white pt-2 block text-right">
+                              <span className="font-mono font-bold text-xs text-[#1e2432] pt-2 block text-right">
                                 {targetScore}m
                               </span>
                             </button>
@@ -642,10 +642,10 @@ export default function RubricEvaluationGridPage({
                 })}
               </div>
 
-              <div className="flex justify-end pt-2 border-t border-slate-800">
+              <div className="flex justify-end pt-2 border-t border-slate-200">
                 <button
                   onClick={() => setScorecardStudentIndex(null)}
-                  className="px-5 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white hover:bg-purple-500"
+                  className="px-5 py-2 rounded-xl text-xs font-bold bg-[#423A8E] text-white hover:bg-[#352e75]"
                 >
                   Done Grading
                 </button>

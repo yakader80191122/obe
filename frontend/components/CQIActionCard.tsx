@@ -33,19 +33,19 @@ export function CQIActionCard({
   const decided = action.status !== "draft";
 
   const statusBadge = {
-    draft: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-    approved: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-    rejected: "bg-rose-500/15 text-rose-300 border-rose-500/30",
-    effective: "bg-blue-500/15 text-blue-300 border-blue-500/30",
-    ineffective: "bg-slate-800 text-slate-400 border-slate-700",
-  }[action.status] || "bg-slate-800 text-slate-300 border-slate-700";
+    draft: "bg-amber-500/15 text-amber-700 border-amber-500/30",
+    approved: "bg-[#198754]/10 text-[#198754] border-[#198754]/30",
+    rejected: "bg-[#DC3545]/10 text-[#DC3545] border-[#DC3545]/30",
+    effective: "bg-[#0D6EFD]/10 text-[#0D6EFD] border-blue-500/30",
+    ineffective: "bg-slate-100 text-slate-500 border-slate-300",
+  }[action.status] || "bg-slate-100 text-slate-700 border-slate-300";
 
   return (
-    <div className="glass-card rounded-2xl p-6 border border-slate-800 space-y-4 mb-4">
+    <div className="glass-card rounded-2xl p-6 border border-slate-200 space-y-4 mb-4">
       {/* Header Info */}
-      <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div className="flex items-center justify-between border-b border-slate-200 pb-3">
         <div className="flex items-center gap-3">
-          <span className="px-2.5 py-1 rounded-lg bg-purple-500/15 text-purple-300 border border-purple-500/30 font-mono font-bold text-xs">
+          <span className="px-2.5 py-1 rounded-lg bg-[#423A8E]/10 text-[#423A8E] border border-[#423A8E]/30 font-mono font-bold text-xs">
             {action.target_kind.toUpperCase()}: {action.target_code}
           </span>
           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${statusBadge}`}>
@@ -54,15 +54,15 @@ export function CQIActionCard({
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="text-xs text-slate-400 font-mono">
+          <div className="text-xs text-slate-500 font-mono">
             Level L{action.observed_level.toFixed(2)} / Target L{action.target_level.toFixed(2)}
-            {action.provider && <span className="ml-2 text-purple-400">({action.provider})</span>}
+            {action.provider && <span className="ml-2 text-[#423A8E]">({action.provider})</span>}
           </div>
 
           {onEscalateToBoS && (
             <button
               onClick={() => onEscalateToBoS(action)}
-              className="px-3 py-1 rounded-xl text-[11px] font-bold bg-purple-600/20 text-purple-300 hover:bg-purple-600/30 border border-purple-500/30 transition-all flex items-center gap-1"
+              className="px-3 py-1 rounded-xl text-[11px] font-bold bg-[#423A8E]/10 text-[#423A8E] hover:bg-[#423A8E]/20 border border-[#423A8E]/30 transition-all flex items-center gap-1"
               title="Escalate to Board of Studies (BoS) Curriculum Revision Log"
             >
               <span>📋</span> Escalate to BoS
@@ -73,9 +73,9 @@ export function CQIActionCard({
 
       {/* Editable Diagnosis Prose */}
       <div>
-        <label className="block text-xs font-semibold text-slate-300 mb-1.5">Root Cause Diagnosis</label>
+        <label className="block text-xs font-semibold text-slate-700 mb-1.5">Root Cause Diagnosis</label>
         <textarea
-          className="w-full rounded-xl bg-slate-900/80 border border-slate-700/80 p-3 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-all disabled:opacity-75"
+          className="w-full rounded-xl bg-slate-50 border border-slate-300 p-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#423A8E] transition-all disabled:opacity-75"
           rows={2}
           value={diagnosis}
           disabled={decided}
@@ -85,9 +85,9 @@ export function CQIActionCard({
 
       {/* Editable Action Prose */}
       <div>
-        <label className="block text-xs font-semibold text-slate-300 mb-1.5">Proposed Remedial Action</label>
+        <label className="block text-xs font-semibold text-slate-700 mb-1.5">Proposed Remedial Action</label>
         <textarea
-          className="w-full rounded-xl bg-slate-900/80 border border-slate-700/80 p-3 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-all disabled:opacity-75"
+          className="w-full rounded-xl bg-slate-50 border border-slate-300 p-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#423A8E] transition-all disabled:opacity-75"
           rows={3}
           value={text}
           disabled={decided}
@@ -107,7 +107,7 @@ export function CQIActionCard({
 
           <button
             onClick={() => onDecision(action.id, "rejected", { diagnosis, action: text })}
-            className="px-5 py-2.5 rounded-xl font-semibold text-xs bg-slate-800 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 active:scale-95 transition-all flex items-center justify-center gap-1.5"
+            className="px-5 py-2.5 rounded-xl font-semibold text-xs bg-slate-100 hover:bg-[#DC3545]/10 text-[#DC3545] border border-[#DC3545]/30 active:scale-95 transition-all flex items-center justify-center gap-1.5"
           >
             ✕ Reject
           </button>

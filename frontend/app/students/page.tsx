@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { api } from "@/lib/api";
 
 type Student = {
@@ -92,6 +93,27 @@ export default function StudentsPage() {
   const [bulkImportBatchYear, setBulkImportBatchYear] = useState<number | "">("");
   const [bulkCsvData, setBulkCsvData] = useState("");
   const [bulkImportBusy, setBulkImportBusy] = useState(false);
+
+  // Phase 8B SIS Document Compliance Modal State
+  const [isSisModalOpen, setIsSisModalOpen] = useState(false);
+  const [sisSummary, setSisSummary] = useState<any>(null);
+  const [sisRequirements, setSisRequirements] = useState<any[]>([]);
+  const [sisBusy, setSisBusy] = useState(false);
+
+  async function openSisDocsModal() {
+    setIsSisModalOpen(true);
+    setSisBusy(true);
+    try {
+      const [sum, reqs] = await Promise.all([
+        api.getSisComplianceSummary().catch(() => null),
+        api.listSisRequirements().catch(() => []),
+      ]);
+      setSisSummary(sum);
+      setSisRequirements(Array.isArray(reqs) ? reqs : []);
+    } finally {
+      setSisBusy(false);
+    }
+  }
 
   useEffect(() => {
     loadInitialData();
@@ -516,24 +538,24 @@ export default function StudentsPage() {
     .sort((a, b) => b - a);
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
+    <div className="min-h-screen bg-[#f4f6fa] text-slate-800 p-6 md:p-10 relative overflow-hidden space-y-8">
       {/* Ambient Glow */}
       <div className="glow-effect top-10 left-1/3 !bg-[radial-gradient(circle,rgba(168,85,247,0.18)_0%,rgba(0,0,0,0)_70%)]"></div>
 
       <div className="max-w-6xl mx-auto space-y-6 relative z-10">
         {/* Toast */}
         {toast && (
-          <div className="fixed top-20 right-5 z-[9999] animate-bounce p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold shadow-2xl flex items-center gap-3 backdrop-blur-md">
+          <div className="fixed top-20 right-5 z-[9999] animate-bounce p-4 rounded-2xl bg-[#198754]/10 border border-[#198754]/30 text-[#198754] text-xs font-bold shadow-2xl flex items-center gap-3 backdrop-blur-md">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
             <span>{toast}</span>
-            <button onClick={() => setToast("")} className="text-emerald-400 hover:text-white font-bold ml-2">
+            <button onClick={() => setToast("")} className="text-[#198754] hover:text-[#1e2432] font-bold ml-2">
               ✕
             </button>
           </div>
         )}
 
         {/* Header */}
-        <header className="glass-panel p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-5">
+        <header className="glass-panel p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-5">
           {/* Row 1: Title & Info */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
@@ -542,12 +564,12 @@ export default function StudentsPage() {
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="text-2xl font-extrabold text-white tracking-tight">Student Roster Management</h1>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/15 border border-purple-500/30 text-purple-300">
+                  <h1 className="text-2xl font-extrabold text-[#1e2432] tracking-tight">Student Roster Management</h1>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#423A8E]/10 border border-[#423A8E]/30 text-[#423A8E]">
                     📅 Academic Year {academicYear}
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Manage Admission Profiles, Degree Cohorts, and Program Enrollments
                 </p>
               </div>
@@ -555,7 +577,7 @@ export default function StudentsPage() {
           </div>
 
           {/* Row 2: Filters & Action Buttons */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-4 border-t border-slate-800/60">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-4 border-t border-slate-200">
             {/* Left: Filter Selectors */}
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex flex-col gap-1">
@@ -563,7 +585,7 @@ export default function StudentsPage() {
                 <select
                   value={selectedProgramId}
                   onChange={(e) => handleProgramFilterChange(Number(e.target.value))}
-                  className="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs font-bold text-purple-300 focus:outline-none focus:border-purple-500 min-w-[200px]"
+                  className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-[#423A8E] focus:outline-none focus:border-[#423A8E] min-w-[200px]"
                 >
                   {programs.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -581,7 +603,7 @@ export default function StudentsPage() {
                     setSelectedSemesterFilter(e.target.value === "" ? "" : e.target.value === "not_promoted" ? "not_promoted" : Number(e.target.value));
                     setSelectedStudentIds(new Set());
                   }}
-                  className="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs font-bold text-purple-300 focus:outline-none focus:border-purple-500 min-w-[180px]"
+                  className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-[#423A8E] focus:outline-none focus:border-[#423A8E] min-w-[180px]"
                 >
                   <option value="">-- All Semesters --</option>
                   <option value="not_promoted">Not Enrolled Yet</option>
@@ -605,7 +627,7 @@ export default function StudentsPage() {
                     setSelectedBatchFilter(e.target.value === "" ? "" : Number(e.target.value));
                     setSelectedStudentIds(new Set());
                   }}
-                  className="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs font-bold text-purple-300 focus:outline-none focus:border-purple-500 min-w-[150px]"
+                  className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-[#423A8E] focus:outline-none focus:border-[#423A8E] min-w-[150px]"
                 >
                   <option value="">-- All Batches --</option>
                   {activeBatchYears.map((yr) => (
@@ -620,22 +642,29 @@ export default function StudentsPage() {
             {/* Right: Action Buttons */}
             <div className="flex flex-wrap items-center gap-2.5 lg:self-end">
               <button
+                onClick={openSisDocsModal}
+                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#423A8E]/10 border border-[#423A8E]/30 hover:bg-[#423A8E]/20 text-[#423A8E] transition-all flex items-center gap-1.5"
+              >
+                🪪 Docs Vault &amp; Setup
+              </button>
+
+              <button
                 onClick={() => setIsBulkOpen(true)}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-200 transition-all flex items-center gap-1.5"
+                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-50 border border-slate-300 hover:bg-slate-100 text-slate-800 transition-all flex items-center gap-1.5"
               >
                 ⚡ Bulk Promote / Enroll
               </button>
 
               <button
                 onClick={() => setIsBulkImportOpen(true)}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-200 transition-all flex items-center gap-1.5"
+                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-50 border border-slate-300 hover:bg-slate-100 text-slate-800 transition-all flex items-center gap-1.5"
               >
                 📤 Bulk Import (CSV)
               </button>
 
               <button
                 onClick={() => setIsModalOpen(true)}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-md shadow-purple-600/30 transition-all"
+                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#423A8E] hover:bg-[#352e75] text-white shadow-md shadow-purple-600/30 transition-all"
               >
                 + Register Student
               </button>
@@ -644,24 +673,24 @@ export default function StudentsPage() {
         </header>
 
         {error && (
-          <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold">
+          <div className="p-4 rounded-2xl bg-[#DC3545]/10 border border-[#DC3545]/30 text-[#DC3545] text-xs font-bold">
             {error}
           </div>
         )}
 
         {/* Academic Standing Statistics Bar */}
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-          <div className="glass-panel p-4 rounded-2xl border border-slate-800/80 flex items-center justify-between shadow-lg">
+          <div className="glass-panel p-4 rounded-2xl border border-slate-200 flex items-center justify-between shadow-lg">
             <div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Active Cohort</p>
-              <h3 className="text-xl font-black text-white mt-1">{displayedStudents.length}</h3>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Total Active Cohort</p>
+              <h3 className="text-xl font-black text-[#1e2432] mt-1">{displayedStudents.length}</h3>
             </div>
             <div className="text-xl">🎓</div>
           </div>
-          <div className="glass-panel p-4 rounded-2xl border border-slate-800/80 flex items-center justify-between shadow-lg">
+          <div className="glass-panel p-4 rounded-2xl border border-slate-200 flex items-center justify-between shadow-lg">
             <div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Regular / Promoted</p>
-              <h3 className="text-xl font-black text-emerald-400 mt-1">
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Regular / Promoted</p>
+              <h3 className="text-xl font-black text-[#198754] mt-1">
                 {(() => {
                   let reg = 0;
                   displayedStudents.forEach((s) => {
@@ -677,10 +706,10 @@ export default function StudentsPage() {
             </div>
             <div className="text-xl">✅</div>
           </div>
-          <div className="glass-panel p-4 rounded-2xl border border-slate-800/80 flex items-center justify-between shadow-lg">
+          <div className="glass-panel p-4 rounded-2xl border border-slate-200 flex items-center justify-between shadow-lg">
             <div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Carrying Arrears</p>
-              <h3 className="text-xl font-black text-amber-400 mt-1">
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Carrying Arrears</p>
+              <h3 className="text-xl font-black text-amber-700 mt-1">
                 {(() => {
                   let arr = 0;
                   displayedStudents.forEach((s) => {
@@ -696,10 +725,10 @@ export default function StudentsPage() {
             </div>
             <div className="text-xl">⚠️</div>
           </div>
-          <div className="glass-panel p-4 rounded-2xl border border-slate-800/80 flex items-center justify-between shadow-lg">
+          <div className="glass-panel p-4 rounded-2xl border border-slate-200 flex items-center justify-between shadow-lg">
             <div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Not Enrolled</p>
-              <h3 className="text-xl font-black text-slate-400 mt-1">
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Not Enrolled</p>
+              <h3 className="text-xl font-black text-slate-500 mt-1">
                 {displayedStudents.filter((s) => !s.active_semester).length}
               </h3>
             </div>
@@ -708,15 +737,15 @@ export default function StudentsPage() {
         </div>
 
         {/* Student Table */}
-        <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+        <div className="glass-panel p-6 rounded-3xl border border-slate-200 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h2 className="text-sm font-bold text-[#1e2432] uppercase tracking-wider flex items-center gap-2">
               <span>👤</span> Active Students ({displayedStudents.length})
             </h2>
             {selectedStudentIds.size > 0 && (
               <button
                 onClick={() => setIsBulkEnrollModalOpen(true)}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-md shadow-purple-600/30 transition-all cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#423A8E] hover:bg-[#352e75] text-white shadow-md shadow-purple-600/30 transition-all cursor-pointer"
               >
                 ⚡ Enroll Selected ({selectedStudentIds.size}) in Course
               </button>
@@ -726,13 +755,13 @@ export default function StudentsPage() {
           {loading ? (
             <div className="h-40 glass-card rounded-2xl animate-pulse"></div>
           ) : displayedStudents.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-400">
+            <div className="p-8 text-center text-xs text-slate-500">
               No students registered under this combination.
             </div>
           ) : (
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-800 text-left text-slate-400">
+                <tr className="border-b border-slate-200 text-left text-slate-500">
                   <th className="py-3 px-3 w-10">
                     <input
                       type="checkbox"
@@ -744,7 +773,7 @@ export default function StudentsPage() {
                           setSelectedStudentIds(new Set());
                         }
                       }}
-                      className="rounded bg-slate-905 border-slate-800 text-purple-600 focus:ring-0 cursor-pointer"
+                      className="rounded bg-slate-50 border-slate-200 text-purple-600 focus:ring-0 cursor-pointer"
                     />
                   </th>
                   <th className="py-3 px-3">Roll Number</th>
@@ -757,13 +786,13 @@ export default function StudentsPage() {
                   <th className="py-3 px-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-slate-200">
                 {displayedStudents.map((s) => {
                   const reg = regulations.find((r) => r.id === s.regulation_id);
                   const prog = programs.find((p) => p.id === reg?.program_id);
 
                   return (
-                    <tr key={s.id} className="hover:bg-slate-800/20 transition-colors">
+                    <tr key={s.id} className="hover:bg-slate-100 transition-colors">
                       <td className="py-3.5 px-3">
                         <input
                           type="checkbox"
@@ -777,31 +806,31 @@ export default function StudentsPage() {
                             }
                             setSelectedStudentIds(next);
                           }}
-                          className="rounded bg-slate-905 border-slate-800 text-purple-600 focus:ring-0 cursor-pointer"
+                          className="rounded bg-slate-50 border-slate-200 text-purple-600 focus:ring-0 cursor-pointer"
                         />
                       </td>
-                      <td className="py-3.5 px-3 font-mono text-slate-200">{s.roll_no}</td>
-                      <td className="py-3.5 px-3 font-semibold text-slate-200">{s.name}</td>
-                      <td className="py-3.5 px-3 text-slate-300 font-semibold text-xs">
+                      <td className="py-3.5 px-3 font-mono text-slate-800">{s.roll_no}</td>
+                      <td className="py-3.5 px-3 font-semibold text-slate-800">{s.name}</td>
+                      <td className="py-3.5 px-3 text-slate-700 font-semibold text-xs">
                         {prog?.name || "B.Sc. Computer Science"}
                       </td>
                       <td className="py-3.5 px-3">
                         <div className="flex flex-col gap-1">
-                          <span className="text-xs font-bold uppercase text-purple-400 px-2.5 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/20 w-fit">
+                          <span className="text-xs font-bold uppercase text-[#423A8E] px-2.5 py-0.5 rounded-full bg-[#423A8E]/10 border border-[#423A8E]/30 w-fit">
                             {reg?.code || "R2024"}
                           </span>
-                          <span className="text-[10px] font-semibold text-slate-400">
+                          <span className="text-[10px] font-semibold text-slate-500">
                             Batch {s.batch_year || reg?.year || "2026"}
                           </span>
                         </div>
                       </td>
                       <td className="py-3.5 px-3">
                         {s.active_semester ? (
-                          <span className="text-[10px] font-bold uppercase text-emerald-400 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                          <span className="text-[10px] font-bold uppercase text-[#198754] px-2.5 py-0.5 rounded-full bg-[#198754]/10 border border-[#198754]/30">
                             {getYearAndSemLabel(s.active_semester)}
                           </span>
                         ) : (
-                          <span className="text-[10px] font-bold uppercase text-slate-500 px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700/50">
+                          <span className="text-[10px] font-bold uppercase text-slate-500 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-300">
                             Not Enrolled
                           </span>
                         )}
@@ -810,7 +839,7 @@ export default function StudentsPage() {
                         {(() => {
                           if (!s.active_semester) {
                             return (
-                              <span className="text-[10px] font-bold uppercase text-slate-500 px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700/50">
+                              <span className="text-[10px] font-bold uppercase text-slate-500 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-300">
                                 💤 Not Registered
                               </span>
                             );
@@ -820,7 +849,7 @@ export default function StudentsPage() {
                           if (arrearCourses.length > 0) {
                             return (
                               <div className="space-y-1">
-                                <span className="text-[10px] font-bold uppercase text-amber-400 px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20">
+                                <span className="text-[10px] font-bold uppercase text-amber-700 px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20">
                                   ⚠️ Arrears ({arrearCourses.length})
                                 </span>
                                 <div className="text-[9px] text-slate-500 leading-tight">
@@ -830,7 +859,7 @@ export default function StudentsPage() {
                             );
                           }
                           return (
-                            <span className="text-[10px] font-bold uppercase text-emerald-400 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                            <span className="text-[10px] font-bold uppercase text-[#198754] px-2.5 py-0.5 rounded-full bg-[#198754]/10 border border-[#198754]/30">
                               ✅ Regular (Promoted)
                             </span>
                           );
@@ -840,7 +869,7 @@ export default function StudentsPage() {
                         {s.past_semesters && s.past_semesters.length > 0 ? (
                           <div className="flex flex-wrap gap-1">
                             {s.past_semesters.map((sem) => (
-                              <span key={sem} className="text-[10px] font-bold uppercase text-slate-400 px-2 py-0.5 rounded bg-slate-900 border border-slate-800">
+                              <span key={sem} className="text-[10px] font-bold uppercase text-slate-500 px-2 py-0.5 rounded bg-slate-50 border border-slate-200">
                                 Sem {sem}
                               </span>
                             ))}
@@ -851,9 +880,15 @@ export default function StudentsPage() {
                       </td>
                       <td className="py-3.5 px-3 text-right">
                         <div className="flex items-center justify-end gap-2">
+                          <Link
+                            href={`/students/${s.id}`}
+                            className="border border-[#423A8E]/30 bg-[#423A8E]/10 hover:bg-[#423A8E]/10 rounded-xl px-3 py-1.5 text-xs font-bold text-[#423A8E] transition-all"
+                          >
+                            🪪 360° Profile
+                          </Link>
                           <button
                             onClick={() => setViewStudent(s)}
-                            className="border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 rounded-xl px-3 py-1.5 text-xs font-bold text-purple-300 transition-all cursor-pointer"
+                            className="border border-[#423A8E]/30 bg-[#423A8E]/10 hover:bg-[#423A8E]/10 rounded-xl px-3 py-1.5 text-xs font-bold text-[#423A8E] transition-all cursor-pointer"
                           >
                             👁️ View Details
                           </button>
@@ -862,7 +897,7 @@ export default function StudentsPage() {
                               setEnrollStudentId(s.id);
                               setIsEnrollModalOpen(true);
                             }}
-                            className="border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-300 hover:bg-slate-800 transition-all cursor-pointer"
+                            className="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all cursor-pointer"
                           >
                             ⚡ Enroll
                           </button>
@@ -878,11 +913,11 @@ export default function StudentsPage() {
 
         {/* Modal: Register Student */}
         {isModalOpen && (
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 className="text-base font-bold text-white">Register Student Profile</h3>
-                <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white font-bold">
+          <div className="fixed inset-0 bg-slate-50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h3 className="text-base font-bold text-[#1e2432]">Register Student Profile</h3>
+                <button onClick={() => setIsModalOpen(false)} className="text-slate-500 hover:text-[#1e2432] font-bold">
                   ✕
                 </button>
               </div>
@@ -890,12 +925,12 @@ export default function StudentsPage() {
               <form onSubmit={handleCreateStudent} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Target Program</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Target Program</label>
                     <select
                       required
                       value={targetProgramId}
                       onChange={(e) => setTargetProgramId(Number(e.target.value))}
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none"
                     >
                       <option value="">-- Choose Program --</option>
                       {programs.map((p) => (
@@ -907,12 +942,12 @@ export default function StudentsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Admission Batch Year</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Admission Batch Year</label>
                     <select
                       required
                       value={targetBatchYear}
                       onChange={(e) => setTargetBatchYear(Number(e.target.value))}
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none"
                     >
                       <option value="">-- Choose Batch --</option>
                       {batchYears.map((year) => (
@@ -925,26 +960,26 @@ export default function StudentsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Roll Number</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Roll Number</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. 24CS001"
                     value={rollNo}
                     onChange={(e) => setRollNo(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono uppercase"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] font-mono uppercase"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Student Full Name</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Student Full Name</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. Aarav Sharma"
                     value={studentName}
                     onChange={(e) => setStudentName(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432]"
                   />
                 </div>
 
@@ -952,14 +987,14 @@ export default function StudentsPage() {
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={busy}
-                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md shadow-purple-600/30"
+                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#423A8E] text-white hover:bg-[#352e75] shadow-md shadow-purple-600/30"
                   >
                     {busy ? "Registering..." : "Save Profile"}
                   </button>
@@ -971,23 +1006,23 @@ export default function StudentsPage() {
 
         {/* Modal: Enroll Student */}
         {isEnrollModalOpen && (
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 className="text-base font-bold text-white">Course Enrollment</h3>
-                <button onClick={() => setIsEnrollModalOpen(false)} className="text-slate-400 hover:text-white font-bold">
+          <div className="fixed inset-0 bg-slate-50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h3 className="text-base font-bold text-[#1e2432]">Course Enrollment</h3>
+                <button onClick={() => setIsEnrollModalOpen(false)} className="text-slate-500 hover:text-[#1e2432] font-bold">
                   ✕
                 </button>
               </div>
 
               <form onSubmit={handleEnrollStudent} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Course</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Select Course</label>
                   <select
                     required
                     value={enrollCourseId}
                     onChange={(e) => setEnrollCourseId(Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none"
                   >
                     <option value="">-- Choose Course --</option>
                     {enrollCourses.map((c) => {
@@ -1003,11 +1038,11 @@ export default function StudentsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Term / Semester</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Term / Semester</label>
                   <select
                     value={enrollTerm}
                     onChange={(e) => setEnrollTerm(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none"
                   >
                     {(() => {
                       const selectedC = courses.find((c) => c.id === enrollCourseId);
@@ -1030,14 +1065,14 @@ export default function StudentsPage() {
                   <button
                     type="button"
                     onClick={() => setIsEnrollModalOpen(false)}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={enrollBusy}
-                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md"
+                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#423A8E] text-white hover:bg-[#352e75] shadow-md"
                   >
                     {enrollBusy ? "Enrolling..." : "⚡ Enroll Student"}
                   </button>
@@ -1049,19 +1084,19 @@ export default function StudentsPage() {
 
         {/* Modal: Bulk Enroll Selected Students */}
         {isBulkEnrollModalOpen && (
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="fixed inset-0 bg-slate-50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                 <div>
-                  <h3 className="text-base font-bold text-white">Bulk Course Enrollment</h3>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Enrolling {selectedStudentIds.size} selected students</p>
+                  <h3 className="text-base font-bold text-[#1e2432]">Bulk Course Enrollment</h3>
+                  <p className="text-[10px] text-slate-500 mt-0.5">Enrolling {selectedStudentIds.size} selected students</p>
                 </div>
                 <button
                   onClick={() => {
                     setIsBulkEnrollModalOpen(false);
                     setBulkEnrollCourseId("");
                   }}
-                  className="text-slate-400 hover:text-white font-bold cursor-pointer"
+                  className="text-slate-500 hover:text-[#1e2432] font-bold cursor-pointer"
                 >
                   ✕
                 </button>
@@ -1069,12 +1104,12 @@ export default function StudentsPage() {
 
               <form onSubmit={handleBulkEnrollStudents} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Course</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Select Course</label>
                   <select
                     required
                     value={bulkEnrollCourseId}
                     onChange={(e) => setBulkEnrollCourseId(Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none focus:border-[#423A8E]"
                   >
                     <option value="">-- Choose Course --</option>
                     {bulkEnrollCourses.map((c) => (
@@ -1086,11 +1121,11 @@ export default function StudentsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Term / Semester</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Term / Semester</label>
                   <select
                     value={bulkEnrollTerm}
                     onChange={(e) => setBulkEnrollTerm(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none"
                   >
                     {(() => {
                       const bulkC = courses.find((c) => c.id === bulkEnrollCourseId);
@@ -1116,14 +1151,14 @@ export default function StudentsPage() {
                       setIsBulkEnrollModalOpen(false);
                       setBulkEnrollCourseId("");
                     }}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={bulkEnrollBusy}
-                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md cursor-pointer"
+                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#423A8E] text-white hover:bg-[#352e75] shadow-md cursor-pointer"
                   >
                     {bulkEnrollBusy ? "Enrolling..." : "⚡ Enroll Selected"}
                   </button>
@@ -1135,14 +1170,14 @@ export default function StudentsPage() {
 
         {/* Modal: Bulk Promotion */}
         {isBulkOpen && (
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="fixed inset-0 bg-slate-50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                 <div>
-                  <h3 className="text-base font-bold text-white">Bulk Enroll / Promote</h3>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Enroll an entire cohort batch into a course</p>
+                  <h3 className="text-base font-bold text-[#1e2432]">Bulk Enroll / Promote</h3>
+                  <p className="text-[10px] text-slate-500 mt-0.5">Enroll an entire cohort batch into a course</p>
                 </div>
-                <button onClick={() => setIsBulkOpen(false)} className="text-slate-400 hover:text-white font-bold">
+                <button onClick={() => setIsBulkOpen(false)} className="text-slate-500 hover:text-[#1e2432] font-bold">
                   ✕
                 </button>
               </div>
@@ -1150,12 +1185,12 @@ export default function StudentsPage() {
               <form onSubmit={handleBulkPromote} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Program</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Select Program</label>
                     <select
                       required
                       value={bulkProgramId}
                       onChange={(e) => handleBulkSelectionsChange(Number(e.target.value), bulkBatchYear)}
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none"
                     >
                       {programs.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -1166,12 +1201,12 @@ export default function StudentsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Select Admission Batch</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Select Admission Batch</label>
                     <select
                       required
                       value={bulkBatchYear}
                       onChange={(e) => handleBulkSelectionsChange(bulkProgramId, Number(e.target.value))}
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none"
                     >
                       {batchYears.map((year) => (
                         <option key={year} value={year}>
@@ -1183,18 +1218,18 @@ export default function StudentsPage() {
                 </div>
 
                 {bulkBatchYear && (
-                  <div className="glass-panel p-4 rounded-2xl border border-slate-800 bg-slate-900/50 space-y-3">
+                  <div className="glass-panel p-4 rounded-2xl border border-slate-200 space-y-3">
                     <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
                       🔄 Promotion Journey Summary
                     </span>
                     <div className="grid grid-cols-2 gap-4 text-xs">
                       {/* Current Status */}
-                      <div className="space-y-1 border-r border-slate-850 pr-2">
+                      <div className="space-y-1 border-r border-slate-200 pr-2">
                         <span className="text-slate-500 text-[10px] uppercase font-bold block">Current State</span>
-                        <div className="font-semibold text-slate-200">
+                        <div className="font-semibold text-slate-800">
                           📅 {academicYear}
                         </div>
-                        <div className="text-purple-400 font-bold text-sm">
+                        <div className="text-[#423A8E] font-bold text-sm">
                           🎓 {currentStatus.label} ({currentStatus.semester})
                         </div>
                       </div>
@@ -1202,10 +1237,10 @@ export default function StudentsPage() {
                       {/* Promoted Target Status */}
                       <div className="space-y-1 pl-2">
                         <span className="text-slate-500 text-[10px] uppercase font-bold block">Target Promoted State</span>
-                        <div className="font-semibold text-slate-200">
+                        <div className="font-semibold text-slate-800">
                           📅 {bulkTerm.split("-")[0]}-{Number(bulkTerm.split("-")[0]) + 1} Term
                         </div>
-                        <div className="text-emerald-400 font-bold text-sm">
+                        <div className="text-[#198754] font-bold text-sm">
                           🎓 {targetStatus.label} ({targetStatus.semester})
                         </div>
                       </div>
@@ -1215,12 +1250,12 @@ export default function StudentsPage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Target Semester</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Target Semester</label>
                     <select
                       required
                       value={bulkTargetSemester}
                       onChange={(e) => handleBulkTargetSemesterChange(Number(e.target.value))}
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none"
                     >
                       {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
                         <option key={sem} value={sem}>
@@ -1231,11 +1266,11 @@ export default function StudentsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Term / Semester</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Term / Semester</label>
                     <select
                       value={bulkTerm}
                       onChange={(e) => setBulkTerm(e.target.value)}
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none"
                     >
                       {["2024-2025", "2025-2026", "2026-2027", "2027-2028", "2028-2029"].map((yr) => {
                         const yrStart = yr.split("-")[0].trim();
@@ -1254,14 +1289,14 @@ export default function StudentsPage() {
                   <button
                     type="button"
                     onClick={() => setIsBulkOpen(false)}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={bulkBusy}
-                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md"
+                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#423A8E] text-white hover:bg-[#352e75] shadow-md"
                   >
                     {bulkBusy ? "Promoting..." : "⚡ Promote & Enroll Bulk"}
                   </button>
@@ -1273,14 +1308,14 @@ export default function StudentsPage() {
 
         {/* Modal: Bulk Import Students */}
         {isBulkImportOpen && (
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="glass-panel max-w-lg w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="fixed inset-0 bg-slate-50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-lg w-full p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                 <div>
-                  <h3 className="text-base font-bold text-white">Bulk Import Student Profiles</h3>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Register multiple student admission profiles in one go</p>
+                  <h3 className="text-base font-bold text-[#1e2432]">Bulk Import Student Profiles</h3>
+                  <p className="text-[10px] text-slate-500 mt-0.5">Register multiple student admission profiles in one go</p>
                 </div>
-                <button onClick={() => setIsBulkImportOpen(false)} className="text-slate-400 hover:text-white font-bold">
+                <button onClick={() => setIsBulkImportOpen(false)} className="text-slate-500 hover:text-[#1e2432] font-bold">
                   ✕
                 </button>
               </div>
@@ -1288,12 +1323,12 @@ export default function StudentsPage() {
               <form onSubmit={handleBulkImportStudents} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Target Degree Program</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Target Degree Program</label>
                     <select
                       required
                       value={bulkImportProgramId}
                       onChange={(e) => setBulkImportProgramId(Number(e.target.value))}
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none"
                     >
                       <option value="">-- Choose Program --</option>
                       {programs.map((p) => (
@@ -1305,12 +1340,12 @@ export default function StudentsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">Admission Batch Year</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Admission Batch Year</label>
                     <select
                       required
                       value={bulkImportBatchYear}
                       onChange={(e) => setBulkImportBatchYear(Number(e.target.value))}
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none"
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none"
                     >
                       <option value="">-- Choose Batch --</option>
                       {batchYears.map((year) => (
@@ -1324,7 +1359,7 @@ export default function StudentsPage() {
 
                 <div>
                   <div className="flex justify-between items-center mb-1.5">
-                    <label className="block text-xs font-semibold text-slate-300">Upload or Paste Student ERP CSV List</label>
+                    <label className="block text-xs font-semibold text-slate-700">Upload or Paste Student ERP CSV List</label>
                     <span className="text-[10px] text-slate-500 font-mono">Format: RollNumber, Full Name</span>
                   </div>
                   <div className="space-y-2">
@@ -1342,7 +1377,7 @@ export default function StudentsPage() {
                           reader.readAsText(file);
                         }
                       }}
-                      className="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-purple-600/20 file:text-purple-300 hover:file:bg-purple-600/30 file:cursor-pointer"
+                      className="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#423A8E]/10 file:text-[#423A8E] hover:file:bg-purple-600/30 file:cursor-pointer"
                     />
                     <textarea
                       required
@@ -1350,7 +1385,7 @@ export default function StudentsPage() {
                       value={bulkCsvData}
                       onChange={(e) => setBulkCsvData(e.target.value)}
                       placeholder={`e.g.\n26CS001, Aarav Sharma\n26CS002, Diya Patel\n26CS003, Vikram Malhotra`}
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none font-mono placeholder:text-slate-600"
+                      className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none font-mono placeholder:text-slate-600"
                     />
                   </div>
                 </div>
@@ -1359,14 +1394,14 @@ export default function StudentsPage() {
                   <button
                     type="button"
                     onClick={() => setIsBulkImportOpen(false)}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={bulkImportBusy}
-                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-500 shadow-md"
+                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#423A8E] text-white hover:bg-[#352e75] shadow-md"
                   >
                     {bulkImportBusy ? "Importing..." : "📤 Import Roster"}
                   </button>
@@ -1378,22 +1413,22 @@ export default function StudentsPage() {
 
         {/* Modal: View Student Details */}
         {viewStudent && (
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="glass-panel max-w-lg w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-6 relative overflow-hidden">
+          <div className="fixed inset-0 bg-slate-50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-lg w-full p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-6 relative overflow-hidden">
               {/* Header */}
-              <div className="flex items-start justify-between border-b border-slate-800 pb-4">
+              <div className="flex items-start justify-between border-b border-slate-200 pb-4">
                 <div className="flex items-center gap-3">
                   <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center font-bold text-xl text-white shadow-lg shadow-purple-600/30">
                     🎓
                   </div>
                   <div>
-                    <h3 className="text-lg font-extrabold text-white tracking-tight">{viewStudent.name}</h3>
-                    <p className="text-xs font-mono text-purple-400 font-semibold">{viewStudent.roll_no}</p>
+                    <h3 className="text-lg font-extrabold text-[#1e2432] tracking-tight">{viewStudent.name}</h3>
+                    <p className="text-xs font-mono text-[#423A8E] font-semibold">{viewStudent.roll_no}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setViewStudent(null)}
-                  className="text-slate-400 hover:text-white font-bold p-1 rounded-lg hover:bg-slate-800 transition cursor-pointer"
+                  className="text-slate-500 hover:text-[#1e2432] font-bold p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer"
                 >
                   ✕
                 </button>
@@ -1410,40 +1445,40 @@ export default function StudentsPage() {
                   return (
                     <>
                       <div className="grid grid-cols-2 gap-3 text-xs">
-                        <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+                        <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
                           <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">Degree Program</span>
-                          <p className="font-bold text-slate-200">{prog?.name || "B.Tech Computer Science"}</p>
+                          <p className="font-bold text-slate-800">{prog?.name || "B.Tech Computer Science"}</p>
                         </div>
-                        <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+                        <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
                           <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">Regulation & Batch</span>
-                          <p className="font-bold text-purple-300">{reg?.code || "R2024"} (Batch {viewStudent.batch_year || reg?.year || "2026"})</p>
+                          <p className="font-bold text-[#423A8E]">{reg?.code || "R2024"} (Batch {viewStudent.batch_year || reg?.year || "2026"})</p>
                         </div>
-                        <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+                        <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
                           <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">Active Level</span>
-                          <p className="font-bold text-emerald-400">{getYearAndSemLabel(viewStudent.active_semester)}</p>
+                          <p className="font-bold text-[#198754]">{getYearAndSemLabel(viewStudent.active_semester)}</p>
                         </div>
-                        <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+                        <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
                           <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">Academic Standing</span>
-                          <p className={`font-bold ${isArrear ? "text-amber-400" : "text-emerald-400"}`}>
+                          <p className={`font-bold ${isArrear ? "text-amber-700" : "text-[#198754]"}`}>
                             {isArrear ? "⚠️ Arrears / Backlogs" : "✅ Regular (Passed)"}
                           </p>
                         </div>
-                        <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 space-y-1 col-span-2 flex items-center justify-between">
+                        <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1 col-span-2 flex items-center justify-between">
                           <div>
                             <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">Contact Information</span>
-                            <p className="font-mono text-[11px] text-slate-300">{viewStudent.email || `${viewStudent.roll_no.toLowerCase()}@crescent.edu`}</p>
+                            <p className="font-mono text-[11px] text-slate-700">{viewStudent.email || `${viewStudent.roll_no.toLowerCase()}@crescent.edu`}</p>
                           </div>
-                          <span className="font-mono text-[11px] text-purple-400 font-bold">{viewStudent.phone || "+91 98765 43210"}</span>
+                          <span className="font-mono text-[11px] text-[#423A8E] font-bold">{viewStudent.phone || "+91 98765 43210"}</span>
                         </div>
                       </div>
 
                       {/* Completed Semesters History */}
                       {viewStudent.past_semesters && viewStudent.past_semesters.length > 0 && (
                         <div className="space-y-1.5">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Passed Semesters History</span>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Passed Semesters History</span>
                           <div className="flex flex-wrap gap-1.5">
                             {viewStudent.past_semesters.map((sem) => (
-                              <span key={sem} className="text-[10px] font-bold text-emerald-400 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                              <span key={sem} className="text-[10px] font-bold text-[#198754] px-2.5 py-0.5 rounded-full bg-[#198754]/10 border border-[#198754]/30">
                                 ✓ Semester {sem} Passed
                               </span>
                             ))}
@@ -1453,23 +1488,23 @@ export default function StudentsPage() {
 
                       {/* Enrolled Courses List */}
                       <div className="space-y-2">
-                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
                           <span>Active Enrolled Courses ({studentCourses.length})</span>
                         </h4>
                         {studentCourses.length === 0 ? (
-                          <p className="text-xs text-slate-500 italic p-3 rounded-xl bg-slate-900/50 border border-slate-800">
+                          <p className="text-xs text-slate-500 italic p-3 rounded-xl bg-slate-50 border border-slate-200">
                             No active course enrollments yet.
                           </p>
                         ) : (
                           <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
                             {studentCourses.map((c) => (
-                              <div key={c.id} className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between text-xs">
+                              <div key={c.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
                                 <div>
-                                  <span className="font-mono font-bold text-purple-300">{c.code}</span>
-                                  <p className="text-slate-300 font-medium text-[11px]">{c.title}</p>
+                                  <span className="font-mono font-bold text-[#423A8E]">{c.code}</span>
+                                  <p className="text-slate-700 font-medium text-[11px]">{c.title}</p>
                                 </div>
                                 <div className="text-right">
-                                  <span className="text-[10px] font-bold text-slate-400 px-2 py-0.5 rounded bg-slate-800">
+                                  <span className="text-[10px] font-bold text-slate-500 px-2 py-0.5 rounded bg-slate-100">
                                     Sem {c.semester} • {c.credits || 4} Credits
                                   </span>
                                 </div>
@@ -1483,20 +1518,143 @@ export default function StudentsPage() {
                 })()}
               </div>
 
-              <div className="flex items-center justify-between pt-3 border-t border-slate-800">
-                <a
-                  href="/remediation"
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-600/20 text-purple-300 border border-purple-500/30 hover:bg-purple-600/30 transition flex items-center gap-1.5"
-                >
-                  🤖 AI Remediation Plan
-                </a>
+              <div className="flex items-center justify-between pt-3 border-t border-slate-200">
+                <div className="flex items-center gap-2">
+                  <Link
+                    href={`/students/${viewStudent.id}`}
+                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#423A8E] text-white hover:bg-[#352e75] transition flex items-center gap-1.5"
+                  >
+                    🪪 Full 360° Profile &amp; Docs &rarr;
+                  </Link>
+                  <a
+                    href="/remediation"
+                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#423A8E]/10 text-[#423A8E] border border-[#423A8E]/30 hover:bg-[#423A8E]/20 transition flex items-center gap-1.5"
+                  >
+                    🤖 AI Remediation Plan
+                  </a>
+                </div>
                 <button
                   onClick={() => setViewStudent(null)}
-                  className="px-5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer"
+                  className="px-5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer"
                 >
                   Close Profile
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: SIS Documents Verification Queue & Checklist */}
+        {isSisModalOpen && (
+          <div className="fixed inset-0 bg-slate-50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-3xl w-full p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div>
+                  <h3 className="text-base font-bold text-[#1e2432] flex items-center gap-2">
+                    <span>🪪</span> Student Profiles &amp; Document Vault Governance
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Institution-wide document checklist &amp; pending verification queue
+                  </p>
+                </div>
+                <button onClick={() => setIsSisModalOpen(false)} className="text-slate-500 hover:text-[#1e2432] font-bold">✕</button>
+              </div>
+
+              {sisBusy ? (
+                <div className="p-8 text-center text-xs text-slate-500">Loading document queue...</div>
+              ) : (
+                <div className="space-y-5">
+                  {/* KPIs */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                      <span className="text-[10px] uppercase text-slate-500 font-bold">Profiles Done</span>
+                      <p className="text-lg font-black text-[#1e2432] mt-0.5">
+                        {sisSummary?.profiles_completed ?? 0} / {sisSummary?.total_students ?? 0}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                      <span className="text-[10px] uppercase text-slate-500 font-bold">Total Docs</span>
+                      <p className="text-lg font-black text-[#423A8E] mt-0.5">{sisSummary?.total_documents ?? 0}</p>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                      <span className="text-[10px] uppercase text-slate-500 font-bold">Verified</span>
+                      <p className="text-lg font-black text-[#198754] mt-0.5">{sisSummary?.verified_documents ?? 0}</p>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                      <span className="text-[10px] uppercase text-slate-500 font-bold">Pending Review</span>
+                      <p className="text-lg font-black text-amber-700 mt-0.5">{sisSummary?.pending_documents ?? 0}</p>
+                    </div>
+                  </div>
+
+                  {/* Checklist Requirements */}
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold uppercase text-[#423A8E]">Required Document Checklist ({sisRequirements.length})</h4>
+                      <button
+                        onClick={async () => {
+                          await api.seedSisDefaultRequirements();
+                          await openSisDocsModal();
+                          setToast("✓ Seeded default required documents for your institution!");
+                        }}
+                        className="px-3 py-1 rounded-xl text-[11px] font-bold bg-[#198754]/10 text-[#198754] border border-[#198754]/30 hover:bg-emerald-600/30"
+                      >
+                        🌱 Seed School / College Defaults
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {sisRequirements.map((r) => (
+                        <span key={r.id} className="text-[11px] px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-slate-800 font-semibold">
+                          {r.label} {r.is_mandatory ? "*" : "(Opt)"}
+                        </span>
+                      ))}
+                      {sisRequirements.length === 0 && (
+                        <span className="text-xs text-slate-500">Click Seed Defaults to populate checklist requirements.</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Pending Verification Queue */}
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-bold uppercase text-amber-700">Pending Document Review Queue</h4>
+                    {(sisSummary?.pending_queue || []).length === 0 ? (
+                      <p className="text-xs text-slate-500 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                        All uploaded student documents have been reviewed!
+                      </p>
+                    ) : (
+                      <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                        {(sisSummary?.pending_queue || []).map((doc: any) => (
+                          <div key={doc.id} className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                            <div>
+                              <p className="font-bold text-[#1e2432]">
+                                {doc.student_name || `Student #${doc.student_id}`} ({doc.roll_no}) — {doc.title}
+                              </p>
+                              <p className="text-[10px] text-slate-500 font-mono">{doc.doc_type}</p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <Link
+                                href={`/students/${doc.student_id}`}
+                                className="px-2.5 py-1 rounded-lg bg-slate-100 text-[#423A8E] font-bold"
+                              >
+                                Inspect
+                              </Link>
+                              <button
+                                onClick={async () => {
+                                  await api.verifyStudentDocument(doc.id, "VERIFIED", "Approved via queue");
+                                  await openSisDocsModal();
+                                  setToast("Verified document!");
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-[#198754]/10 text-[#198754] border border-[#198754]/30 font-bold"
+                              >
+                                ✓ Verify
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}

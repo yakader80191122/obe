@@ -20,8 +20,14 @@ def params_from_config(cfg: AttainmentConfig | None) -> AttainmentParams:
         return DEFAULT_PARAMS
     return AttainmentParams(
         target_pct=cfg.target_pct, l1_min=cfg.l1_min, l2_min=cfg.l2_min, l3_min=cfg.l3_min,
-        method=cfg.method.value, internal_weight=cfg.internal_weight,
+        method=cfg.method.value,
+        direct_scale=getattr(cfg, "direct_scale", "discrete") or "discrete",
+        internal_weight=cfg.internal_weight,
         external_weight=cfg.external_weight,
+        po_formula=getattr(cfg, "po_formula", "weighted_avg") or "weighted_avg",
+        indirect_method=getattr(cfg, "indirect_method", "band_mean") or "band_mean",
+        indirect_likert_max=getattr(cfg, "indirect_likert_max", 5) or 5,
+        indirect_min_rating=getattr(cfg, "indirect_min_rating", 4) or 4,
     )
 
 
@@ -86,15 +92,19 @@ async def co_breakdowns_for_course(
 async def compute_po(
     session: AsyncSession, tenant_id: int, regulation_id: int
 ) -> tuple[list[POAttainmentRow], list[POAttainmentRow]]:
+    cfg = await config_for_regulation(session, tenant_id, regulation_id)
+    params = params_from_config(cfg)
     courses = (await session.execute(
         scoped(select(Course), Course, tenant_id)
         .where(Course.regulation_id == regulation_id)
     )).scalars().all()
     co_level: dict[int, float] = {}
+    co_credits: dict[int, float] = {}
     for course in courses:
         for res in await compute_course_co(session, tenant_id, course):
             if res.level is not None:
                 co_level[res.co_id] = res.level
+                co_credits[res.co_id] = float(course.credits or 1.0)
     co_ids = list(co_level)
     po_contribs: dict[int, list[COContribution]] = defaultdict(list)
     pso_contribs: dict[int, list[COContribution]] = defaultdict(list)
@@ -102,17 +112,27 @@ async def compute_po(
         for m in (await session.execute(scoped(select(COPOMap), COPOMap, tenant_id)
                                         .where(COPOMap.co_id.in_(co_ids)))).scalars():
             po_contribs[m.po_id].append(
-                COContribution(co_id=m.co_id, level=co_level[m.co_id], weight=m.weight))
+                COContribution(
+                    co_id=m.co_id,
+                    level=co_level[m.co_id],
+                    weight=m.weight,
+                    course_credits=co_credits.get(m.co_id, 1.0),
+                ))
         for m in (await session.execute(scoped(select(COPSOMap), COPSOMap, tenant_id)
                                         .where(COPSOMap.co_id.in_(co_ids)))).scalars():
             pso_contribs[m.pso_id].append(
-                COContribution(co_id=m.co_id, level=co_level[m.co_id], weight=m.weight))
+                COContribution(
+                    co_id=m.co_id,
+                    level=co_level[m.co_id],
+                    weight=m.weight,
+                    course_credits=co_credits.get(m.co_id, 1.0),
+                ))
     pos = (await session.execute(scoped(select(PO), PO, tenant_id)
                                  .where(PO.regulation_id == regulation_id).order_by(PO.id))).scalars().all()
     psos = (await session.execute(scoped(select(PSO), PSO, tenant_id)
                                   .where(PSO.regulation_id == regulation_id).order_by(PSO.id))).scalars().all()
-    po_rows = [POAttainmentRow(id=p.id, code=p.code, level=po_rollup(po_contribs.get(p.id, []))) for p in pos]
-    pso_rows = [POAttainmentRow(id=p.id, code=p.code, level=po_rollup(pso_contribs.get(p.id, []))) for p in psos]
+    po_rows = [POAttainmentRow(id=p.id, code=p.code, level=po_rollup(po_contribs.get(p.id, []), formula=params.po_formula)) for p in pos]
+    pso_rows = [POAttainmentRow(id=p.id, code=p.code, level=po_rollup(pso_contribs.get(p.id, []), formula=params.po_formula)) for p in psos]
     return po_rows, pso_rows
 
 
@@ -121,8 +141,8 @@ async def compute_peo_attainment(
 ) -> PEOAttainmentOut:
     cfg = await config_for_regulation(session, tenant_id, regulation_id)
     params = params_from_config(cfg)
-    direct_w = cfg.direct_weight if cfg is not None else 0.8
-    indirect_w = cfg.indirect_weight if cfg is not None else 0.2
+    direct_w = getattr(cfg, "po_direct_weight", 0.8) if cfg is not None else 0.8
+    indirect_w = getattr(cfg, "po_indirect_weight", 0.2) if cfg is not None else 0.2
 
     po_rows, _ = await compute_po(session, tenant_id, regulation_id)
     po_map = {p.id: p.level for p in po_rows}

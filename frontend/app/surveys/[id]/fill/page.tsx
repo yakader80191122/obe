@@ -74,19 +74,19 @@ export default function FillSurveyPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#090d16] text-white flex items-center justify-center p-6">
-        <p className="animate-pulse text-slate-400 font-medium">Loading survey form...</p>
+      <div className="min-h-screen bg-[#f4f6fa] text-[#1e2432] flex items-center justify-center p-6">
+        <p className="animate-pulse text-slate-500 font-medium">Loading survey form...</p>
       </div>
     );
   }
 
   if (error && !survey) {
     return (
-      <div className="min-h-screen bg-[#090d16] text-white flex items-center justify-center p-6">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 max-w-md text-center space-y-4">
+      <div className="min-h-screen bg-[#f4f6fa] text-[#1e2432] flex items-center justify-center p-6">
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-8 max-w-md text-center space-y-4">
           <span className="text-4xl">⚠️</span>
-          <h2 className="text-xl font-bold text-white">Survey Not Found</h2>
-          <p className="text-sm text-slate-400">{error}</p>
+          <h2 className="text-xl font-bold text-[#1e2432]">Survey Not Found</h2>
+          <p className="text-sm text-slate-500">{error}</p>
         </div>
       </div>
     );
@@ -94,11 +94,11 @@ export default function FillSurveyPage() {
 
   if (submitted) {
     return (
-      <div className="min-h-screen bg-[#090d16] text-white flex items-center justify-center p-6">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 max-w-lg text-center space-y-4 shadow-2xl">
+      <div className="min-h-screen bg-[#f4f6fa] text-[#1e2432] flex items-center justify-center p-6">
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-8 max-w-lg text-center space-y-4 shadow-2xl">
           <span className="text-5xl">🎉</span>
-          <h2 className="text-2xl font-black text-white">Thank You!</h2>
-          <p className="text-sm text-slate-300">
+          <h2 className="text-2xl font-black text-[#1e2432]">Thank You!</h2>
+          <p className="text-sm text-slate-700">
             Your indirect attainment feedback has been submitted successfully.
           </p>
         </div>
@@ -115,16 +115,16 @@ export default function FillSurveyPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 p-4 sm:p-8 flex justify-center">
+    <div className="min-h-screen bg-[#f4f6fa] text-slate-800 p-4 sm:p-8 flex justify-center">
       <div className="w-full max-w-3xl space-y-6">
         {/* Survey Header */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-3 shadow-xl">
-          <span className="px-3 py-1 text-[11px] font-extrabold uppercase rounded-lg bg-blue-500/15 text-blue-400 border border-blue-500/30">
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-3 shadow-xl">
+          <span className="px-3 py-1 text-[11px] font-extrabold uppercase rounded-lg bg-[#0D6EFD]/10 text-[#0D6EFD] border border-blue-500/30">
             {survey.kind.replace("_", " ")}
           </span>
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">{survey.title}</h1>
+          <h1 className="text-2xl sm:text-3xl font-black text-[#1e2432] tracking-tight">{survey.title}</h1>
           {survey.description && (
-            <p className="text-sm text-slate-300 leading-relaxed">{survey.description}</p>
+            <p className="text-sm text-slate-700 leading-relaxed">{survey.description}</p>
           )}
         </div>
 
@@ -137,27 +137,27 @@ export default function FillSurveyPage() {
         {/* Survey Form */}
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Respondent Info (Optional) */}
-          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-lg">
-            <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wide">Respondent Information (Optional)</h3>
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-4 shadow-lg">
+            <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wide">Respondent Information (Optional)</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">Your Name</label>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Your Name</label>
                 <input
                   type="text"
                   value={respondentName}
                   onChange={(e) => setRespondentName(e.target.value)}
                   placeholder="e.g. John Doe"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-[#1e2432] focus:outline-none focus:border-blue-500"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">Email Address</label>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Email Address</label>
                 <input
                   type="email"
                   value={respondentEmail}
                   onChange={(e) => setRespondentEmail(e.target.value)}
                   placeholder="e.g. john@example.com"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-[#1e2432] focus:outline-none focus:border-blue-500"
                 />
               </div>
             </div>
@@ -165,9 +165,9 @@ export default function FillSurveyPage() {
 
           {/* Survey Questions List */}
           {survey.questions?.map((q: any, idx: number) => (
-            <div key={q.id} className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-lg">
-              <p className="text-base font-bold text-white">
-                <span className="text-blue-400 font-black mr-2">{idx + 1}.</span>
+            <div key={q.id} className="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-4 shadow-lg">
+              <p className="text-base font-bold text-[#1e2432]">
+                <span className="text-[#0D6EFD] font-black mr-2">{idx + 1}.</span>
                 {q.prompt}
               </p>
 
@@ -182,8 +182,8 @@ export default function FillSurveyPage() {
                       onClick={() => handleScoreSelect(q.id, item.score)}
                       className={`p-3 rounded-xl border text-center transition-all text-xs font-bold ${
                         isSelected
-                          ? "bg-blue-600 text-white border-blue-500 shadow-lg shadow-blue-500/30 scale-105"
-                          : "bg-slate-950/80 text-slate-300 border-slate-800 hover:border-slate-700 hover:bg-slate-800/50"
+                          ? "bg-[#0D6EFD] text-white border-blue-500 shadow-lg shadow-blue-500/30 scale-105"
+                          : "bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-100"
                       }`}
                     >
                       {item.label}

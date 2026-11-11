@@ -52,15 +52,15 @@ export default function CqiPage({ params }: { params: Promise<{ id: string }> })
 
   return (
     <main className="p-6 md:p-10 max-w-5xl mx-auto space-y-6">
-      <div className="glass-panel p-6 rounded-3xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="glass-panel p-6 rounded-3xl border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-white">Interactive CQI Approval Center</h1>
-          <p className="text-xs text-slate-400">Review, tweak, approve, or reject AI-generated continuous quality improvement recommendations</p>
+          <h1 className="text-xl font-bold text-[#1e2432]">Interactive CQI Approval Center</h1>
+          <p className="text-xs text-slate-500">Review, tweak, approve, or reject AI-generated continuous quality improvement recommendations</p>
         </div>
 
         <div className="flex items-center gap-3">
           <input
-            className="w-32 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-purple-500 font-mono"
+            className="w-32 px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:border-[#423A8E] font-mono"
             value={term}
             onChange={(e) => setTerm(e.target.value)}
             aria-label="term"
@@ -76,21 +76,21 @@ export default function CqiPage({ params }: { params: Promise<{ id: string }> })
       </div>
 
       {error && (
-        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm font-medium">
+        <div className="p-4 rounded-2xl bg-[#DC3545]/10 border border-[#DC3545]/30 text-[#DC3545] text-sm font-medium">
           Error: {error}
         </div>
       )}
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-2 bg-slate-900/60 p-1.5 rounded-2xl border border-slate-800 w-fit">
+      <div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded-2xl border border-slate-200 w-fit">
         {["all", "draft", "approved", "rejected"].map((tab) => (
           <button
             key={tab}
             onClick={() => setFilter(tab)}
             className={`px-4 py-1.5 rounded-xl text-xs font-bold capitalize transition-all ${
               filter === tab
-                ? "bg-purple-600 text-white shadow-md"
-                : "text-slate-400 hover:text-white"
+                ? "bg-[#423A8E] text-white shadow-md"
+                : "text-slate-500 hover:text-[#1e2432]"
             }`}
           >
             {tab} ({tab === "all" ? actions.length : actions.filter(a => a.status.toLowerCase() === tab).length})

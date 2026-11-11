@@ -144,44 +144,44 @@ export default function CourseFilePage({
   ];
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
+    <div className="min-h-screen bg-[#f4f6fa] text-slate-800 p-6 md:p-10 relative overflow-hidden space-y-8">
       {/* Ambient Glow */}
       <div className="glow-effect top-10 left-1/3 !bg-[radial-gradient(circle,rgba(99,102,241,0.18)_0%,rgba(0,0,0,0)_70%)]"></div>
 
       <div className="max-w-6xl mx-auto space-y-6 relative z-10">
         {/* Navigation Breadcrumb */}
-        <div className="flex items-center gap-2 text-xs text-slate-400">
-          <Link href="/courses" className="hover:text-purple-300 transition-colors">
+        <div className="flex items-center gap-2 text-xs text-slate-500">
+          <Link href="/courses" className="hover:text-[#423A8E] transition-colors">
             ← Courses Catalog
           </Link>
           <span>/</span>
-          <span className="text-white font-mono">{course?.code || "Course"}</span>
+          <span className="text-[#1e2432] font-mono">{course?.code || "Course"}</span>
           <span>/</span>
-          <span className="text-purple-300">Course File Package</span>
+          <span className="text-[#423A8E]">Course File Package</span>
         </div>
 
         {/* Top Header Card */}
-        <header className="glass-panel p-6 rounded-3xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xl">
+        <header className="glass-panel p-6 rounded-3xl border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xl">
           <div className="flex items-center gap-4">
             <div className="h-14 w-14 rounded-2xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-600 flex items-center justify-center font-bold text-3xl text-white shadow-lg shadow-purple-600/30">
               📦
             </div>
             <div>
               <div className="flex items-center gap-2.5">
-                <h1 className="text-2xl font-extrabold text-white tracking-tight">
+                <h1 className="text-2xl font-extrabold text-[#1e2432] tracking-tight">
                   Auto-Generated Course File Package
                 </h1>
                 {summary?.is_audit_ready ? (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-[#198754]/10 border border-[#198754]/30 text-[#198754]">
                     ✓ Audit Ready
                   </span>
                 ) : (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-500/15 border border-amber-500/30 text-amber-300">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-500/15 border border-amber-500/30 text-amber-700">
                     ⚠️ Incomplete
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Single-click compilation of complete Course File ZIP bundle for NBA / NAAC audit binders
               </p>
             </div>
@@ -191,7 +191,7 @@ export default function CourseFilePage({
             <select
               value={term}
               onChange={(e) => setTerm(e.target.value)}
-              className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono"
+              className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#1e2432] font-mono"
             >
               <option value="2026-ODD">2026 - ODD Term</option>
               <option value="2026-EVEN">2026 - EVEN Term</option>
@@ -211,31 +211,31 @@ export default function CourseFilePage({
         </header>
 
         {error && (
-          <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold">
+          <div className="p-4 rounded-2xl bg-[#DC3545]/10 border border-[#DC3545]/30 text-[#DC3545] text-xs font-bold">
             {error}
           </div>
         )}
 
         {/* Course Meta Banner */}
         {course && (
-          <div className="glass-card p-5 rounded-2xl border border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+          <div className="glass-card p-5 rounded-2xl border border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
             <div>
               <p className="text-[10px] uppercase font-bold text-slate-500">Course Code</p>
-              <p className="font-mono font-extrabold text-purple-300 text-sm">{course.code}</p>
+              <p className="font-mono font-extrabold text-[#423A8E] text-sm">{course.code}</p>
             </div>
             <div>
               <p className="text-[10px] uppercase font-bold text-slate-500">Title</p>
-              <p className="font-bold text-white truncate">{course.title}</p>
+              <p className="font-bold text-[#1e2432] truncate">{course.title}</p>
             </div>
             <div>
               <p className="text-[10px] uppercase font-bold text-slate-500">Semester / Year</p>
-              <p className="font-semibold text-slate-300">
+              <p className="font-semibold text-slate-700">
                 Semester {course.semester} ({Math.ceil(course.semester / 2)} Year)
               </p>
             </div>
             <div>
               <p className="text-[10px] uppercase font-bold text-slate-500">Credits / Category</p>
-              <p className="font-semibold text-slate-300">
+              <p className="font-semibold text-slate-700">
                 {course.credits} Credits • {course.part.replace("_", " ").toUpperCase()}
               </p>
             </div>
@@ -246,8 +246,8 @@ export default function CourseFilePage({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-white">NBA Criterion 2 & 3 Compliance Checklist</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="text-base font-bold text-[#1e2432]">NBA Criterion 2 & 3 Compliance Checklist</h2>
+              <p className="text-xs text-slate-500">
                 All 8 essential components compiled automatically into your binder archive
               </p>
             </div>
@@ -255,7 +255,7 @@ export default function CourseFilePage({
             <button
               onClick={handleDownload}
               disabled={downloading}
-              className="text-xs font-bold text-purple-400 hover:text-purple-300 flex items-center gap-1"
+              className="text-xs font-bold text-[#423A8E] hover:text-[#423A8E] flex items-center gap-1"
             >
               <span>Single-Click Export ➔</span>
             </button>
@@ -265,13 +265,13 @@ export default function CourseFilePage({
             {checklistItems.map((item, idx) => (
               <div
                 key={idx}
-                className="glass-card p-5 rounded-2xl border border-slate-800/80 flex items-start gap-3.5"
+                className="glass-card p-5 rounded-2xl border border-slate-200 flex items-start gap-3.5"
               >
                 <div
                   className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 text-xs font-bold ${
                     item.ok
-                      ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                      : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                      ? "bg-[#198754]/10 text-[#198754] border border-[#198754]/30"
+                      : "bg-amber-500/20 text-amber-700 border border-amber-500/30"
                   }`}
                 >
                   {item.ok ? "✓" : "!"}
@@ -279,9 +279,9 @@ export default function CourseFilePage({
 
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h4 className="text-xs font-bold text-white truncate">{item.title}</h4>
+                    <h4 className="text-xs font-bold text-[#1e2432] truncate">{item.title}</h4>
                   </div>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">{item.desc}</p>
+                  <p className="text-[11px] text-slate-500 leading-relaxed">{item.desc}</p>
                 </div>
               </div>
             ))}
@@ -289,37 +289,37 @@ export default function CourseFilePage({
         </div>
 
         {/* Package Architecture Breakdown Card */}
-        <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+        <div className="glass-panel p-6 rounded-3xl border border-slate-200 space-y-4">
+          <h3 className="text-sm font-bold text-[#1e2432] flex items-center gap-2">
             <span>📁</span> Compiled Folder Architecture Inside ZIP
           </h3>
 
-          <div className="p-4 rounded-2xl bg-slate-950 font-mono text-[11px] text-slate-300 leading-relaxed overflow-x-auto border border-slate-800">
-            <p className="text-purple-400 font-bold">CourseFile_{course?.code || "CS101"}_{term}/</p>
-            <p className="pl-4 text-slate-400">├── 00_COURSE_FILE_INDEX_AND_AUDIT_COMPLIANCE.md</p>
-            <p className="pl-4 text-slate-400">├── 01_Syllabus_and_Course_Overview/</p>
+          <div className="p-4 rounded-2xl bg-white font-mono text-[11px] text-slate-700 leading-relaxed overflow-x-auto border border-slate-200">
+            <p className="text-[#423A8E] font-bold">CourseFile_{course?.code || "CS101"}_{term}/</p>
+            <p className="pl-4 text-slate-500">├── 00_COURSE_FILE_INDEX_AND_AUDIT_COMPLIANCE.md</p>
+            <p className="pl-4 text-slate-500">├── 01_Syllabus_and_Course_Overview/</p>
             <p className="pl-8 text-slate-500">└── Course_Information.md</p>
-            <p className="pl-4 text-slate-400">├── 02_Course_Outcomes_and_Bloom_Taxonomy/</p>
+            <p className="pl-4 text-slate-500">├── 02_Course_Outcomes_and_Bloom_Taxonomy/</p>
             <p className="pl-8 text-slate-500">├── Course_Outcomes_Catalog.csv</p>
             <p className="pl-8 text-slate-500">└── CO_Bloom_Summary.md</p>
-            <p className="pl-4 text-slate-400">├── 03_Articulation_Matrices/</p>
+            <p className="pl-4 text-slate-500">├── 03_Articulation_Matrices/</p>
             <p className="pl-8 text-slate-500">├── CO_PO_Articulation_Matrix.csv</p>
             <p className="pl-8 text-slate-500">├── CO_PSO_Articulation_Matrix.csv</p>
             <p className="pl-8 text-slate-500">└── Articulation_Matrix_Summary.md</p>
-            <p className="pl-4 text-slate-400">├── 04_Assessments_and_Question_Papers/</p>
+            <p className="pl-4 text-slate-500">├── 04_Assessments_and_Question_Papers/</p>
             <p className="pl-8 text-slate-500">├── Assessments_Summary.csv</p>
             <p className="pl-8 text-slate-500">├── &lt;Assessment&gt;_Question_Paper.txt</p>
             <p className="pl-8 text-slate-500">└── &lt;Assessment&gt;_Questions_Blueprint.csv</p>
-            <p className="pl-4 text-slate-400">├── 05_Student_Marksheets_and_Grades/</p>
+            <p className="pl-4 text-slate-500">├── 05_Student_Marksheets_and_Grades/</p>
             <p className="pl-8 text-slate-500">├── Marksheet_&lt;Assessment&gt;.csv</p>
             <p className="pl-8 text-slate-500">└── Consolidated_Student_Scores.csv</p>
-            <p className="pl-4 text-slate-400">├── 06_Outcome_Attainment_Report/</p>
+            <p className="pl-4 text-slate-500">├── 06_Outcome_Attainment_Report/</p>
             <p className="pl-8 text-slate-500">├── CO_Direct_Attainment.csv</p>
             <p className="pl-8 text-slate-500">└── Attainment_Audit_Analysis.md</p>
-            <p className="pl-4 text-slate-400">├── 07_Sample_Scripts_and_Evaluations/</p>
+            <p className="pl-4 text-slate-500">├── 07_Sample_Scripts_and_Evaluations/</p>
             <p className="pl-8 text-slate-500">├── Sample_Scripts_High_Medium_Low_Analysis.md</p>
             <p className="pl-8 text-slate-500">└── Performance_Distribution_Summary.csv</p>
-            <p className="pl-4 text-slate-400">└── 08_CQI_Action_Plan_and_Faculty_Notes/</p>
+            <p className="pl-4 text-slate-500">└── 08_CQI_Action_Plan_and_Faculty_Notes/</p>
             <p className="pl-8 text-slate-500">├── CQI_Action_Taken_Report_ATR.md</p>
             <p className="pl-8 text-slate-500">├── Faculty_Course_Notes.csv</p>
             <p className="pl-8 text-slate-500">└── BoS_Curriculum_Revision_Log.md</p>

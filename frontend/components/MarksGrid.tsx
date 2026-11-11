@@ -67,8 +67,8 @@ export function MarksGrid({
     <div className="space-y-4">
       {/* Auto-Save & Keyboard Help Badge */}
       <div className="flex items-center justify-between text-xs">
-        <div className="flex items-center gap-2 text-slate-400">
-          <span className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-300 font-mono font-bold">
+        <div className="flex items-center gap-2 text-slate-500">
+          <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-300 text-slate-700 font-mono font-bold">
             Arrow Keys / Enter
           </span>
           <span>Use keyboard arrows to navigate cells quickly</span>
@@ -76,15 +76,15 @@ export function MarksGrid({
 
         <div>
           {saving ? (
-            <span className="px-3 py-1 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/30 font-semibold animate-pulse">
+            <span className="px-3 py-1 rounded-full bg-[#0D6EFD]/10 text-[#0D6EFD] border border-blue-500/30 font-semibold animate-pulse">
               Autosaving marks...
             </span>
           ) : dirty ? (
-            <span className="px-3 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-semibold">
+            <span className="px-3 py-1 rounded-full bg-amber-500/15 text-amber-700 border border-amber-500/30 font-semibold">
               Unsaved Changes
             </span>
           ) : (
-            <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold">
+            <span className="px-3 py-1 rounded-full bg-[#198754]/10 text-[#198754] border border-[#198754]/30 font-semibold">
               All Changes Saved ✓
             </span>
           )}
@@ -92,25 +92,25 @@ export function MarksGrid({
       </div>
 
       {/* Interactive Grid Table */}
-      <div className="overflow-x-auto glass-panel rounded-2xl border border-slate-800">
+      <div className="overflow-x-auto glass-panel rounded-2xl border border-slate-200">
         <table ref={gridRef} className="w-full border-collapse text-sm text-left">
           <thead>
-            <tr className="bg-slate-900/90 border-b border-slate-800 text-slate-300">
-              <th className="p-3 font-semibold text-xs uppercase tracking-wider border-r border-slate-800 min-w-[140px]">
+            <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
+              <th className="p-3 font-semibold text-xs uppercase tracking-wider border-r border-slate-200 min-w-[140px]">
                 Student Roll No
               </th>
               {questions.map((q) => (
-                <th key={q.id} className="p-3 text-center border-r border-slate-800 last:border-r-0 min-w-[90px]">
-                  <div className="font-mono font-bold text-blue-400">Q{q.number}</div>
-                  <div className="text-[10px] text-slate-400">Max: {q.max_marks}m</div>
+                <th key={q.id} className="p-3 text-center border-r border-slate-200 last:border-r-0 min-w-[90px]">
+                  <div className="font-mono font-bold text-[#0D6EFD]">Q{q.number}</div>
+                  <div className="text-[10px] text-slate-500">Max: {q.max_marks}m</div>
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/60">
+          <tbody className="divide-y divide-slate-200">
             {students.map((s, rIdx) => (
-              <tr key={s.id} className="hover:bg-slate-800/20 transition-colors">
-                <td className="p-3 font-semibold text-slate-200 border-r border-slate-800 bg-slate-900/40">
+              <tr key={s.id} className="hover:bg-slate-100 transition-colors">
+                <td className="p-3 font-semibold text-slate-800 border-r border-slate-200 bg-slate-50">
                   <div>{s.roll_no}</div>
                   <div className="text-[10px] text-slate-500 font-normal">{s.name}</div>
                 </td>
@@ -122,7 +122,7 @@ export function MarksGrid({
                   const isValid = val !== "" && !isInvalid;
 
                   return (
-                    <td key={q.id} className="p-2 text-center border-r border-slate-800/60 last:border-r-0">
+                    <td key={q.id} className="p-2 text-center border-r border-slate-200 last:border-r-0">
                       <input
                         type="number"
                         min={0}
@@ -133,10 +133,10 @@ export function MarksGrid({
                         aria-label={`${s.roll_no}-${q.number}`}
                         className={`w-16 px-2 py-1.5 text-center font-mono text-xs font-bold rounded-xl border transition-all focus:outline-none focus:ring-2 focus:ring-purple-500 ${
                           isInvalid
-                            ? "bg-rose-500/15 border-rose-500 text-rose-300 ring-2 ring-rose-500/40"
+                            ? "bg-[#DC3545]/10 border-rose-500 text-[#DC3545] ring-2 ring-rose-500/40"
                             : isValid
-                            ? "bg-slate-900 border-emerald-500/40 text-emerald-300"
-                            : "bg-slate-900 border-slate-700 text-slate-200"
+                            ? "bg-slate-50 border-[#198754]/30 text-[#198754]"
+                            : "bg-slate-50 border-slate-300 text-slate-800"
                         }`}
                         value={val}
                         onKeyDown={(e) => handleKeyDown(e, rIdx, cIdx)}

@@ -19,10 +19,71 @@ def get_tenant_id(user: User = Depends(get_current_user)) -> int:
     return user.college_id
 
 
-def require_roles(*roles: Role) -> Callable[[User], Coroutine[Any, Any, User]]:
+def require_roles(*roles: Role, perm: str | None = None) -> Callable[[User], Coroutine[Any, Any, User]]:
     async def _dep(user: User = Depends(get_current_user)) -> User:
+        portal_scope = getattr(user, "_portal_scope", None)
+        custom_perms = getattr(user, "_custom_permissions", None) or []
+
+        # Portal Student/Parent accounts cannot access Staff endpoints via legacy enum fallback
+        if portal_scope in ("STUDENT", "PARENT"):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Student/Parent portal cannot access staff endpoints")
+
+        # Dynamic ADMIN custom role grants IQAC-equivalent access within tenant
+        if portal_scope == "ADMIN" and Role.IQAC in roles:
+            return user
+
+        # Custom staff roles (e.g., Librarian, Finance Officer, Transport Manager) use granular permissions
+        if portal_scope == "CUSTOM_STAFF" and Role.SUPER_ADMIN not in roles:
+            if perm and check_permission_in_list(custom_perms, perm):
+                return user
+            if check_permission_in_list(custom_perms, "obe.academics.manage"):
+                return user
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Custom role lacks permission for this module")
+
         if user.role not in roles:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient role")
+        return user
+
+    return _dep
+
+
+def check_permission_in_list(permissions: list[str], required_key: str) -> bool:
+    """Verify exact permission match, module wildcard (`module.*`), or global wildcard (`*`)."""
+    if "*" in permissions:
+        return True
+    if required_key in permissions:
+        return True
+    module_prefix = required_key.split(".", 1)[0]
+    if f"{module_prefix}.*" in permissions:
+        return True
+    return False
+
+
+def user_has_permission(user: User, *permission_keys: str) -> bool:
+    """Evaluate dynamic custom role permissions OR legacy Role fallback."""
+    if user.role == Role.SUPER_ADMIN:
+        return False  # Super Admin uses cross-tenant /colleges endpoints, not tenant data routes
+
+    custom_perms = getattr(user, "_custom_permissions", None)
+    if custom_perms is not None:
+        return any(check_permission_in_list(custom_perms, key) for key in permission_keys)
+
+    from app.services.institution import DEFAULT_LEGACY_ROLE_PERMISSIONS
+    legacy_perms = DEFAULT_LEGACY_ROLE_PERMISSIONS.get(user.role, [])
+    return any(check_permission_in_list(legacy_perms, key) for key in permission_keys)
+
+
+def require_permission(*permission_keys: str) -> Callable[[User], Coroutine[Any, Any, User]]:
+    """FastAPI dependency enforcing dynamic fine-grained permission inside a tenant."""
+    async def _dep(
+        user: User = Depends(get_current_user),
+        tenant_id: int = Depends(get_tenant_id),
+    ) -> User:
+        if not user_has_permission(user, *permission_keys):
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                f"Missing required permission: {' or '.join(permission_keys)}",
+            )
         return user
 
     return _dep

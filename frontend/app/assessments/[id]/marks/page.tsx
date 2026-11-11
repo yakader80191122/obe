@@ -108,30 +108,30 @@ export default function MarksPage({ params }: { params: Promise<{ id: string }> 
   }
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto text-slate-100 bg-[#090d16] min-h-screen">
+    <div className="space-y-6 max-w-6xl mx-auto text-slate-800 bg-[#f4f6fa] min-h-screen">
       {/* Top Navigation */}
       <div className="flex justify-between items-center">
         <Link
           href="/assessments"
-          className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5"
+          className="text-xs font-bold text-[#198754] hover:text-[#198754] flex items-center gap-1.5"
         >
           ← Back to Assessments Catalog
         </Link>
         <div className="flex items-center gap-2">
           <Link
             href={`/assessments/${assessmentId}/rubric`}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600/20 border border-purple-500/40 hover:bg-purple-600 hover:text-white text-purple-300 transition-all flex items-center gap-1.5 cursor-pointer shadow-md"
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-[#423A8E]/10 border border-[#423A8E]/30 hover:bg-[#423A8E] hover:text-white text-[#423A8E] transition-all flex items-center gap-1.5 cursor-pointer shadow-md"
           >
             📋 Criteria-Based Rubric Grid
           </Link>
           <a
             href={api.marksTemplateUrl(assessmentId)}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-200 transition-all flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-800 transition-all flex items-center gap-1.5"
             download
           >
             📥 Download Excel Template
           </a>
-          <label className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-all flex items-center gap-1.5 cursor-pointer">
+          <label className="px-4 py-2 rounded-xl text-xs font-bold bg-[#198754] hover:bg-[#157347] text-white transition-all flex items-center gap-1.5 cursor-pointer">
             📤 Upload Marks Excel
             <input type="file" accept=".xlsx" className="hidden" onChange={onUpload} />
           </label>
@@ -139,7 +139,7 @@ export default function MarksPage({ params }: { params: Promise<{ id: string }> 
       </div>
 
       {status && (
-        <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-300">
+        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">
           {status}
         </div>
       )}
@@ -148,29 +148,29 @@ export default function MarksPage({ params }: { params: Promise<{ id: string }> 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Left 3 Columns: Roster Grid */}
         <div className="lg:col-span-3 space-y-6">
-          <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
+          <div className="glass-panel p-6 rounded-3xl border border-slate-200 space-y-4">
             <div className="flex justify-between items-center">
               <div>
-                <h1 className="text-2xl font-extrabold tracking-tight text-white">Marks Entry: {assessmentName}</h1>
-                <p className="text-xs text-slate-400 mt-1">
+                <h1 className="text-2xl font-extrabold tracking-tight text-[#1e2432]">Marks Entry: {assessmentName}</h1>
+                <p className="text-xs text-slate-500 mt-1">
                   Enter student marks question-by-question below. Use arrow keys to navigate the grid.
                 </p>
               </div>
-              <span className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono text-[10px] font-bold px-3 py-1 rounded-full">
+              <span className="bg-[#198754]/10 border border-[#198754]/30 text-[#198754] font-mono text-[10px] font-bold px-3 py-1 rounded-full">
                 Saved Live ✓
               </span>
             </div>
 
             {grid.questions.length === 0 ? (
-              <div className="text-center py-12 border border-dashed border-slate-800 rounded-2xl bg-slate-900/10">
+              <div className="text-center py-12 border border-dashed border-slate-200 rounded-2xl bg-slate-50">
                 <span className="text-3xl">📝</span>
-                <h3 className="text-sm font-bold text-slate-300 mt-2">No Questions Defined</h3>
+                <h3 className="text-sm font-bold text-slate-700 mt-2">No Questions Defined</h3>
                 <p className="text-xs text-slate-500 max-w-xs mx-auto mt-1">
                   Please add exam questions in the panel on the right before entering student marks.
                 </p>
               </div>
             ) : (
-              <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-800">
+              <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200">
                 <MarksGrid {...grid} onChange={onChange} />
               </div>
             )}
@@ -180,28 +180,28 @@ export default function MarksPage({ params }: { params: Promise<{ id: string }> 
         {/* Right 1 Column: Questions Configurator */}
         <div className="lg:col-span-1 space-y-6">
           {/* Question List */}
-          <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-400">Exam Questions Schema</h2>
+          <div className="glass-panel p-6 rounded-3xl border border-slate-200 space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#198754]">Exam Questions Schema</h2>
             {grid.questions.length === 0 ? (
               <p className="text-[10px] text-slate-500 italic">No questions defined for this test.</p>
             ) : (
-              <div className="divide-y divide-slate-850">
+              <div className="divide-y divide-slate-200">
                 {grid.questions.map((q) => (
                   <div key={q.id} className="py-2.5 flex items-center justify-between group">
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-mono font-bold text-white">{q.number}</span>
-                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700/50">
+                        <span className="text-xs font-mono font-bold text-[#1e2432]">{q.number}</span>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-300">
                           {q.max_marks} marks
                         </span>
                       </div>
-                      <span className="text-[9px] text-emerald-400 font-mono mt-0.5 block">
+                      <span className="text-[9px] text-[#198754] font-mono mt-0.5 block">
                         CO: {cos.find((c) => c.id === q.co_id)?.code || `ID ${q.co_id}`} | {q.bloom?.toUpperCase()}
                       </span>
                     </div>
                     <button
                       onClick={() => handleDeleteQuestion(q.id)}
-                      className="text-[10px] font-bold text-rose-400 hover:text-rose-300 px-2 py-1 rounded bg-rose-500/10 border border-rose-500/20 opacity-0 group-hover:opacity-100 transition-all"
+                      className="text-[10px] font-bold text-[#DC3545] hover:text-[#DC3545] px-2 py-1 rounded bg-[#DC3545]/10 border border-[#DC3545]/30 opacity-0 group-hover:opacity-100 transition-all"
                     >
                       🗑️
                     </button>
@@ -212,8 +212,8 @@ export default function MarksPage({ params }: { params: Promise<{ id: string }> 
           </div>
 
           {/* Add Question Form */}
-          <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">Add Question</h3>
+          <div className="glass-panel p-6 rounded-3xl border border-slate-200 space-y-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">Add Question</h3>
             <form onSubmit={handleAddQuestion} className="space-y-3.5">
               <div>
                 <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Question Number</label>
@@ -223,7 +223,7 @@ export default function MarksPage({ params }: { params: Promise<{ id: string }> 
                   placeholder="e.g. Q1a"
                   value={newQNumber}
                   onChange={(e) => setNewQNumber(e.target.value)}
-                  className="w-full px-4.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-emerald-500 text-xs text-white uppercase focus:outline-none"
+                  className="w-full px-4.5 py-2 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 text-xs text-[#1e2432] uppercase focus:outline-none"
                 />
               </div>
 
@@ -237,7 +237,7 @@ export default function MarksPage({ params }: { params: Promise<{ id: string }> 
                   placeholder="e.g. 10"
                   value={newQMaxMarks}
                   onChange={(e) => setNewQMaxMarks(e.target.value === "" ? "" : Number(e.target.value))}
-                  className="w-full px-4.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-emerald-500 text-xs text-white focus:outline-none"
+                  className="w-full px-4.5 py-2 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 text-xs text-[#1e2432] focus:outline-none"
                 />
               </div>
 
@@ -247,10 +247,10 @@ export default function MarksPage({ params }: { params: Promise<{ id: string }> 
                   required
                   value={newQCoId}
                   onChange={(e) => setNewQCoId(Number(e.target.value))}
-                  className="w-full px-4.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-emerald-500 text-xs text-white focus:outline-none"
+                  className="w-full px-4.5 py-2 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 text-xs text-[#1e2432] focus:outline-none"
                 >
                   {cos.map((c) => (
-                    <option key={c.id} value={c.id} className="bg-[#090d16]">
+                    <option key={c.id} value={c.id} className="bg-[#f4f6fa]">
                       {c.code} — {c.statement?.slice(0, 30)}...
                     </option>
                   ))}
@@ -262,7 +262,7 @@ export default function MarksPage({ params }: { params: Promise<{ id: string }> 
                 <select
                   value={newQBloom}
                   onChange={(e) => setNewQBloom(e.target.value)}
-                  className="w-full px-4.5 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-emerald-500 text-xs text-white focus:outline-none"
+                  className="w-full px-4.5 py-2 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 text-xs text-[#1e2432] focus:outline-none"
                 >
                   <option value="k1">K1 - Remember</option>
                   <option value="k2">K2 - Understand</option>
@@ -276,7 +276,7 @@ export default function MarksPage({ params }: { params: Promise<{ id: string }> 
               <button
                 type="submit"
                 disabled={addingQ}
-                className="w-full py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition-all disabled:opacity-50"
+                className="w-full py-2.5 rounded-xl text-xs font-bold bg-[#198754] hover:bg-[#157347] text-white shadow-md transition-all disabled:opacity-50"
               >
                 {addingQ ? "Adding..." : "+ Add Question"}
               </button>

@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.enums import Role
-from app.models import CO, COPOMap, COPSOMap, Course, PO, PSO
+from app.models import CO, COPOMap, COPSOMap, Course, PO, PSO, Program, Regulation
 from app.schemas.mappings import COPOMapIn, COPOMapOut, COPSOMapIn, COPSOMapOut
 from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
 
@@ -161,3 +161,71 @@ async def suggest_mappings_endpoint(course_id: int,
     pso_dicts = [{"id": pso.id, "code": pso.code, "statement": pso.statement} for pso in psos]
     
     return await suggest_mappings(co_dicts, po_dicts, pso_dicts)
+
+
+@router.post("/courses/{course_id}/auto-map")
+async def auto_map_course_endpoint(course_id: int,
+                                   tenant_id: int = Depends(get_tenant_id),
+                                   session: AsyncSession = Depends(get_session),
+                                   _: object = Depends(_staff)) -> dict:
+    course = await require_owned(session, Course, course_id, tenant_id)
+    reg = await require_owned(session, Regulation, course.regulation_id, tenant_id)
+    from app.models import Program
+    prog = await require_owned(session, Program, reg.program_id, tenant_id)
+    is_pg = (prog.level or "UG").upper() == "PG"
+
+    cos = list((await session.execute(
+        scoped(select(CO), CO, tenant_id).where(CO.course_id == course_id).order_by(CO.id)
+    )).scalars().all())
+
+    pos = list((await session.execute(
+        scoped(select(PO), PO, tenant_id).where(PO.regulation_id == course.regulation_id).order_by(PO.id)
+    )).scalars().all())
+
+    psos = list((await session.execute(
+        scoped(select(PSO), PSO, tenant_id).where(PSO.regulation_id == course.regulation_id).order_by(PSO.id)
+    )).scalars().all())
+
+    po_map = {p.code.upper(): p.id for p in pos}
+    pso_map = {p.code.upper(): p.id for p in psos}
+
+    ug_bloom_blueprint = {
+        "K1": {"pos": {"PO1": 2, "PO2": 1}, "psos": {}},
+        "K2": {"pos": {"PO1": 2, "PO2": 2}, "psos": {"PSO1": 1}},
+        "K3": {"pos": {"PO1": 3, "PO2": 2, "PO3": 2}, "psos": {"PSO1": 2}},
+        "K4": {"pos": {"PO2": 3, "PO4": 2, "PO5": 2}, "psos": {"PSO2": 2}},
+        "K5": {"pos": {"PO2": 3, "PO3": 3, "PO5": 2}, "psos": {"PSO1": 2, "PSO2": 2}},
+        "K6": {"pos": {"PO3": 3, "PO5": 3, "PO11": 2}, "psos": {"PSO1": 3, "PSO2": 2}},
+    }
+
+    pg_bloom_blueprint = {
+        "K1": {"pos": {"PO1": 3, "PO2": 2}, "psos": {}},
+        "K2": {"pos": {"PO1": 3, "PO2": 2}, "psos": {"PSO1": 2}},
+        "K3": {"pos": {"PO1": 3, "PO2": 3, "PO3": 2}, "psos": {"PSO1": 2}},
+        "K4": {"pos": {"PO2": 3, "PO4": 3}, "psos": {"PSO2": 3}},
+        "K5": {"pos": {"PO2": 3, "PO4": 3, "PO5": 2}, "psos": {"PSO1": 2, "PSO2": 2}},
+        "K6": {"pos": {"PO4": 3, "PO5": 3, "PO6": 3}, "psos": {"PSO1": 3, "PSO2": 3}},
+    }
+
+    blueprint = pg_bloom_blueprint if is_pg else ug_bloom_blueprint
+    mapped_count = 0
+
+    for co in cos:
+        bloom_key = co.bloom.value.upper() if hasattr(co.bloom, "value") else str(co.bloom).upper()
+        rules = blueprint.get(bloom_key, blueprint.get("K3"))
+
+        for po_code, weight in rules.get("pos", {}).items():
+            po_id = po_map.get(po_code)
+            if po_id:
+                await _upsert(session, COPOMap, {"co_id": co.id, "po_id": po_id}, weight, tenant_id)
+                mapped_count += 1
+
+        for pso_code, weight in rules.get("psos", {}).items():
+            pso_id = pso_map.get(pso_code)
+            if pso_id:
+                await _upsert(session, COPSOMap, {"co_id": co.id, "pso_id": pso_id}, weight, tenant_id)
+                mapped_count += 1
+
+    await session.commit()
+    return {"message": "Auto-mapping complete", "mapped_count": mapped_count}
+

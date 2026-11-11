@@ -4,9 +4,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.db import get_session
-from app.engine.attainment import AttainmentParams, blend_direct_indirect, compute_indirect_level, po_rollup
+from app.engine.attainment import blend_direct_indirect, compute_indirect_level
 from app.enums import Role, SurveyStatus
-from app.models import CO, COPOMap, PO, AttainmentConfig, Course, Enrollment, Question, Regulation, Student, Survey, SurveyAnswer, SurveyQuestion, SurveyResponse
+from app.models import CO, PO, Course, Enrollment, Regulation, Student, Survey, SurveyAnswer, SurveyQuestion, SurveyResponse
+from app.services.attainment import compute_course_co, compute_po, config_for_regulation, params_from_config
 from app.schemas.survey import (
     IndirectCOAttainmentOut,
     IndirectPOAttainmentOut,
@@ -258,17 +259,10 @@ async def get_course_indirect_attainment(
     course = await require_owned(session, Course, course_id, tenant_id)
 
     # Get regulation attainment config
-    cfg_stmt = select(AttainmentConfig).where(AttainmentConfig.regulation_id == course.regulation_id)
-    cfg = (await session.execute(cfg_stmt)).scalar_one_or_none()
-    params = AttainmentParams(
-        target_pct=cfg.target_pct if cfg else 60.0,
-        l1_min=cfg.l1_min if cfg else 50.0,
-        l2_min=cfg.l2_min if cfg else 60.0,
-        l3_min=cfg.l3_min if cfg else 70.0,
-        method=cfg.method.value if cfg else "band",
-    )
-    direct_weight = cfg.direct_weight if cfg else 1.0
-    indirect_weight = cfg.indirect_weight if cfg else 0.0
+    cfg = await config_for_regulation(session, tenant_id, course.regulation_id)
+    params = params_from_config(cfg)
+    direct_weight = cfg.direct_weight if cfg is not None else 1.0
+    indirect_weight = cfg.indirect_weight if cfg is not None else 0.0
 
     # Fetch COs for this course
     cos_stmt = select(CO).where(CO.course_id == course_id).order_by(CO.code)
@@ -279,7 +273,6 @@ async def get_course_indirect_attainment(
     surveys = (await session.execute(surveys_stmt)).scalars().all()
     survey_ids = [s.id for s in surveys]
 
-    from app.services.attainment import compute_course_co
     co_results = await compute_course_co(session, tenant_id, course)
 
     out = []
@@ -329,20 +322,12 @@ async def get_regulation_indirect_po_attainment(
     regulation = await require_owned(session, Regulation, regulation_id, tenant_id)
 
     # Get regulation attainment config
-    cfg_stmt = select(AttainmentConfig).where(AttainmentConfig.regulation_id == regulation_id)
-    cfg = (await session.execute(cfg_stmt)).scalar_one_or_none()
-    params = AttainmentParams(
-        target_pct=cfg.target_pct if cfg else 60.0,
-        l1_min=cfg.l1_min if cfg else 50.0,
-        l2_min=cfg.l2_min if cfg else 60.0,
-        l3_min=cfg.l3_min if cfg else 70.0,
-        method=cfg.method.value if cfg else "band",
-    )
-    direct_weight = cfg.direct_weight if cfg is not None else 0.8
-    indirect_weight = cfg.indirect_weight if cfg is not None else 0.2
+    cfg = await config_for_regulation(session, tenant_id, regulation_id)
+    params = params_from_config(cfg)
+    direct_weight = getattr(cfg, "po_direct_weight", 0.8) if cfg is not None else 0.8
+    indirect_weight = getattr(cfg, "po_indirect_weight", 0.2) if cfg is not None else 0.2
 
     # Compute Direct PO attainment
-    from app.services.attainment import compute_po
     po_rows, pso_rows = await compute_po(session, tenant_id, regulation_id)
     direct_po_map = {p.id: p.level for p in po_rows + pso_rows}
 

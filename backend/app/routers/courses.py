@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
-from app.enums import Role
+from app.enums import Bloom, Role
 from app.models import CO, Course, Regulation
-from app.schemas.courses import COIn, COOut, CourseIn, CourseOut
+from app.schemas.courses import COIn, COOut, CourseIn, CourseOut, LoadCOTemplateIn
 from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
 
 router = APIRouter(tags=["courses"])
@@ -81,6 +81,64 @@ async def list_cos(course_id: int,
     stmt = (scoped(select(CO), CO, tenant_id)
             .where(CO.course_id == course_id).order_by(CO.id))
     return list((await session.execute(stmt)).scalars().all())
+
+
+@router.post("/courses/{course_id}/cos/template", response_model=list[COOut],
+             status_code=status.HTTP_201_CREATED)
+async def load_co_template(course_id: int, body: LoadCOTemplateIn | None = Body(default=None),
+                          tenant_id: int = Depends(get_tenant_id),
+                          session: AsyncSession = Depends(get_session),
+                          _: object = Depends(_staff)) -> list[CO]:
+    course = await require_owned(session, Course, course_id, tenant_id)
+    subject = (body.domain if body and body.domain else None) or course.title
+
+    templates = [
+        {
+            "code": "CO1",
+            "statement": f"Understand the core theoretical principles, foundational abstractions, and standard methodologies of {subject}.",
+            "bloom": Bloom.K2
+        },
+        {
+            "code": "CO2",
+            "statement": f"Apply computational techniques, algorithmic models, and domain tools to solve practical problems in {subject}.",
+            "bloom": Bloom.K3
+        },
+        {
+            "code": "CO3",
+            "statement": f"Analyze architectural structures, performance trade-offs, and critical system bottlenecks relevant to {subject}.",
+            "bloom": Bloom.K4
+        },
+        {
+            "code": "CO4",
+            "statement": f"Evaluate and benchmark design solutions, algorithmic efficiency, and quality attributes against domain standards.",
+            "bloom": Bloom.K5
+        },
+        {
+            "code": "CO5",
+            "statement": f"Create and synthesize robust, scalable, and secure applications or project artifacts demonstrating end-to-end mastery.",
+            "bloom": Bloom.K6
+        }
+    ]
+
+    existing_stmt = scoped(select(CO), CO, tenant_id).where(CO.course_id == course_id)
+    existing_cos = list((await session.execute(existing_stmt)).scalars().all())
+    existing_codes = {c.code.upper() for c in existing_cos}
+
+    for item in templates:
+        if item["code"].upper() not in existing_codes:
+            new_co = CO(
+                course_id=course_id,
+                code=item["code"],
+                statement=item["statement"],
+                bloom=item["bloom"],
+                tenant_id=tenant_id
+            )
+            session.add(new_co)
+
+    await session.commit()
+    
+    updated_stmt = scoped(select(CO), CO, tenant_id).where(CO.course_id == course_id).order_by(CO.id)
+    return list((await session.execute(updated_stmt)).scalars().all())
 
 
 @router.delete("/courses/{course_id}/cos/{co_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -1,4 +1,14 @@
+from typing import Any
 from pydantic import BaseModel, ConfigDict
+
+
+class InstitutionConfigUpdateIn(BaseModel):
+    institution_type: str | None = None
+    apply_preset_defaults: bool = False
+    terminology: dict[str, str] | None = None
+    enabled_modules: dict[str, bool] | None = None
+    student_custom_fields: list[dict[str, Any]] | None = None
+    portal_settings: dict[str, Any] | None = None
 
 
 class CollegeIn(BaseModel):
@@ -6,6 +16,11 @@ class CollegeIn(BaseModel):
     code: str
     logo_url: str | None = None
     primary_color: str | None = None
+    vision: str | None = None
+    mission: str | None = None
+    institution_type: str | None = None
+    enabled_modules: dict[str, bool] | None = None
+    apply_preset_defaults: bool = True
 
 
 class CollegeUpdateIn(BaseModel):
@@ -13,6 +28,8 @@ class CollegeUpdateIn(BaseModel):
     code: str | None = None
     logo_url: str | None = None
     primary_color: str | None = None
+    vision: str | None = None
+    mission: str | None = None
 
 
 class CollegeOut(BaseModel):
@@ -22,12 +39,25 @@ class CollegeOut(BaseModel):
     code: str
     logo_url: str | None = None
     primary_color: str | None = None
+    vision: str | None = None
+    mission: str | None = None
     admin_email: str | None = None
+    institution_type: str | None = None
+    enabled_modules: dict[str, bool] | None = None
 
 
 class DepartmentIn(BaseModel):
     name: str
     code: str
+    vision: str | None = None
+    mission: str | None = None
+
+
+class DepartmentUpdateIn(BaseModel):
+    name: str | None = None
+    code: str | None = None
+    vision: str | None = None
+    mission: str | None = None
 
 
 class DepartmentOut(BaseModel):
@@ -35,11 +65,27 @@ class DepartmentOut(BaseModel):
     id: int
     name: str
     code: str
+    vision: str | None = None
+    mission: str | None = None
 
 
 class ProgramIn(BaseModel):
     department_id: int
     name: str
+    level: str = "UG"
+    degree: str | None = None
+    duration_years: int | None = None
+    vision: str | None = None
+    mission: str | None = None
+
+
+class ProgramUpdateIn(BaseModel):
+    name: str | None = None
+    level: str | None = None
+    degree: str | None = None
+    duration_years: int | None = None
+    vision: str | None = None
+    mission: str | None = None
 
 
 class ProgramOut(BaseModel):
@@ -47,6 +93,12 @@ class ProgramOut(BaseModel):
     id: int
     department_id: int
     name: str
+    level: str = "UG"
+    degree: str | None = None
+    duration_years: int | None = None
+    vision: str | None = None
+    mission: str | None = None
+
 
 
 class RegulationIn(BaseModel):
@@ -61,3 +113,6 @@ class RegulationOut(BaseModel):
     program_id: int
     code: str
     year: int
+    program_name: str | None = None
+    level: str | None = None
+    degree: str | None = None

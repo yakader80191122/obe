@@ -1,5 +1,23 @@
 from functools import lru_cache
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def normalize_database_url(url: str) -> str:
+    """Ensure asyncpg driver prefix for Postgres URLs and strip unsupported Prisma '?schema=' params."""
+    raw = url.strip()
+    if raw.startswith("postgres://"):
+        raw = "postgresql+asyncpg://" + raw[len("postgres://"):]
+    elif raw.startswith("postgresql://"):
+        raw = "postgresql+asyncpg://" + raw[len("postgresql://"):]
+
+    if raw.startswith("postgresql+asyncpg://") and "?" in raw:
+        parts = urlsplit(raw)
+        kept = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k.lower() != "schema"]
+        raw = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(kept), parts.fragment))
+    return raw
 
 
 class Settings(BaseSettings):
@@ -9,6 +27,11 @@ class Settings(BaseSettings):
         "postgresql+asyncpg://neondb_owner:npg_Wi7NuLAqIkj0@"
         "ep-lucky-bread-aunbeo5n-pooler.c-10.us-east-1.aws.neon.tech/neondb"
     )
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _clean_db_url(cls, v: str) -> str:
+        return normalize_database_url(str(v)) if v else v
     session_secret: str = "change-me-in-prod"
     super_admin_email: str = "superadmin@obe.com"
     super_admin_password: str = "superadmin"

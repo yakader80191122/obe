@@ -37,6 +37,10 @@ class COOut(BaseModel):
     bloom: Bloom
 
 
+class LoadCOTemplateIn(BaseModel):
+    domain: str | None = None
+
+
 class POMappingDraft(BaseModel):
     po_code: str
     weight: int

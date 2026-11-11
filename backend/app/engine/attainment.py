@@ -32,8 +32,13 @@ class AttainmentParams:
     l2_min: float = 60.0
     l3_min: float = 70.0
     method: str = "band"              # "band" | "average"
+    direct_scale: str = "discrete"    # "discrete" (0/1/2/3 steps) | "continuous" (0.00-3.00 linear)
     internal_weight: float = 0.2
     external_weight: float = 0.8
+    po_formula: str = "weighted_avg"  # "weighted_avg" | "nba_scaled" | "simple_avg" | "credit_weighted"
+    indirect_method: str = "band_mean"  # "band_mean" | "linear_mean" | "threshold_pct_band"
+    indirect_likert_max: int = 5
+    indirect_min_rating: int = 4
 
 
 DEFAULT_PARAMS = AttainmentParams()
@@ -82,6 +87,9 @@ def _group_metric(
     else:  # band
         metric = 100.0 * sum(1 for p in pcts if p >= params.target_pct) / len(pcts)
     metric = round(metric, 6)
+    if params.direct_scale == "continuous":
+        lvl = round(min(3.0, max(0.0, 3.0 * metric / 100.0)), 4)
+        return lvl, metric, len(students)
     return float(pct_to_level(metric, params)), metric, len(students)
 
 
@@ -120,10 +128,24 @@ class COContribution:
     co_id: int
     level: float
     weight: int
+    course_credits: float = 1.0
 
 
-def po_rollup(contributions: list[COContribution]) -> float | None:
-    """Weighted rollup of CO levels through a CO->PO/PSO correlation column."""
+def po_rollup(contributions: list[COContribution], formula: str = "weighted_avg") -> float | None:
+    """Rollup of CO levels into a PO/PSO according to the selected formula."""
+    if not contributions:
+        return None
+    if formula == "simple_avg":
+        return round(sum(c.level for c in contributions) / len(contributions), 6)
+    if formula == "nba_scaled":
+        return round(sum(c.level * (c.weight / 3.0) for c in contributions) / len(contributions), 6)
+    if formula == "credit_weighted":
+        denom_cw = sum(c.weight * max(c.course_credits, 0.0) for c in contributions)
+        if denom_cw > 0:
+            return round(
+                sum(c.level * c.weight * max(c.course_credits, 0.0) for c in contributions) / denom_cw,
+                6,
+            )
     denom = sum(c.weight for c in contributions)
     if denom <= 0:
         return None
@@ -179,13 +201,20 @@ def co_breakdown(co: COInput, params: AttainmentParams = DEFAULT_PARAMS) -> COBr
 
 
 def compute_indirect_level(scores: list[int], params: AttainmentParams = DEFAULT_PARAMS) -> tuple[float | None, float | None]:
-    """Given a list of Likert 1-5 scores for an outcome, compute (level, metric_pct).
-    Likert 1-5 -> metric_pct = (mean_score / 5.0) * 100.
-    """
+    """Compute (level, metric_pct) from survey Likert ratings using configured indirect formula."""
     if not scores:
         return None, None
+    likert_max = max(float(params.indirect_likert_max or 5), 1.0)
+    if params.indirect_method == "threshold_pct_band":
+        satisfied = sum(1 for s in scores if s >= params.indirect_min_rating)
+        metric_pct = round(100.0 * satisfied / len(scores), 6)
+        level = float(pct_to_level(metric_pct, params))
+        return level, metric_pct
     mean_score = sum(scores) / len(scores)
-    metric_pct = round((mean_score / 5.0) * 100.0, 6)
+    metric_pct = round((mean_score / likert_max) * 100.0, 6)
+    if params.indirect_method == "linear_mean":
+        level = round(min(3.0, max(0.0, (mean_score / likert_max) * 3.0)), 4)
+        return level, metric_pct
     level = float(pct_to_level(metric_pct, params))
     return level, metric_pct
 

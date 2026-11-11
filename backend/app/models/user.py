@@ -1,4 +1,6 @@
-from sqlalchemy import Boolean, CheckConstraint
+from datetime import date
+
+from sqlalchemy import Boolean, CheckConstraint, Date, Float
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
@@ -25,3 +27,19 @@ class User(Base, TimestampMixin):
         ForeignKey("colleges.id"), nullable=True
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+
+    # Optional Faculty / Staff Directory & Qualification Details
+    full_name: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    employee_code: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    department_id: Mapped[int | None] = mapped_column(
+        ForeignKey("departments.id", ondelete="SET NULL"), nullable=True
+    )
+    designation: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    highest_qualification: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    specialization: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    experience_years: Mapped[float | None] = mapped_column(Float, nullable=True)
+    date_of_joining: Mapped[date | None] = mapped_column(Date, nullable=True)
+    phd_awarded: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    net_set_qualified: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    bed_ctet_qualified: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")

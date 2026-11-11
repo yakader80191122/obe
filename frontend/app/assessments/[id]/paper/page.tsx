@@ -430,17 +430,17 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#090d16] text-slate-100 flex items-center justify-center">
+      <div className="min-h-screen bg-[#f4f6fa] text-slate-800 flex items-center justify-center">
         <div className="text-center space-y-4">
           <div className="h-10 w-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="text-xs text-slate-400">Loading exam & course outcomes data...</p>
+          <p className="text-xs text-slate-500">Loading exam & course outcomes data...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden">
+    <div className="min-h-screen bg-[#f4f6fa] text-slate-800 p-6 md:p-10 relative overflow-hidden">
       {/* Dynamic Printing Style Sheet */}
       <style>{`
         @media print {
@@ -480,18 +480,18 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
         <div className="flex justify-between items-center no-print">
           <Link
             href="/assessments"
-            className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5"
+            className="text-xs font-bold text-[#198754] hover:text-[#198754] flex items-center gap-1.5"
           >
             ← Back to Assessments
           </Link>
           <div className="flex items-center gap-3">
-            <div className="flex bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800">
+            <div className="flex bg-slate-50 p-1.5 rounded-2xl border border-slate-200">
               <button
                 onClick={() => setMode("editor")}
                 className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   mode === "editor"
                     ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md font-bold"
-                    : "text-slate-400 hover:text-white"
+                    : "text-slate-500 hover:text-[#1e2432]"
                 }`}
               >
                 ✏️ Builder
@@ -501,7 +501,7 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
                 className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   mode === "preview"
                     ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md font-bold"
-                    : "text-slate-400 hover:text-white"
+                    : "text-slate-500 hover:text-[#1e2432]"
                 }`}
               >
                 📄 Preview
@@ -511,7 +511,7 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
                 className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   mode === "copilot"
                     ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md font-bold"
-                    : "text-slate-400 hover:text-white"
+                    : "text-slate-500 hover:text-[#1e2432]"
                 }`}
               >
                 🤖 AI Co-Pilot
@@ -520,7 +520,7 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
             <button
               onClick={handleSavePaper}
               disabled={saving}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-all shadow-md shadow-emerald-600/30 disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#198754] hover:bg-[#157347] text-white transition-all shadow-md shadow-emerald-600/30 disabled:opacity-50"
             >
               {saving ? "Saving..." : "💾 Save Paper"}
             </button>
@@ -528,17 +528,17 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
         </div>
 
         {/* Course Info Panel */}
-        <header className="glass-panel p-6 rounded-3xl border border-slate-800 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
+        <header className="glass-panel p-6 rounded-3xl border border-slate-200 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-[#198754]/10 border border-[#198754]/30 text-[#198754]">
                 {course?.code}
               </span>
-              <h1 className="text-xl font-extrabold text-white tracking-tight">
+              <h1 className="text-xl font-extrabold text-[#1e2432] tracking-tight">
                 {course?.title}
               </h1>
             </div>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               Regulation: {course?.regulation_code || "Autonomous R-2024"} | Semester {course?.semester} | Credits: {course?.credits}
             </p>
           </div>
@@ -546,12 +546,12 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
           <div className="flex items-center gap-6">
             <div className="text-right">
               <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Exam Scheme</p>
-              <p className="text-sm font-bold text-slate-200">{examName}</p>
+              <p className="text-sm font-bold text-slate-800">{examName}</p>
             </div>
-            <div className="h-10 w-px bg-slate-850"></div>
+            <div className="h-10 w-px bg-slate-100"></div>
             <div className="text-right">
               <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Max Marks</p>
-              <p className="text-sm font-bold text-emerald-400">{maxObtainMarks} Marks</p>
+              <p className="text-sm font-bold text-[#198754]">{maxObtainMarks} Marks</p>
             </div>
           </div>
         </header>
@@ -564,97 +564,97 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
             <div className="lg:col-span-3 space-y-6">
               
               {/* Paper Details Config Form */}
-              <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
-                <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-400">1. Exam Paper Specifications</h2>
+              <div className="glass-panel p-6 rounded-3xl border border-slate-200 space-y-4">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-[#198754]">1. Exam Paper Specifications</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">College/Institution Header Name</label>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">College/Institution Header Name</label>
                     <input
                       type="text"
                       value={collegeName}
                       onChange={(e) => setCollegeName(e.target.value)}
-                      className="w-full px-4.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-emerald-500 text-xs text-white focus:outline-none"
+                      className="w-full px-4.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 text-xs text-[#1e2432] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Affiliation / Sub-Header Note</label>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Affiliation / Sub-Header Note</label>
                     <input
                       type="text"
                       value={affiliationText}
                       onChange={(e) => setAffiliationText(e.target.value)}
-                      className="w-full px-4.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-emerald-500 text-xs text-white focus:outline-none"
+                      className="w-full px-4.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 text-xs text-[#1e2432] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Department Name</label>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Department Name</label>
                     <input
                       type="text"
                       value={departmentName}
                       onChange={(e) => setDepartmentName(e.target.value)}
-                      className="w-full px-4.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-emerald-500 text-xs text-white focus:outline-none"
+                      className="w-full px-4.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 text-xs text-[#1e2432] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Exam Description Title</label>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Exam Description Title</label>
                     <input
                       type="text"
                       value={examName}
                       onChange={(e) => setExamName(e.target.value)}
-                      className="w-full px-4.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-emerald-500 text-xs text-white focus:outline-none"
+                      className="w-full px-4.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 text-xs text-[#1e2432] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Duration</label>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Duration</label>
                     <input
                       type="text"
                       value={duration}
                       onChange={(e) => setDuration(e.target.value)}
-                      className="w-full px-4.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-emerald-500 text-xs text-white focus:outline-none"
+                      className="w-full px-4.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 text-xs text-[#1e2432] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Maximum Obtainable Marks</label>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Maximum Obtainable Marks</label>
                     <input
                       type="number"
                       value={maxObtainMarks}
                       onChange={(e) => setMaxObtainMarks(Number(e.target.value))}
-                      className="w-full px-4.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-emerald-500 text-xs text-white focus:outline-none"
+                      className="w-full px-4.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 text-xs text-[#1e2432] focus:outline-none"
                     />
                   </div>
                   <div className="md:col-span-2">
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Special Paper Instructions</label>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Special Paper Instructions</label>
                     <textarea
                       value={instructions}
                       onChange={(e) => setInstructions(e.target.value)}
                       rows={2}
-                      className="w-full px-4.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-emerald-500 text-xs text-white focus:outline-none resize-none"
+                      className="w-full px-4.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 text-xs text-[#1e2432] focus:outline-none resize-none"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Preset Shortcuts */}
-              <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-3.5">
+              <div className="glass-panel p-6 rounded-3xl border border-slate-200 space-y-3.5">
                 <div className="flex justify-between items-center">
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-400">2. Pattern Preset Templates</h2>
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-[#198754]">2. Pattern Preset Templates</h2>
                   <span className="text-[10px] font-bold text-slate-500">Accelerate generation setup</span>
                 </div>
                 <div className="flex flex-wrap gap-3">
                   <button
                     onClick={() => applyPreset("cat")}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-950 border border-slate-850 hover:border-emerald-500 text-emerald-400 hover:bg-emerald-500/5 transition-all flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 hover:border-emerald-500 text-[#198754] hover:bg-emerald-500/5 transition-all flex items-center gap-1.5"
                   >
                     📝 Apply Continuous Assessment (CAT) Pattern
                   </button>
                   <button
                     onClick={() => applyPreset("semester")}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-950 border border-slate-850 hover:border-emerald-500 text-cyan-400 hover:bg-cyan-500/5 transition-all flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 hover:border-emerald-500 text-[#008e90] hover:bg-cyan-500/5 transition-all flex items-center gap-1.5"
                   >
                     🎓 Apply Semester End Exam Pattern
                   </button>
                   <button
                     onClick={() => applyPreset("clear")}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/25 transition-all flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-[#DC3545]/10 border border-[#DC3545]/30 text-[#DC3545] hover:bg-rose-500/25 transition-all flex items-center gap-1.5"
                   >
                     🗑️ Clear Grid
                   </button>
@@ -662,19 +662,19 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
               </div>
 
               {/* Questions Definition Grid */}
-              <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-6">
+              <div className="glass-panel p-6 rounded-3xl border border-slate-200 space-y-6">
                 <div className="flex justify-between items-center">
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-400">3. Question Builder Grid</h2>
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-[#198754]">3. Question Builder Grid</h2>
                   <div className="flex gap-2">
                     <button
                       onClick={() => addQuestion("Section A")}
-                      className="px-3.5 py-1.5 rounded-lg text-[10px] font-bold bg-emerald-600/15 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-600/25 transition-all"
+                      className="px-3.5 py-1.5 rounded-lg text-[10px] font-bold bg-[#198754]/10 border border-[#198754]/30 text-[#198754] hover:bg-emerald-600/25 transition-all"
                     >
                       + Add to Sec A
                     </button>
                     <button
                       onClick={() => addQuestion("Section B")}
-                      className="px-3.5 py-1.5 rounded-lg text-[10px] font-bold bg-cyan-600/15 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-600/25 transition-all"
+                      className="px-3.5 py-1.5 rounded-lg text-[10px] font-bold bg-[#00CCCD]/15 border border-cyan-500/30 text-[#008e90] hover:bg-cyan-600/25 transition-all"
                     >
                       + Add to Sec B
                     </button>
@@ -682,9 +682,9 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
                 </div>
 
                 {questions.length === 0 ? (
-                  <div className="text-center py-16 border border-dashed border-slate-800 rounded-2xl bg-slate-950/20">
+                  <div className="text-center py-16 border border-dashed border-slate-200 rounded-2xl bg-white">
                     <span className="text-4xl">📄</span>
-                    <h3 className="text-sm font-bold text-slate-300 mt-3">No Questions Mapped Yet</h3>
+                    <h3 className="text-sm font-bold text-slate-700 mt-3">No Questions Mapped Yet</h3>
                     <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
                       Choose an exam preset from the templates above or add individual question cells manually using the top buttons.
                     </p>
@@ -694,7 +694,7 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
                     {questions.map((q, idx) => (
                       <div
                         key={idx}
-                        className="p-4 rounded-2xl bg-slate-950 border border-slate-850 hover:border-slate-800/80 transition-all flex flex-col md:flex-row gap-4 items-start"
+                        className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-slate-200 transition-all flex flex-col md:flex-row gap-4 items-start"
                       >
                         {/* Number & Section */}
                         <div className="grid grid-cols-2 md:flex md:flex-col gap-2 shrink-0 w-full md:w-28">
@@ -704,7 +704,7 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
                               type="text"
                               value={q.number}
                               onChange={(e) => updateQuestionField(idx, "number", e.target.value)}
-                              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white uppercase text-center font-mono font-bold"
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-[#1e2432] uppercase text-center font-mono font-bold"
                             />
                           </div>
                           <div>
@@ -712,7 +712,7 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
                             <select
                               value={q.section}
                               onChange={(e) => updateQuestionField(idx, "section", e.target.value)}
-                              className="w-full px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-200"
+                              className="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800"
                             >
                               <option value="Section A">Sec A</option>
                               <option value="Section B">Sec B</option>
@@ -729,7 +729,7 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
                             onChange={(e) => updateQuestionField(idx, "text", e.target.value)}
                             placeholder="Type the actual question text here..."
                             rows={2}
-                            className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 focus:border-emerald-500 text-xs text-white focus:outline-none resize-none"
+                            className="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 focus:border-emerald-500 text-xs text-[#1e2432] focus:outline-none resize-none"
                           />
                         </div>
 
@@ -742,7 +742,7 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
                               min={1}
                               value={q.max_marks}
                               onChange={(e) => updateQuestionField(idx, "max_marks", Number(e.target.value))}
-                              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white text-center font-bold"
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-[#1e2432] text-center font-bold"
                             />
                           </div>
 
@@ -751,7 +751,7 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
                             <select
                               value={q.co_id}
                               onChange={(e) => updateQuestionField(idx, "co_id", Number(e.target.value))}
-                              className="w-full px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-200"
+                              className="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800"
                             >
                               {cos.map((co) => (
                                 <option key={co.id} value={co.id}>
@@ -766,7 +766,7 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
                             <select
                               value={q.bloom}
                               onChange={(e) => updateQuestionField(idx, "bloom", e.target.value)}
-                              className="w-full px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-200 uppercase font-mono"
+                              className="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 uppercase font-mono"
                             >
                               <option value="k1">K1</option>
                               <option value="k2">K2</option>
@@ -788,7 +788,7 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
                                 placeholder="U1"
                                 value={q.unit}
                                 onChange={(e) => updateQuestionField(idx, "unit", e.target.value)}
-                                className="w-full px-1.5 py-1 rounded bg-slate-900 border border-slate-850 text-[10px] text-white text-center font-mono"
+                                className="w-full px-1.5 py-1 rounded bg-slate-50 border border-slate-200 text-[10px] text-[#1e2432] text-center font-mono"
                               />
                             </div>
                             <div className="w-12">
@@ -798,14 +798,14 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
                                 placeholder="cg_1"
                                 value={q.choice_group}
                                 onChange={(e) => updateQuestionField(idx, "choice_group", e.target.value)}
-                                className="w-full px-1.5 py-1 rounded bg-slate-900 border border-slate-850 text-[10px] text-white text-center font-mono"
+                                className="w-full px-1.5 py-1 rounded bg-slate-50 border border-slate-200 text-[10px] text-[#1e2432] text-center font-mono"
                               />
                             </div>
                           </div>
 
                           <button
                             onClick={() => deleteQuestion(idx)}
-                            className="px-2.5 py-1 rounded bg-rose-500/10 border border-rose-500/20 text-[10px] text-rose-400 hover:bg-rose-500/25 transition-all text-center self-end md:self-stretch"
+                            className="px-2.5 py-1 rounded bg-[#DC3545]/10 border border-[#DC3545]/30 text-[10px] text-[#DC3545] hover:bg-rose-500/25 transition-all text-center self-end md:self-stretch"
                           >
                             🗑️ Delete
                           </button>
@@ -821,25 +821,25 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
             <div className="lg:col-span-1 space-y-6">
               
               {/* OBE Summary stats */}
-              <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">OBE Blueprint Check</h3>
+              <div className="glass-panel p-6 rounded-3xl border border-slate-200 space-y-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">OBE Blueprint Check</h3>
                 
                 <div className="space-y-3">
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-400">Total Mapped Questions</span>
-                    <span className="font-mono font-bold text-white">{questions.length}</span>
+                    <span className="text-slate-500">Total Mapped Questions</span>
+                    <span className="font-mono font-bold text-[#1e2432]">{questions.length}</span>
                   </div>
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-400">Gross Map Marks</span>
-                    <span className="font-mono font-bold text-white">{grossMarks} Marks</span>
+                    <span className="text-slate-500">Gross Map Marks</span>
+                    <span className="font-mono font-bold text-[#1e2432]">{grossMarks} Marks</span>
                   </div>
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-400">Max Obtainable Marks</span>
-                    <span className="font-mono font-bold text-emerald-400">{maxObtainMarks} Marks</span>
+                    <span className="text-slate-500">Max Obtainable Marks</span>
+                    <span className="font-mono font-bold text-[#198754]">{maxObtainMarks} Marks</span>
                   </div>
                   
                   {grossMarks < maxObtainMarks && questions.length > 0 && (
-                    <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[10px] text-amber-300 leading-normal">
+                    <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[10px] text-amber-700 leading-normal">
                       ⚠️ Mapped marks sum ({grossMarks}) is less than requested exam total ({maxObtainMarks}). Include more questions.
                     </div>
                   )}
@@ -847,8 +847,8 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
               </div>
 
               {/* CO distribution dashboard */}
-              <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">CO Marks Distribution</h3>
+              <div className="glass-panel p-6 rounded-3xl border border-slate-200 space-y-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">CO Marks Distribution</h3>
                 <div className="space-y-3.5">
                   {cos.map((co) => {
                     const coMarks = coDistribution[co.id]?.marks || 0;
@@ -856,10 +856,10 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
                     return (
                       <div key={co.id} className="space-y-1">
                         <div className="flex justify-between text-[11px] font-bold">
-                          <span className="text-slate-300">{co.code}</span>
-                          <span className="text-slate-400 font-mono">{coMarks} M ({pct.toFixed(0)}%)</span>
+                          <span className="text-slate-700">{co.code}</span>
+                          <span className="text-slate-500 font-mono">{coMarks} M ({pct.toFixed(0)}%)</span>
                         </div>
-                        <div className="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden border border-slate-900">
+                        <div className="w-full bg-white rounded-full h-1.5 overflow-hidden border border-slate-200">
                           <div
                             className="bg-emerald-500 h-full rounded-full"
                             style={{ width: `${pct}%` }}
@@ -872,18 +872,18 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
               </div>
 
               {/* Bloom levels distribution */}
-              <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">Cognitive Bloom Levels</h3>
+              <div className="glass-panel p-6 rounded-3xl border border-slate-200 space-y-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">Cognitive Bloom Levels</h3>
                 <div className="space-y-3.5">
                   {Object.entries(bloomDistribution).map(([level, marks]) => {
                     const pct = grossMarks > 0 ? (marks / grossMarks) * 100 : 0;
                     return (
                       <div key={level} className="space-y-1">
                         <div className="flex justify-between text-[11px] font-bold">
-                          <span className="text-slate-300 uppercase font-mono">{level}</span>
-                          <span className="text-slate-400 font-mono">{marks} M ({pct.toFixed(0)}%)</span>
+                          <span className="text-slate-700 uppercase font-mono">{level}</span>
+                          <span className="text-slate-500 font-mono">{marks} M ({pct.toFixed(0)}%)</span>
                         </div>
-                        <div className="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden border border-slate-900">
+                        <div className="w-full bg-white rounded-full h-1.5 overflow-hidden border border-slate-200">
                           <div
                             className="bg-cyan-500 h-full rounded-full"
                             style={{ width: `${pct}%` }}
@@ -903,19 +903,19 @@ export default function QuestionPaperPage({ params }: { params: Promise<{ id: st
         {mode === "copilot" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 no-print">
             {/* Column 1: AI Smart Tagger */}
-            <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-6">
+            <div className="glass-panel p-6 rounded-3xl border border-slate-200 space-y-6">
               <div>
-                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                <h2 className="text-lg font-bold text-[#1e2432] flex items-center gap-2">
                   <span>🎯</span> AI Smart Tagger & Parser
                 </h2>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-slate-500 mt-1">
                   Upload an exam paper (PDF or TXT) or paste its text. The AI will parse it into individual questions and auto-tag them with the correct Course Outcome (CO) and Bloom's level.
                 </p>
               </div>
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Paste Exam Paper Text</label>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1.5">Paste Exam Paper Text</label>
                   <textarea
                     value={pastedPaperText}
                     onChange={(e) => setPastedPaperText(e.target.value)}
@@ -925,14 +925,14 @@ Part A:
 2. Explain thread states. (5 Marks)
 ..."
                     rows={5}
-                    className="w-full px-4.5 py-3 rounded-2xl bg-slate-950 border border-slate-800 focus:border-emerald-500 text-xs text-white focus:outline-none resize-none leading-relaxed"
+                    className="w-full px-4.5 py-3 rounded-2xl bg-white border border-slate-200 focus:border-emerald-500 text-xs text-[#1e2432] focus:outline-none resize-none leading-relaxed"
                   />
                 </div>
 
-                <div className="border border-dashed border-slate-800/80 rounded-2xl p-6 text-center hover:border-emerald-500/40 transition-all bg-slate-950/20">
+                <div className="border border-dashed border-slate-200 rounded-2xl p-6 text-center hover:border-[#198754]/30 transition-all bg-white">
                   <label className="cursor-pointer block">
                     <span className="text-3xl block mb-2">📁</span>
-                    <span className="text-xs font-bold text-slate-300 block">Upload Exam Paper (PDF / TXT / MD)</span>
+                    <span className="text-xs font-bold text-slate-700 block">Upload Exam Paper (PDF / TXT / MD)</span>
                     <span className="text-[10px] text-slate-500 block mt-1">Maximum size 5MB</span>
                     <input
                       type="file"
@@ -942,9 +942,9 @@ Part A:
                     />
                   </label>
                   {uploadedPaperFile && (
-                    <div className="mt-3.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs font-mono text-emerald-400 inline-flex items-center gap-2">
+                    <div className="mt-3.5 px-3 py-1.5 rounded-lg bg-[#198754]/10 border border-[#198754]/30 text-xs font-mono text-[#198754] inline-flex items-center gap-2">
                       <span>📄</span> {uploadedPaperFile.name}
-                      <button onClick={() => setUploadedPaperFile(null)} className="text-rose-400 font-bold hover:text-rose-300">×</button>
+                      <button onClick={() => setUploadedPaperFile(null)} className="text-[#DC3545] font-bold hover:text-[#DC3545]">×</button>
                     </div>
                   )}
                 </div>
@@ -952,49 +952,49 @@ Part A:
                 <button
                   onClick={handleSmartTag}
                   disabled={taggingLoading || (!pastedPaperText && !uploadedPaperFile)}
-                  className="w-full py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 transition-all flex items-center justify-center gap-1.5"
+                  className="w-full py-2.5 rounded-xl text-xs font-bold bg-[#198754] hover:bg-[#157347] text-white disabled:opacity-50 transition-all flex items-center justify-center gap-1.5"
                 >
                   {taggingLoading ? "Analyzing & Tagging..." : "🤖 Analyze & Auto-Tag Paper"}
                 </button>
               </div>
 
               {parsedQuestions.length > 0 && (
-                <div className="space-y-4 pt-4 border-t border-slate-850">
+                <div className="space-y-4 pt-4 border-t border-slate-200">
                   <div className="flex justify-between items-center">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-400">Parsed Questions ({parsedQuestions.length})</h3>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#198754]">Parsed Questions ({parsedQuestions.length})</h3>
                     <div className="flex gap-2">
                       <button
                         onClick={() => applyParsedQuestions(false)}
-                        className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 transition-all"
+                        className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 transition-all"
                       >
                         Append to Paper
                       </button>
                       <button
                         onClick={() => applyParsedQuestions(true)}
-                        className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition-all"
+                        className="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-[#198754] text-white hover:bg-[#157347] transition-all"
                       >
                         Replace Paper Questions
                       </button>
                     </div>
                   </div>
 
-                  <div className="max-h-60 overflow-y-auto border border-slate-850 rounded-xl divide-y divide-slate-850">
+                  <div className="max-h-60 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-200">
                     {parsedQuestions.map((pq, idx) => (
-                      <div key={idx} className="p-3 bg-slate-950/40 text-xs flex justify-between gap-4">
+                      <div key={idx} className="p-3 bg-white text-xs flex justify-between gap-4">
                         <div className="space-y-1">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-mono font-bold text-white">{pq.number}</span>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800">
+                            <span className="font-mono font-bold text-[#1e2432]">{pq.number}</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-50 text-slate-500 border border-slate-200">
                               {pq.max_marks} marks
                             </span>
                           </div>
-                          <p className="text-slate-300 font-serif">{pq.text}</p>
+                          <p className="text-slate-700 font-serif">{pq.text}</p>
                         </div>
                         <div className="text-right shrink-0">
-                          <span className="px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 text-[10px] font-mono block mb-1">
+                          <span className="px-2 py-0.5 rounded bg-[#423A8E]/10 text-[#423A8E] border border-[#423A8E]/30 text-[10px] font-mono block mb-1">
                             {pq.co_code}
                           </span>
-                          <span className="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 text-[10px] font-mono block">
+                          <span className="px-2 py-0.5 rounded bg-[#00CCCD]/15 text-[#008e90] border border-cyan-500/20 text-[10px] font-mono block">
                             {pq.bloom.toUpperCase()}
                           </span>
                         </div>
@@ -1006,23 +1006,23 @@ Part A:
             </div>
 
             {/* Column 2: AI Question Generator */}
-            <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-6">
+            <div className="glass-panel p-6 rounded-3xl border border-slate-200 space-y-6">
               <div>
-                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                <h2 className="text-lg font-bold text-[#1e2432] flex items-center gap-2">
                   <span>✨</span> AI Question Generator
                 </h2>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-slate-500 mt-1">
                   Specify the Course Outcome, target cognitive complexity (Bloom's level), and difficulty. The AI will generate aligned MCQs, short answers, or case studies.
                 </p>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Target CO</label>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Target CO</label>
                   <select
                     value={selectedCoIdGen}
                     onChange={(e) => setSelectedCoIdGen(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-[#1e2432]"
                   >
                     {cos.map((co) => (
                       <option key={co.id} value={co.id}>
@@ -1033,11 +1033,11 @@ Part A:
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Bloom Level</label>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Bloom Level</label>
                   <select
                     value={selectedBloomGen}
                     onChange={(e) => setSelectedBloomGen(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white font-mono uppercase"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-[#1e2432] font-mono uppercase"
                   >
                     <option value="k1">K1 - Remember</option>
                     <option value="k2">K2 - Understand</option>
@@ -1049,11 +1049,11 @@ Part A:
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Question Type</label>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Question Type</label>
                   <select
                     value={selectedTypeGen}
                     onChange={(e) => setSelectedTypeGen(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-[#1e2432]"
                   >
                     <option value="mcq">Multiple Choice Questions (MCQ)</option>
                     <option value="short">Short Answer Questions</option>
@@ -1062,11 +1062,11 @@ Part A:
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Difficulty</label>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Difficulty</label>
                   <select
                     value={selectedDifficultyGen}
                     onChange={(e) => setSelectedDifficultyGen(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-[#1e2432]"
                   >
                     <option value="easy">Easy</option>
                     <option value="medium">Medium</option>
@@ -1078,66 +1078,66 @@ Part A:
               <button
                 onClick={handleGenerateQuestions}
                 disabled={generatingLoading}
-                className="w-full py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 transition-all flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 rounded-xl text-xs font-bold bg-[#198754] hover:bg-[#157347] text-white disabled:opacity-50 transition-all flex items-center justify-center gap-1.5"
               >
                 {generatingLoading ? "Generating Questions..." : "✨ Generate Aligned Questions"}
               </button>
 
               {generatedQuestions.length > 0 && (
-                <div className="space-y-4 pt-4 border-t border-slate-850">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-400">Generated Questions</h3>
+                <div className="space-y-4 pt-4 border-t border-slate-200">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#198754]">Generated Questions</h3>
                   
                   <div className="space-y-4 max-h-80 overflow-y-auto pr-1">
                     {generatedQuestions.map((gq, idx) => (
-                      <div key={idx} className="p-4 rounded-2xl bg-slate-950 border border-slate-850 space-y-3 text-xs relative group">
+                      <div key={idx} className="p-4 rounded-2xl bg-white border border-slate-200 space-y-3 text-xs relative group">
                         <div className="flex justify-between items-start gap-4">
                           <div className="flex flex-wrap gap-1.5">
-                            <span className="px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 text-[10px] font-mono">
+                            <span className="px-2 py-0.5 rounded bg-[#423A8E]/10 text-[#423A8E] border border-[#423A8E]/30 text-[10px] font-mono">
                               {gq.bloom.toUpperCase()}
                             </span>
-                            <span className="px-2 py-0.5 rounded bg-slate-905 border border-slate-800 text-[10px] text-slate-400">
+                            <span className="px-2 py-0.5 rounded bg-slate-50 border border-slate-200 text-[10px] text-slate-500">
                               {gq.max_marks} marks
                             </span>
                           </div>
                           <button
                             onClick={() => addGeneratedQuestion(gq)}
-                            className="px-2.5 py-1 rounded bg-emerald-600 text-white text-[10px] font-bold shadow-md hover:bg-emerald-500 transition-all"
+                            className="px-2.5 py-1 rounded bg-[#198754] text-white text-[10px] font-bold shadow-md hover:bg-[#157347] transition-all"
                           >
                             + Add to Paper
                           </button>
                         </div>
 
-                        <div className="font-serif leading-relaxed text-slate-200">
+                        <div className="font-serif leading-relaxed text-slate-800">
                           {gq.text}
                         </div>
 
                         {gq.mcq && (
-                          <div className="space-y-2 pl-2 border-l border-slate-800">
-                            <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-400 font-mono">
+                          <div className="space-y-2 pl-2 border-l border-slate-200">
+                            <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-500 font-mono">
                               {gq.mcq.options.map((opt: string, oidx: number) => (
                                 <div key={oidx}>
                                   <strong>{String.fromCharCode(65 + oidx)}.</strong> {opt}
                                 </div>
                               ))}
                             </div>
-                            <div className="text-[10px] text-emerald-400 font-bold bg-emerald-500/5 p-2 rounded-lg border border-emerald-500/10">
+                            <div className="text-[10px] text-[#198754] font-bold bg-emerald-500/5 p-2 rounded-lg border border-[#198754]/30">
                               Correct Answer: Option {gq.mcq.correct_choice} | Explanation: {gq.mcq.explanation}
                             </div>
                           </div>
                         )}
 
                         {gq.short && (
-                          <div className="space-y-2 pl-2 border-l border-slate-800 text-[11px] text-slate-400">
+                          <div className="space-y-2 pl-2 border-l border-slate-200 text-[11px] text-slate-500">
                             <div><strong>Model Answer:</strong> {gq.short.model_answer}</div>
                             <div><strong>Grading Criteria:</strong> {gq.short.grading_criteria}</div>
                           </div>
                         )}
 
                         {gq.case_study && (
-                          <div className="space-y-2 pl-2 border-l border-slate-800 text-[11px]">
-                            <strong className="text-slate-300">Case Study Questions:</strong>
+                          <div className="space-y-2 pl-2 border-l border-slate-200 text-[11px]">
+                            <strong className="text-slate-700">Case Study Questions:</strong>
                             {gq.case_study.questions.map((csq: string, cIdx: number) => (
-                              <div key={cIdx} className="space-y-1 text-slate-400">
+                              <div key={cIdx} className="space-y-1 text-slate-500">
                                 <div>Q{cIdx+1}: {csq}</div>
                                 <div className="text-slate-500 italic pl-2">Model Answer: {gq.case_study?.model_answers[cIdx]}</div>
                               </div>
@@ -1158,13 +1158,13 @@ Part A:
           <div className="space-y-8">
             
             {/* Quick Print bar */}
-            <div className="glass-panel p-4 rounded-2xl border border-slate-800 flex justify-between items-center no-print bg-slate-900/60">
-              <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+            <div className="glass-panel p-4 rounded-2xl border border-slate-200 flex justify-between items-center no-print ">
+              <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                 💡 Tip: Use <strong>Ctrl + P</strong> or click the button to print this exam paper cleanly to PDF or paper.
               </span>
               <button
                 onClick={() => window.print()}
-                className="px-4.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition-all flex items-center gap-1.5"
+                className="px-4.5 py-2 rounded-xl text-xs font-bold bg-[#198754] hover:bg-[#157347] text-white shadow-md transition-all flex items-center gap-1.5"
               >
                 🖨️ Print / Save to PDF
               </button>
@@ -1291,22 +1291,22 @@ Part A:
             </div>
 
             {/* OBE blueprint audit details printed at bottom for audit reference, but clean for printing */}
-            <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4 max-w-4xl mx-auto no-print">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-400">OBE Audit Report Summary (Syllabus Mapping Audit)</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs text-slate-300">
+            <div className="glass-panel p-6 rounded-3xl border border-slate-200 space-y-4 max-w-4xl mx-auto no-print">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[#198754]">OBE Audit Report Summary (Syllabus Mapping Audit)</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs text-slate-700">
                 
                 {/* CO Mapped stats */}
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-850 space-y-2">
-                  <h4 className="font-bold text-slate-200">Course Outcome Balance</h4>
+                <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-2">
+                  <h4 className="font-bold text-slate-800">Course Outcome Balance</h4>
                   <table className="w-full text-[11px]">
                     <thead>
-                      <tr className="border-b border-slate-800 text-left text-slate-500 font-bold">
+                      <tr className="border-b border-slate-200 text-left text-slate-500 font-bold">
                         <th className="py-1">CO Code</th>
                         <th className="py-1">Marks Allotted</th>
                         <th className="py-1 text-right">Percentage</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-900">
+                    <tbody className="divide-y divide-slate-200">
                       {cos.map((co) => {
                         const marks = coDistribution[co.id]?.marks || 0;
                         const pct = grossMarks > 0 ? (marks / grossMarks) * 100 : 0;
@@ -1323,17 +1323,17 @@ Part A:
                 </div>
 
                 {/* Bloom levels mapped */}
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-850 space-y-2">
-                  <h4 className="font-bold text-slate-200">Cognitive Level (Bloom's) Balance</h4>
+                <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-2">
+                  <h4 className="font-bold text-slate-800">Cognitive Level (Bloom's) Balance</h4>
                   <table className="w-full text-[11px]">
                     <thead>
-                      <tr className="border-b border-slate-800 text-left text-slate-500 font-bold">
+                      <tr className="border-b border-slate-200 text-left text-slate-500 font-bold">
                         <th className="py-1">Bloom Level</th>
                         <th className="py-1">Marks Allotted</th>
                         <th className="py-1 text-right">Percentage</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-900">
+                    <tbody className="divide-y divide-slate-200">
                       {Object.entries(bloomDistribution).map(([level, marks]) => {
                         const pct = grossMarks > 0 ? (marks / grossMarks) * 100 : 0;
                         return (

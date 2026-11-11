@@ -22,6 +22,8 @@ type DashboardSummary = {
 
 export default function CollegeDashboardPage() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [me, setMe] = useState<any>(null);
+  const [selfDossier, setSelfDossier] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [academicYear, setAcademicYear] = useState("2026-2027");
 
@@ -41,11 +43,145 @@ export default function CollegeDashboardPage() {
   async function loadDashboard() {
     setLoading(true);
     try {
-      const data = await api.getDashboardSummary().catch(() => null);
-      setSummary(data);
+      const meRes = await api.me().catch(() => null);
+      setMe(meRes);
+      const scope = meRes?.portal_scope?.toUpperCase();
+      if (scope === "STUDENT" || scope === "PARENT") {
+        if (meRes?.linked_student_id) {
+          const d = await api.getStudent360(meRes.linked_student_id).catch(() => null);
+          setSelfDossier(d);
+        }
+        setSummary(null);
+      } else {
+        const data = await api.getDashboardSummary().catch(() => null);
+        setSummary(data);
+      }
     } finally {
       setLoading(false);
     }
+  }
+
+  const scopeUpper = me?.portal_scope?.toUpperCase();
+  const isSelfPortal = scopeUpper === "STUDENT" || scopeUpper === "PARENT";
+
+  if (isSelfPortal) {
+    const stu = selfDossier?.student || {};
+    const campus = selfDossier?.campus_summary || {};
+    const att = campus.attendance || {};
+    const fin = campus.finance || {};
+    const checklist = selfDossier?.checklist_completion || {};
+    const sid = me?.linked_student_id;
+
+    return (
+      <div className="min-h-screen bg-[#f4f6fa] text-[#1e2432] p-6 md:p-8 space-y-6">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div className="bg-white p-7 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#423A8E]/10 border border-[#423A8E]/20 text-[#423A8E] text-xs font-bold">
+                <span>🎓</span>
+                {scopeUpper === "PARENT" ? "Parent / Guardian Self-Service Portal" : "Student Self-Service Portal"} • {academicYear}
+              </div>
+              <h1 className="text-2xl md:text-3xl font-extrabold text-[#1e2432] tracking-tight">
+                Welcome{stu.name ? `, ${stu.name}` : ""}!
+              </h1>
+              <p className="text-xs md:text-sm text-slate-500">
+                {stu.roll_no ? `Roll No: ${stu.roll_no}` : me?.email}
+                {stu.program_name ? ` • ${stu.program_name}` : ""}
+                {stu.department_name ? ` • ${stu.department_name}` : ""}
+              </p>
+            </div>
+            {sid && (
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href={`/students/${sid}?tab=campus`}
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#423A8E] hover:bg-[#352e75] text-white shadow-sm"
+                >
+                  📊 View My Attendance &amp; Campus 360°
+                </Link>
+                <Link
+                  href={`/students/${sid}`}
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-[#423A8E] hover:border-[#423A8E]"
+                >
+                  🪪 My Profile &amp; Docs
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="p-5 rounded-2xl bg-[#198754] text-white shadow-md space-y-1">
+              <span className="text-xs font-extrabold uppercase text-white/85">Attendance Standing</span>
+              <p className="text-3xl font-black">{loading ? "..." : `${att.percentage ?? 100}%`}</p>
+              <p className="text-[11px] font-bold text-white/90">
+                Present: {att.present_count ?? 0} | Absent: {att.absent_count ?? 0} (of {att.sessions_total ?? 0})
+              </p>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-[#FFC107] text-slate-950 shadow-md space-y-1">
+              <span className="text-xs font-extrabold uppercase text-slate-900/80">Fee Balance Due</span>
+              <p className="text-3xl font-black">₹ {(fin.balance ?? 0).toLocaleString()}</p>
+              <p className="text-[11px] font-bold text-slate-900/80">Status: {fin.status || "NO_DUES"}</p>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-[#0D6EFD] text-white shadow-md space-y-1">
+              <span className="text-xs font-extrabold uppercase text-white/85">Verified Documents</span>
+              <p className="text-3xl font-black">
+                {checklist.mandatory_verified ?? 0} / {checklist.mandatory_total ?? 0}
+              </p>
+              <p className="text-[11px] font-bold text-white/90">{checklist.pct ?? 100}% Vault Complete</p>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-[#423A8E] text-white shadow-md space-y-1">
+              <span className="text-xs font-extrabold uppercase text-white/85">Enrolled Courses</span>
+              <p className="text-3xl font-black">{campus.enrollments_count ?? 0}</p>
+              <p className="text-[11px] font-bold text-white/90">
+                {campus.placement_offers_count ?? 0} Placement Offer(s)
+              </p>
+            </div>
+          </div>
+
+          <div className="glass-panel p-6 rounded-2xl space-y-4">
+            <h2 className="text-base font-extrabold text-[#1e2432]">Quick Self-Service Links</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+              {sid && (
+                <Link href={`/students/${sid}?tab=campus`} className="p-4 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#423A8E] hover:bg-white transition">
+                  <div className="text-xl mb-1.5">⏱️</div>
+                  <p className="font-bold text-[#1e2432]">Present / Absent &amp; Semester Log</p>
+                  <p className="text-slate-500 mt-0.5">Inspect day-by-day attendance, slot &amp; course eligibility.</p>
+                </Link>
+              )}
+              <Link href="/timetable" className="p-4 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#423A8E] hover:bg-white transition">
+                <div className="text-xl mb-1.5">🗓️</div>
+                <p className="font-bold text-[#1e2432]">Timetable &amp; Electives</p>
+                <p className="text-slate-500 mt-0.5">View weekly class schedule &amp; CBCS elective registration.</p>
+              </Link>
+              <Link href="/campus-services" className="p-4 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#423A8E] hover:bg-white transition">
+                <div className="text-xl mb-1.5">🚌</div>
+                <p className="font-bold text-[#1e2432]">Hostel, Bus &amp; Gatepass</p>
+                <p className="text-slate-500 mt-0.5">Check room/bus allocation or submit leave gatepass.</p>
+              </Link>
+              <Link href="/library" className="p-4 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#423A8E] hover:bg-white transition">
+                <div className="text-xl mb-1.5">📚</div>
+                <p className="font-bold text-[#1e2432]">Library Catalog</p>
+                <p className="text-slate-500 mt-0.5">Search books, reservations &amp; issued items.</p>
+              </Link>
+              <Link href="/welfare" className="p-4 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#423A8E] hover:bg-white transition">
+                <div className="text-xl mb-1.5">🤝</div>
+                <p className="font-bold text-[#1e2432]">Welfare &amp; Support Desk</p>
+                <p className="text-slate-500 mt-0.5">Submit trackable or anonymous student help tickets.</p>
+              </Link>
+              {sid && (
+                <Link href={`/students/${sid}?tab=documents`} className="p-4 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#423A8E] hover:bg-white transition">
+                  <div className="text-xl mb-1.5">🗂️</div>
+                  <p className="font-bold text-[#1e2432]">Certificate &amp; Docs Vault</p>
+                  <p className="text-slate-500 mt-0.5">Upload required ID proofs, TC &amp; marksheets for verification.</p>
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const deptCount = summary ? summary.departments_count : 0;
@@ -57,110 +193,116 @@ export default function CollegeDashboardPage() {
   const coursesSummary = summary?.courses_summary || [];
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
-      {/* Ambient Lighting */}
-      <div className="glow-effect top-10 left-1/3 !bg-[radial-gradient(circle,rgba(99,102,241,0.18)_0%,rgba(0,0,0,0)_70%)]"></div>
-      <div className="glow-effect bottom-10 right-1/4 !bg-[radial-gradient(circle,rgba(168,85,247,0.18)_0%,rgba(0,0,0,0)_70%)]"></div>
-
-      <div className="max-w-7xl mx-auto space-y-8 relative z-10">
-        {/* Banner Card */}
-        <div className="glass-panel p-8 rounded-3xl border border-indigo-500/30 bg-gradient-to-r from-indigo-950/40 via-purple-950/30 to-slate-900/80 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+    <div className="min-h-screen bg-[#f4f6fa] text-[#1e2432] p-6 md:p-8 relative overflow-hidden space-y-6">
+      <div className="max-w-7xl mx-auto space-y-6 relative z-10">
+        {/* Breeze Welcome Banner Card */}
+        <div className="bg-white p-7 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 text-xs font-bold">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#423A8E]/10 border border-[#423A8E]/20 text-[#423A8E] text-xs font-bold">
+              <span className="w-2 h-2 rounded-full bg-[#198754] animate-pulse"></span>
               Live Database Calculations — Academic Year {academicYear}
             </div>
-            <h1 className="text-3xl md:text-4xl font-extrabold text-white tracking-tight">
-              Autonomous College Executive Dashboard
+            <h1 className="text-2xl md:text-3xl font-extrabold text-[#1e2432] tracking-tight">
+              Hi, welcome back! Institution Executive Dashboard
             </h1>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              Real-time direct attainment loop monitoring, question-level Bloom taxonomy diagnostics, and automated AI Continuous Quality Improvement (CQI) reports.
+            <p className="text-xs md:text-sm text-slate-500 leading-relaxed">
+              Real-time outcome-based direct attainment monitoring, question-level Bloom taxonomy diagnostics, and unified School/College ERP operations.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
               href="/org"
-              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 hover:bg-slate-800 text-white transition-all shadow-md"
+              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-white border border-slate-300 hover:border-[#423A8E] text-[#423A8E] transition-all shadow-xs"
             >
               🏢 Manage Org
             </Link>
             <Link
               href="/assessments"
-              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-600/30 hover:opacity-95 transition-all"
+              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#423A8E] hover:bg-[#352e75] text-white shadow-md shadow-[#423A8E]/20 transition-all"
             >
               📝 Enter Marks
+            </Link>
+            <Link
+              href="/users"
+              className="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-[#00CCCD] hover:bg-[#00b5b6] text-slate-950 shadow-sm transition-all"
+            >
+              👥 Roles &amp; Users
             </Link>
           </div>
         </div>
 
-        {/* Executive Real-Time Metrics Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="glass-card p-6 rounded-3xl space-y-3">
+        {/* Signature Breeze Supporting Vibrant KPI Cards (#FFC107, #DC3545, #0D6EFD, #198754) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {/* Card 1: Amber Gold #FFC107 */}
+          <div className="p-5 rounded-2xl bg-[#FFC107] text-slate-950 shadow-md shadow-[#FFC107]/20 space-y-2 relative overflow-hidden">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Departments</span>
-              <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 text-xl font-bold">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900/80">Departments / Wings</span>
+              <div className="w-10 h-10 rounded-full bg-black/15 flex items-center justify-center text-lg">
                 🏢
               </div>
             </div>
-            <p className="text-3xl font-extrabold text-white">{loading ? "..." : deptCount}</p>
-            <p className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
-              <span>✓</span> Live Database Depts ({academicYear})
+            <p className="text-3xl font-black tracking-tight">{loading ? "..." : deptCount}</p>
+            <p className="text-[11px] font-bold text-slate-900/80 flex items-center gap-1">
+              <span>✓</span> Live Active Depts ({academicYear})
             </p>
           </div>
 
-          <div className="glass-card p-6 rounded-3xl space-y-3">
+          {/* Card 2: Crimson Red #DC3545 */}
+          <div className="p-5 rounded-2xl bg-[#DC3545] text-white shadow-md shadow-[#DC3545]/20 space-y-2 relative overflow-hidden">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Degree Programs</span>
-              <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 text-xl font-bold">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-white/90">Programs &amp; Grades</span>
+              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-lg">
                 🎓
               </div>
             </div>
-            <p className="text-3xl font-extrabold text-white">{loading ? "..." : progCount}</p>
-            <p className="text-[11px] text-purple-300 font-semibold flex items-center gap-1">
-              <span>📚</span> UG & PG Curriculums ({courseCount} Courses)
+            <p className="text-3xl font-black tracking-tight">{loading ? "..." : progCount}</p>
+            <p className="text-[11px] font-bold text-white/90 flex items-center gap-1">
+              <span>📚</span> Curriculums ({courseCount} Courses)
             </p>
           </div>
 
-          <div className="glass-card p-6 rounded-3xl space-y-3">
+          {/* Card 3: Bright Royal Blue #0D6EFD */}
+          <div className="p-5 rounded-2xl bg-[#0D6EFD] text-white shadow-md shadow-[#0D6EFD]/20 space-y-2 relative overflow-hidden">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono">Real-Time Attainment</span>
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-xl font-bold">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-white/90">Overall Attainment</span>
+              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-lg">
                 🎯
               </div>
             </div>
-            <p className="text-3xl font-extrabold text-emerald-400 font-mono">
+            <p className="text-3xl font-black font-mono tracking-tight">
               {loading ? "..." : `${overallAttainment.toFixed(1)}%`}
             </p>
-            <p className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
-              <span>▲ Live</span> Calculated from Database Marks
+            <p className="text-[11px] font-bold text-white/90 flex items-center gap-1">
+              <span>▲</span> Calculated from Assessment Marks
             </p>
           </div>
 
-          <div className="glass-card p-6 rounded-3xl space-y-3">
+          {/* Card 4: Forest Emerald #198754 */}
+          <div className="p-5 rounded-2xl bg-[#198754] text-white shadow-md shadow-[#198754]/20 space-y-2 relative overflow-hidden">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">AI CQI Action Plans</span>
-              <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 text-xl font-bold">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-white/90">AI CQI Action Plans</span>
+              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-lg">
                 🤖
               </div>
             </div>
-            <p className="text-3xl font-extrabold text-indigo-300">{loading ? "..." : `${cqiCount} Plans`}</p>
-            <p className="text-[11px] text-cyan-400 font-semibold flex items-center gap-1">
-              <span>⚡</span> IQAC Approval Center
+            <p className="text-3xl font-black tracking-tight">{loading ? "..." : `${cqiCount} Plans`}</p>
+            <p className="text-[11px] font-bold text-white/90 flex items-center gap-1">
+              <span>⚡</span> Enrolled Roster: {studentCount} Students
             </p>
           </div>
         </div>
 
         {/* OBE Implementation Health & Setup Checklist */}
-        <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="glass-panel p-6 rounded-2xl space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
             <div>
-              <h2 className="text-base font-extrabold text-white flex items-center gap-2">
-                <span>📋</span> OBE Setup Health Checklist
+              <h2 className="text-base font-extrabold text-[#1e2432] flex items-center gap-2">
+                <span>📋</span> Institutional Setup Health Checklist
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">Track what academic setups or data inputs are missing in your plan</p>
+              <p className="text-xs text-slate-500 mt-0.5">Track foundational configuration &amp; academic data readiness</p>
             </div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase bg-slate-900 border border-slate-800 px-3 py-1 rounded-full">
+            <span className="text-[10px] font-extrabold text-[#423A8E] uppercase bg-[#423A8E]/10 border border-[#423A8E]/20 px-3 py-1 rounded-full">
               Real-Time Scan
             </span>
           </div>
@@ -168,93 +310,58 @@ export default function CollegeDashboardPage() {
           {loading ? (
             <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
               {[1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="h-20 bg-slate-900 rounded-2xl animate-pulse"></div>
+                <div key={i} className="h-20 bg-slate-100 rounded-xl animate-pulse"></div>
               ))}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-5 gap-4 text-xs">
-              {/* Step 1: Departments */}
-              <div className={`p-4 rounded-2xl border transition-all ${
-                deptCount > 0 
-                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                  : "bg-slate-900/60 border-slate-800 text-slate-400"
-              }`}>
-                <div className="flex items-center justify-between mb-2">
+              <div className={`p-4 rounded-xl border transition-all ${deptCount > 0 ? "bg-[#198754]/8 border-[#198754]/30 text-[#198754]" : "bg-slate-50 border-slate-200 text-slate-500"}`}>
+                <div className="flex items-center justify-between mb-1.5">
                   <span className="font-bold text-sm">1. Departments</span>
                   <span>{deptCount > 0 ? "✅" : "❌"}</span>
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  {deptCount > 0 
-                    ? `Configured ${deptCount} department(s)` 
-                    : "Missing: Onboard departments under Org & Depts"}
+                <p className="text-[11px] text-slate-600">
+                  {deptCount > 0 ? `Configured ${deptCount} department(s)` : "Missing: Onboard departments under Org"}
                 </p>
               </div>
 
-              {/* Step 2: Programs */}
-              <div className={`p-4 rounded-2xl border transition-all ${
-                progCount > 0 
-                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                  : "bg-slate-900/60 border-slate-800 text-slate-400"
-              }`}>
-                <div className="flex items-center justify-between mb-2">
+              <div className={`p-4 rounded-xl border transition-all ${progCount > 0 ? "bg-[#198754]/8 border-[#198754]/30 text-[#198754]" : "bg-slate-50 border-slate-200 text-slate-500"}`}>
+                <div className="flex items-center justify-between mb-1.5">
                   <span className="font-bold text-sm">2. Programs</span>
                   <span>{progCount > 0 ? "✅" : "❌"}</span>
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  {progCount > 0 
-                    ? `Configured ${progCount} degree program(s)` 
-                    : "Missing: Define program curriculums"}
+                <p className="text-[11px] text-slate-600">
+                  {progCount > 0 ? `Configured ${progCount} program(s)` : "Missing: Define program curriculums"}
                 </p>
               </div>
 
-              {/* Step 3: Courses */}
-              <div className={`p-4 rounded-2xl border transition-all ${
-                courseCount > 0 
-                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                  : "bg-slate-900/60 border-slate-800 text-slate-400"
-              }`}>
-                <div className="flex items-center justify-between mb-2">
+              <div className={`p-4 rounded-xl border transition-all ${courseCount > 0 ? "bg-[#198754]/8 border-[#198754]/30 text-[#198754]" : "bg-slate-50 border-slate-200 text-slate-500"}`}>
+                <div className="flex items-center justify-between mb-1.5">
                   <span className="font-bold text-sm">3. Course Catalog</span>
                   <span>{courseCount > 0 ? "✅" : "❌"}</span>
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  {courseCount > 0 
-                    ? `Registered ${courseCount} course(s)` 
-                    : "Missing: Register courses in catalog"}
+                <p className="text-[11px] text-slate-600">
+                  {courseCount > 0 ? `Registered ${courseCount} course(s)` : "Missing: Register courses"}
                 </p>
               </div>
 
-              {/* Step 4: Students */}
-              <div className={`p-4 rounded-2xl border transition-all ${
-                studentCount > 0 
-                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                  : "bg-slate-900/60 border-slate-800 text-slate-400"
-              }`}>
-                <div className="flex items-center justify-between mb-2">
+              <div className={`p-4 rounded-xl border transition-all ${studentCount > 0 ? "bg-[#198754]/8 border-[#198754]/30 text-[#198754]" : "bg-slate-50 border-slate-200 text-slate-500"}`}>
+                <div className="flex items-center justify-between mb-1.5">
                   <span className="font-bold text-sm">4. Roster</span>
                   <span>{studentCount > 0 ? "✅" : "❌"}</span>
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  {studentCount > 0 
-                    ? `Enrolled ${studentCount} student(s)` 
-                    : "Missing: Upload student roster"}
+                <p className="text-[11px] text-slate-600">
+                  {studentCount > 0 ? `Enrolled ${studentCount} student(s)` : "Missing: Upload student roster"}
                 </p>
               </div>
 
-              {/* Step 5: CQI Engine */}
-              <div className={`p-4 rounded-2xl border transition-all ${
-                cqiCount > 0 
-                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                  : "bg-slate-900/60 border-slate-800 text-slate-400"
-              }`}>
-                <div className="flex items-center justify-between mb-2">
+              <div className={`p-4 rounded-xl border transition-all ${cqiCount > 0 ? "bg-[#198754]/8 border-[#198754]/30 text-[#198754]" : "bg-[#FFC107]/15 border-[#FFC107]/40 text-amber-800"}`}>
+                <div className="flex items-center justify-between mb-1.5">
                   <span className="font-bold text-sm">5. CQI AI Engine</span>
                   <span>{cqiCount > 0 ? "✅" : "⚠️"}</span>
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  {cqiCount > 0 
-                    ? `Generated ${cqiCount} quality action(s)` 
-                    : "Recommendation: Run AI gap diagnostics"}
+                <p className="text-[11px] text-slate-600">
+                  {cqiCount > 0 ? `Generated ${cqiCount} quality action(s)` : "Run AI gap diagnostics"}
                 </p>
               </div>
             </div>
@@ -262,57 +369,57 @@ export default function CollegeDashboardPage() {
         </div>
 
         {/* Main Operational Hubs */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Quick Access Modules */}
-          <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-5">
-            <h2 className="text-base font-extrabold text-white flex items-center gap-2">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="glass-panel p-6 rounded-2xl space-y-5">
+            <h2 className="text-base font-extrabold text-[#1e2432] flex items-center gap-2">
               <span>⚡</span> Quick Academic Modules
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Link href="/org" className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-purple-500/40 transition-all group">
+              <Link href="/org" className="p-4 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#423A8E] hover:bg-white transition-all group">
                 <div className="text-2xl mb-2 group-hover:scale-110 transition-transform">🏢</div>
-                <h3 className="text-sm font-bold text-white group-hover:text-purple-300">Org & Departments</h3>
-                <p className="text-xs text-slate-400 mt-1">Configure departments, programs, and regulations.</p>
+                <h3 className="text-sm font-bold text-[#1e2432] group-hover:text-[#423A8E]">Org &amp; Institution Mode</h3>
+                <p className="text-xs text-slate-500 mt-1">Switch School / College preset, departments, programs &amp; regulations.</p>
               </Link>
 
-              <Link href="/courses" className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-blue-500/40 transition-all group">
+              <Link href="/courses" className="p-4 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#0D6EFD] hover:bg-white transition-all group">
                 <div className="text-2xl mb-2 group-hover:scale-110 transition-transform">📚</div>
-                <h3 className="text-sm font-bold text-white group-hover:text-blue-300">Courses & CO-PO Matrix</h3>
-                <p className="text-xs text-slate-400 mt-1">Manage COs, Bloom taxonomy, and articulation matrices.</p>
+                <h3 className="text-sm font-bold text-[#1e2432] group-hover:text-[#0D6EFD]">Courses &amp; CO-PO Matrix</h3>
+                <p className="text-xs text-slate-500 mt-1">Manage COs, Bloom taxonomy, and articulation matrices.</p>
               </Link>
 
-              <Link href="/assessments" className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-emerald-500/40 transition-all group">
+              <Link href="/assessments" className="p-4 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#198754] hover:bg-white transition-all group">
                 <div className="text-2xl mb-2 group-hover:scale-110 transition-transform">📝</div>
-                <h3 className="text-sm font-bold text-white group-hover:text-emerald-300">Assessments & Marks</h3>
-                <p className="text-xs text-slate-400 mt-1">Enter marks, upload Excel sheets, and tag questions.</p>
+                <h3 className="text-sm font-bold text-[#1e2432] group-hover:text-[#198754]">Assessments &amp; Marks</h3>
+                <p className="text-xs text-slate-500 mt-1">Enter marks, upload Excel sheets, and tag questions.</p>
               </Link>
 
-              <Link href="/remediation" className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/40 transition-all group">
+              <Link href="/remediation" className="p-4 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#00CCCD] hover:bg-white transition-all group">
                 <div className="text-2xl mb-2 group-hover:scale-110 transition-transform">🤖</div>
-                <h3 className="text-sm font-bold text-white group-hover:text-cyan-300">AI Student Remediation</h3>
-                <p className="text-xs text-slate-400 mt-1">Diagnostic failure analysis & automated study plans.</p>
+                <h3 className="text-sm font-bold text-[#1e2432] group-hover:text-[#008e90]">AI Student Remediation</h3>
+                <p className="text-xs text-slate-500 mt-1">Diagnostic failure analysis &amp; automated study plans.</p>
               </Link>
             </div>
           </div>
 
-          {/* Live Academic Year Attainment Breakdown */}
-          <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h2 className="text-base font-extrabold text-white flex items-center gap-2">
+          <div className="glass-panel p-6 rounded-2xl space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h2 className="text-base font-extrabold text-[#1e2432] flex items-center gap-2">
                 <span>📊</span> Live Course Attainment ({academicYear})
               </h2>
-              <span className="text-xs font-bold text-emerald-400">Target: 70.0%</span>
+              <span className="text-xs font-extrabold text-[#198754] bg-[#198754]/10 px-2.5 py-0.5 rounded-full">
+                Target: 70.0%
+              </span>
             </div>
 
             {loading ? (
               <div className="space-y-3">
                 {[1, 2].map((i) => (
-                  <div key={i} className="h-10 bg-slate-900 rounded-xl animate-pulse"></div>
+                  <div key={i} className="h-10 bg-slate-100 rounded-xl animate-pulse"></div>
                 ))}
               </div>
             ) : coursesSummary.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400">
+              <div className="p-6 text-center text-xs text-slate-500">
                 No courses created yet. Create courses or seed demo data in the Org page.
               </div>
             ) : (
@@ -320,14 +427,14 @@ export default function CollegeDashboardPage() {
                 {coursesSummary.map((c) => (
                   <div key={c.id} className="space-y-1.5">
                     <div className="flex justify-between text-xs font-bold">
-                      <span className="text-slate-300">{c.code}: {c.title}</span>
-                      <span className={c.is_met ? "text-emerald-400 font-mono" : "text-amber-400 font-mono"}>
-                        {c.attainment.toFixed(1)}% {c.is_met ? "🟢" : "🔴"}
+                      <span className="text-slate-700">{c.code}: {c.title}</span>
+                      <span className={c.is_met ? "text-[#198754] font-mono" : "text-[#DC3545] font-mono"}>
+                        {c.attainment.toFixed(1)}% {c.is_met ? "✓" : "• Below Target"}
                       </span>
                     </div>
-                    <div className="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-800">
+                    <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden border border-slate-200">
                       <div
-                        className={`h-full rounded-full ${c.is_met ? "bg-emerald-500" : "bg-amber-500"}`}
+                        className={`h-full rounded-full ${c.is_met ? "bg-[#423A8E]" : "bg-[#FFC107]"}`}
                         style={{ width: `${Math.max(5, c.attainment)}%` }}
                       ></div>
                     </div>
@@ -337,7 +444,7 @@ export default function CollegeDashboardPage() {
             )}
 
             <div className="pt-2 flex justify-end">
-              <Link href="/attainment" className="text-xs font-bold text-purple-400 hover:underline">
+              <Link href="/attainment" className="text-xs font-extrabold text-[#423A8E] hover:text-[#0D6EFD] hover:underline">
                 View Full CO-PO Heatmap Matrix ➔
               </Link>
             </div>

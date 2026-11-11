@@ -237,20 +237,20 @@ export default function GeneralCqiPage() {
   });
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 p-6 md:p-10 relative overflow-hidden space-y-8">
+    <div className="min-h-screen bg-[#f4f6fa] text-slate-800 p-6 md:p-10 relative overflow-hidden space-y-8">
       {/* Ambient Glow */}
       <div className="glow-effect top-10 left-1/3 !bg-[radial-gradient(circle,rgba(236,72,153,0.18)_0%,rgba(0,0,0,0)_70%)]"></div>
 
       <div className="max-w-6xl mx-auto space-y-6 relative z-10">
         {/* Top Header */}
-        <header className="glass-panel p-6 rounded-3xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xl">
+        <header className="glass-panel p-6 rounded-3xl border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xl">
           <div className="flex items-center gap-4">
             <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-purple-600 via-pink-600 to-rose-600 flex items-center justify-center font-bold text-2xl text-white shadow-lg shadow-pink-600/30">
               ⚡
             </div>
             <div>
-              <h1 className="text-2xl font-extrabold text-white tracking-tight">CQI & Curriculum Governance Hub</h1>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <h1 className="text-2xl font-extrabold text-[#1e2432] tracking-tight">CQI & Curriculum Governance Hub</h1>
+              <p className="text-xs text-slate-500 mt-0.5">
                 Continuous Quality Improvement, Attainment Gap Remediation, and Board of Studies (BoS) Curriculum Revisions
               </p>
             </div>
@@ -261,7 +261,7 @@ export default function GeneralCqiPage() {
               <select
                 value={selectedRegId || ""}
                 onChange={(e) => handleRegChange(Number(e.target.value))}
-                className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-purple-300 focus:outline-none focus:border-purple-500"
+                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-[#423A8E] focus:outline-none focus:border-[#423A8E]"
               >
                 {regulations.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -273,7 +273,7 @@ export default function GeneralCqiPage() {
               <select
                 value={term}
                 onChange={(e) => setTerm(e.target.value)}
-                className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono"
+                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#1e2432] font-mono"
               >
                 <option value="2026-ODD">2026 - ODD Term</option>
                 <option value="2026-EVEN">2026 - EVEN Term</option>
@@ -302,17 +302,17 @@ export default function GeneralCqiPage() {
         </header>
 
         {/* Tab Selector */}
-        <div className="flex items-center gap-2 border-b border-slate-800/80 pb-2">
+        <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
           <button
             onClick={() => setActiveTab("cqi")}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
               activeTab === "cqi"
-                ? "bg-purple-600 text-white shadow-md shadow-purple-600/30"
-                : "text-slate-400 hover:text-white bg-slate-900/60 border border-slate-800"
+                ? "bg-[#423A8E] text-white shadow-md shadow-purple-600/30"
+                : "text-slate-500 hover:text-[#1e2432] bg-slate-50 border border-slate-200"
             }`}
           >
             <span>⚡ AI CQI Action Center</span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] bg-black/30 text-purple-200">
+            <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#423A8E]/10 text-[#423A8E]">
               {actions.length}
             </span>
           </button>
@@ -321,19 +321,19 @@ export default function GeneralCqiPage() {
             onClick={() => setActiveTab("bos")}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
               activeTab === "bos"
-                ? "bg-purple-600 text-white shadow-md shadow-purple-600/30"
-                : "text-slate-400 hover:text-white bg-slate-900/60 border border-slate-800"
+                ? "bg-[#423A8E] text-white shadow-md shadow-purple-600/30"
+                : "text-slate-500 hover:text-[#1e2432] bg-slate-50 border border-slate-200"
             }`}
           >
             <span>📋 Board of Studies (BoS) & Curriculum Revisions</span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] bg-black/30 text-purple-200">
+            <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#423A8E]/10 text-[#423A8E]">
               {revisions.length}
             </span>
           </button>
         </div>
 
         {error && (
-          <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold">
+          <div className="p-4 rounded-2xl bg-[#DC3545]/10 border border-[#DC3545]/30 text-[#DC3545] text-xs font-bold">
             {error}
           </div>
         )}
@@ -343,15 +343,15 @@ export default function GeneralCqiPage() {
           <div className="space-y-6">
             {/* Filter Controls */}
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 bg-slate-900/80 p-1.5 rounded-2xl border border-slate-800 text-xs font-bold">
+              <div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded-2xl border border-slate-200 text-xs font-bold">
                 {["all", "draft", "approved", "rejected"].map((f) => (
                   <button
                     key={f}
                     onClick={() => setFilter(f)}
                     className={`px-3 py-1.5 rounded-xl capitalize transition-all ${
                       filter === f
-                        ? "bg-purple-600 text-white shadow-md"
-                        : "text-slate-400 hover:text-white"
+                        ? "bg-[#423A8E] text-white shadow-md"
+                        : "text-slate-500 hover:text-[#1e2432]"
                     }`}
                   >
                     {f}
@@ -368,18 +368,18 @@ export default function GeneralCqiPage() {
                 ))}
               </div>
             ) : filteredActions.length === 0 ? (
-              <div className="glass-panel p-8 rounded-3xl border border-slate-800 text-center space-y-4 max-w-lg mx-auto">
-                <div className="w-16 h-16 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-3xl mx-auto">
+              <div className="glass-panel p-8 rounded-3xl border border-slate-200 text-center space-y-4 max-w-lg mx-auto">
+                <div className="w-16 h-16 rounded-2xl bg-[#423A8E]/10 border border-[#423A8E]/30 flex items-center justify-center text-3xl mx-auto">
                   🤖
                 </div>
-                <h3 className="text-lg font-bold text-white">No CQI Action Plans Generated Yet</h3>
-                <p className="text-xs text-slate-400">
+                <h3 className="text-lg font-bold text-[#1e2432]">No CQI Action Plans Generated Yet</h3>
+                <p className="text-xs text-slate-500">
                   Click &quot;Run AI CQI Engine&quot; above to analyze low-performing Course Outcomes and generate remedial action recommendations.
                 </p>
                 <button
                   onClick={runAnalysis}
                   disabled={busy}
-                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 text-white shadow-md"
+                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#423A8E] text-white shadow-md"
                 >
                   {busy ? "Running Analysis..." : "⚡ Run AI CQI Engine"}
                 </button>
@@ -404,15 +404,15 @@ export default function GeneralCqiPage() {
           <div className="space-y-6">
             {/* Filter Bar */}
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-2 bg-slate-900/80 p-1.5 rounded-2xl border border-slate-800 text-xs font-bold">
+              <div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded-2xl border border-slate-200 text-xs font-bold">
                 {["all", "proposed", "bos_approved", "academic_council_ratified", "implemented"].map((s) => (
                   <button
                     key={s}
                     onClick={() => setBosStatusFilter(s)}
                     className={`px-3 py-1.5 rounded-xl uppercase text-[10px] tracking-wider transition-all ${
                       bosStatusFilter === s
-                        ? "bg-purple-600 text-white shadow-md"
-                        : "text-slate-400 hover:text-white"
+                        ? "bg-[#423A8E] text-white shadow-md"
+                        : "text-slate-500 hover:text-[#1e2432]"
                     }`}
                   >
                     {s.replace(/_/g, " ")}
@@ -424,7 +424,7 @@ export default function GeneralCqiPage() {
                 <select
                   value={bosCourseFilter}
                   onChange={(e) => setBosCourseFilter(e.target.value)}
-                  className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold text-slate-300 focus:outline-none"
+                  className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none"
                 >
                   <option value="all">All Courses</option>
                   {courses.map((c) => (
@@ -436,7 +436,7 @@ export default function GeneralCqiPage() {
 
                 <button
                   onClick={() => setIsBosModalOpen(true)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white hover:bg-purple-500 shadow-md transition-all flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-[#423A8E] text-white hover:bg-[#352e75] shadow-md transition-all flex items-center gap-1.5"
                 >
                   + Log BoS Decision
                 </button>
@@ -445,17 +445,17 @@ export default function GeneralCqiPage() {
 
             {/* Revisions List */}
             {filteredRevisions.length === 0 ? (
-              <div className="glass-panel p-8 rounded-3xl border border-slate-800 text-center space-y-4 max-w-lg mx-auto">
-                <div className="w-16 h-16 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-3xl mx-auto">
+              <div className="glass-panel p-8 rounded-3xl border border-slate-200 text-center space-y-4 max-w-lg mx-auto">
+                <div className="w-16 h-16 rounded-2xl bg-[#423A8E]/10 border border-[#423A8E]/30 flex items-center justify-center text-3xl mx-auto">
                   📋
                 </div>
-                <h3 className="text-lg font-bold text-white">No BoS Curriculum Revisions Logged</h3>
-                <p className="text-xs text-slate-400">
+                <h3 className="text-lg font-bold text-[#1e2432]">No BoS Curriculum Revisions Logged</h3>
+                <p className="text-xs text-slate-500">
                   Track Board of Studies decisions, syllabus updates, and pedagogical changes triggered by outcome attainment gap findings.
                 </p>
                 <button
                   onClick={() => setIsBosModalOpen(true)}
-                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 text-white shadow-md"
+                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#423A8E] text-white shadow-md"
                 >
                   + Log First BoS Recommendation
                 </button>
@@ -464,22 +464,22 @@ export default function GeneralCqiPage() {
               <div className="space-y-4">
                 {filteredRevisions.map((rev) => {
                   const statusColors: Record<string, string> = {
-                    PROPOSED: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-                    BOS_APPROVED: "bg-blue-500/15 text-blue-300 border-blue-500/30",
-                    ACADEMIC_COUNCIL_RATIFIED: "bg-purple-500/15 text-purple-300 border-purple-500/30",
-                    IMPLEMENTED: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+                    PROPOSED: "bg-amber-500/15 text-amber-700 border-amber-500/30",
+                    BOS_APPROVED: "bg-[#0D6EFD]/10 text-[#0D6EFD] border-blue-500/30",
+                    ACADEMIC_COUNCIL_RATIFIED: "bg-[#423A8E]/10 text-[#423A8E] border-[#423A8E]/30",
+                    IMPLEMENTED: "bg-[#198754]/10 text-[#198754] border-[#198754]/30",
                   };
-                  const badge = statusColors[rev.status] || "bg-slate-800 text-slate-300 border-slate-700";
+                  const badge = statusColors[rev.status] || "bg-slate-100 text-slate-700 border-slate-300";
 
                   return (
-                    <div key={rev.id} className="glass-card rounded-2xl p-6 border border-slate-800 space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                    <div key={rev.id} className="glass-card rounded-2xl p-6 border border-slate-200 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
                         <div className="flex items-center gap-3">
-                          <span className="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-mono font-bold text-xs">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#423A8E]/10 text-[#423A8E] border border-[#423A8E]/30 font-mono font-bold text-xs">
                             {rev.meeting_no} ({rev.meeting_date})
                           </span>
                           {rev.course_code && (
-                            <span className="px-2.5 py-1 rounded-lg bg-purple-500/15 text-purple-300 border border-purple-500/30 font-bold text-xs">
+                            <span className="px-2.5 py-1 rounded-lg bg-[#423A8E]/10 text-[#423A8E] border border-[#423A8E]/30 font-bold text-xs">
                               {rev.course_code}
                             </span>
                           )}
@@ -489,10 +489,10 @@ export default function GeneralCqiPage() {
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-mono text-slate-400">
-                            Effective: <strong className="text-slate-200">{rev.effective_term}</strong>
+                          <span className="text-[11px] font-mono text-slate-500">
+                            Effective: <strong className="text-slate-800">{rev.effective_term}</strong>
                           </span>
-                          <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-slate-400">
+                          <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-slate-500">
                             {rev.revision_type}
                           </span>
                         </div>
@@ -500,17 +500,17 @@ export default function GeneralCqiPage() {
 
                       {/* Attainment Trigger Banner */}
                       {rev.cqi_target_code && (
-                        <div className="p-3 rounded-xl bg-purple-950/30 border border-purple-800/40 flex items-center justify-between text-xs">
+                        <div className="p-3 rounded-xl bg-[#423A8E]/10 border border-[#423A8E]/30 flex items-center justify-between text-xs">
                           <div className="flex items-center gap-2">
-                            <span className="text-purple-400 font-bold">🎯 Triggered by Attainment Shortfall:</span>
-                            <span className="font-mono font-extrabold text-white">{rev.cqi_target_code}</span>
+                            <span className="text-[#423A8E] font-bold">🎯 Triggered by Attainment Shortfall:</span>
+                            <span className="font-mono font-extrabold text-[#1e2432]">{rev.cqi_target_code}</span>
                             {rev.cqi_gap_observed !== null && rev.cqi_gap_target !== null && (
-                              <span className="text-rose-300 font-mono">
+                              <span className="text-[#DC3545] font-mono">
                                 (Observed L{rev.cqi_gap_observed.toFixed(2)} vs Target L{rev.cqi_gap_target.toFixed(2)})
                               </span>
                             )}
                           </div>
-                          <span className="text-[10px] font-semibold text-purple-300 uppercase">
+                          <span className="text-[10px] font-semibold text-[#423A8E] uppercase">
                             Direct Outcome Attainment Linkage
                           </span>
                         </div>
@@ -518,28 +518,28 @@ export default function GeneralCqiPage() {
 
                       {/* Agenda */}
                       <div>
-                        <h4 className="text-sm font-bold text-white mb-1">{rev.agenda_item}</h4>
+                        <h4 className="text-sm font-bold text-[#1e2432] mb-1">{rev.agenda_item}</h4>
                       </div>
 
                       {/* Recommendation & Action Taken */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                        <div className="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800/80 space-y-1">
-                          <p className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">
+                        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                          <p className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
                             BoS Committee Recommendation
                           </p>
-                          <p className="text-slate-200 leading-relaxed">{rev.recommendation}</p>
+                          <p className="text-slate-800 leading-relaxed">{rev.recommendation}</p>
                         </div>
 
-                        <div className="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800/80 space-y-1">
-                          <p className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">
+                        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                          <p className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
                             Syllabus / Action Taken
                           </p>
-                          <p className="text-emerald-300/90 leading-relaxed">{rev.action_taken}</p>
+                          <p className="text-[#198754]/90 leading-relaxed">{rev.action_taken}</p>
                         </div>
                       </div>
 
                       {/* Status Transition Action Buttons */}
-                      <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-3 text-xs">
+                      <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-3 text-xs">
                         <span className="text-[11px] text-slate-500 font-semibold">
                           Workflow Transition:
                         </span>
@@ -548,7 +548,7 @@ export default function GeneralCqiPage() {
                           {rev.status === "PROPOSED" && (
                             <button
                               onClick={() => handleUpdateBosStatus(rev.id, "BOS_APPROVED")}
-                              className="px-3 py-1 rounded-xl text-xs font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/30 hover:bg-blue-600/30 transition-all"
+                              className="px-3 py-1 rounded-xl text-xs font-semibold bg-[#0D6EFD]/10 text-[#0D6EFD] border border-blue-500/30 hover:bg-blue-600/30 transition-all"
                             >
                               ✓ Approve at BoS
                             </button>
@@ -556,7 +556,7 @@ export default function GeneralCqiPage() {
                           {rev.status === "BOS_APPROVED" && (
                             <button
                               onClick={() => handleUpdateBosStatus(rev.id, "ACADEMIC_COUNCIL_RATIFIED")}
-                              className="px-3 py-1 rounded-xl text-xs font-semibold bg-purple-600/20 text-purple-300 border border-purple-500/30 hover:bg-purple-600/30 transition-all"
+                              className="px-3 py-1 rounded-xl text-xs font-semibold bg-[#423A8E]/10 text-[#423A8E] border border-[#423A8E]/30 hover:bg-[#423A8E]/20 transition-all"
                             >
                               ✓ Ratify (Academic Council)
                             </button>
@@ -564,7 +564,7 @@ export default function GeneralCqiPage() {
                           {rev.status !== "IMPLEMENTED" && (
                             <button
                               onClick={() => handleUpdateBosStatus(rev.id, "IMPLEMENTED")}
-                              className="px-3 py-1 rounded-xl text-xs font-semibold bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30 transition-all"
+                              className="px-3 py-1 rounded-xl text-xs font-semibold bg-[#198754]/10 text-[#198754] border border-[#198754]/30 hover:bg-emerald-600/30 transition-all"
                             >
                               🚀 Mark Implemented in Syllabus
                             </button>
@@ -581,16 +581,16 @@ export default function GeneralCqiPage() {
 
         {/* Modal: Escalate CQI to BoS */}
         {isEscalateModalOpen && targetCqiAction && (
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="glass-panel max-w-lg w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-5">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="fixed inset-0 bg-slate-50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-lg w-full p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-5">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                 <div>
-                  <h3 className="text-base font-bold text-white">Escalate Attainment Gap to BoS</h3>
-                  <p className="text-xs text-slate-400">
+                  <h3 className="text-base font-bold text-[#1e2432]">Escalate Attainment Gap to BoS</h3>
+                  <p className="text-xs text-slate-500">
                     Target: {targetCqiAction.target_code} (Observed: {targetCqiAction.observed_level.toFixed(2)} vs Target: {targetCqiAction.target_level.toFixed(2)})
                   </p>
                 </div>
-                <button onClick={() => setIsEscalateModalOpen(false)} className="text-slate-400 hover:text-white font-bold">
+                <button onClick={() => setIsEscalateModalOpen(false)} className="text-slate-500 hover:text-[#1e2432] font-bold">
                   ✕
                 </button>
               </div>
@@ -598,45 +598,45 @@ export default function GeneralCqiPage() {
               <form onSubmit={handleEscalateSubmit} className="space-y-4 text-xs">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">BoS Meeting No</label>
+                    <label className="block font-semibold text-slate-700 mb-1">BoS Meeting No</label>
                     <input
                       type="text"
                       required
                       value={escalateForm.meeting_no}
                       onChange={(e) => setEscalateForm({ ...escalateForm, meeting_no: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432] font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Meeting Date</label>
+                    <label className="block font-semibold text-slate-700 mb-1">Meeting Date</label>
                     <input
                       type="date"
                       required
                       value={escalateForm.meeting_date}
                       onChange={(e) => setEscalateForm({ ...escalateForm, meeting_date: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Agenda Item Title</label>
+                  <label className="block font-semibold text-slate-700 mb-1">Agenda Item Title</label>
                   <input
                     type="text"
                     required
                     value={escalateForm.agenda_item}
                     onChange={(e) => setEscalateForm({ ...escalateForm, agenda_item: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432]"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Revision Type</label>
+                    <label className="block font-semibold text-slate-700 mb-1">Revision Type</label>
                     <select
                       value={escalateForm.revision_type}
                       onChange={(e) => setEscalateForm({ ...escalateForm, revision_type: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432]"
                     >
                       <option value="Syllabus Content Addition">Syllabus Content Addition</option>
                       <option value="Bloom Level Realignment">Bloom Level Realignment</option>
@@ -647,36 +647,36 @@ export default function GeneralCqiPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Effective Term</label>
+                    <label className="block font-semibold text-slate-700 mb-1">Effective Term</label>
                     <input
                       type="text"
                       required
                       value={escalateForm.effective_term}
                       onChange={(e) => setEscalateForm({ ...escalateForm, effective_term: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432] font-mono"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">BoS Committee Recommendation</label>
+                  <label className="block font-semibold text-slate-700 mb-1">BoS Committee Recommendation</label>
                   <textarea
                     required
                     rows={2}
                     value={escalateForm.recommendation}
                     onChange={(e) => setEscalateForm({ ...escalateForm, recommendation: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432]"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Curriculum / Syllabus Action Taken</label>
+                  <label className="block font-semibold text-slate-700 mb-1">Curriculum / Syllabus Action Taken</label>
                   <textarea
                     required
                     rows={2}
                     value={escalateForm.action_taken}
                     onChange={(e) => setEscalateForm({ ...escalateForm, action_taken: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432]"
                   />
                 </div>
 
@@ -684,13 +684,13 @@ export default function GeneralCqiPage() {
                   <button
                     type="button"
                     onClick={() => setIsEscalateModalOpen(false)}
-                    className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700"
+                    className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl font-bold bg-purple-600 text-white hover:bg-purple-500 shadow-md"
+                    className="px-5 py-2 rounded-xl font-bold bg-[#423A8E] text-white hover:bg-[#352e75] shadow-md"
                   >
                     Log to BoS Register
                   </button>
@@ -702,22 +702,22 @@ export default function GeneralCqiPage() {
 
         {/* Modal: New Manual BoS Revision */}
         {isBosModalOpen && (
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="glass-panel max-w-lg w-full p-6 rounded-3xl border border-slate-800 shadow-2xl space-y-5">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 className="text-base font-bold text-white">Record BoS Curriculum Revision Decision</h3>
-                <button onClick={() => setIsBosModalOpen(false)} className="text-slate-400 hover:text-white font-bold">
+          <div className="fixed inset-0 bg-slate-50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-lg w-full p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-5">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h3 className="text-base font-bold text-[#1e2432]">Record BoS Curriculum Revision Decision</h3>
+                <button onClick={() => setIsBosModalOpen(false)} className="text-slate-500 hover:text-[#1e2432] font-bold">
                   ✕
                 </button>
               </div>
 
               <form onSubmit={handleCreateBosSubmit} className="space-y-4 text-xs">
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Target Course (Optional)</label>
+                  <label className="block font-semibold text-slate-700 mb-1">Target Course (Optional)</label>
                   <select
                     value={bosForm.course_id}
                     onChange={(e) => setBosForm({ ...bosForm, course_id: e.target.value === "" ? "" : Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432]"
                   >
                     <option value="">-- General Program Level / Select Course --</option>
                     {courses.map((c) => (
@@ -730,47 +730,47 @@ export default function GeneralCqiPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">BoS Meeting No</label>
+                    <label className="block font-semibold text-slate-700 mb-1">BoS Meeting No</label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. BoS-2026-02"
                       value={bosForm.meeting_no}
                       onChange={(e) => setBosForm({ ...bosForm, meeting_no: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432] font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Meeting Date</label>
+                    <label className="block font-semibold text-slate-700 mb-1">Meeting Date</label>
                     <input
                       type="date"
                       required
                       value={bosForm.meeting_date}
                       onChange={(e) => setBosForm({ ...bosForm, meeting_date: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Agenda Item Title</label>
+                  <label className="block font-semibold text-slate-700 mb-1">Agenda Item Title</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. Syllabus restructuring for dynamic programming"
                     value={bosForm.agenda_item}
                     onChange={(e) => setBosForm({ ...bosForm, agenda_item: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432]"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Revision Type</label>
+                    <label className="block font-semibold text-slate-700 mb-1">Revision Type</label>
                     <select
                       value={bosForm.revision_type}
                       onChange={(e) => setBosForm({ ...bosForm, revision_type: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432]"
                     >
                       <option value="Syllabus Content Addition">Syllabus Content Addition</option>
                       <option value="Bloom Level Realignment">Bloom Level Realignment</option>
@@ -781,38 +781,38 @@ export default function GeneralCqiPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Effective Term</label>
+                    <label className="block font-semibold text-slate-700 mb-1">Effective Term</label>
                     <input
                       type="text"
                       required
                       value={bosForm.effective_term}
                       onChange={(e) => setBosForm({ ...bosForm, effective_term: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432] font-mono"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">BoS Committee Recommendation</label>
+                  <label className="block font-semibold text-slate-700 mb-1">BoS Committee Recommendation</label>
                   <textarea
                     required
                     rows={2}
                     placeholder="Enter formal BoS resolution and committee advice..."
                     value={bosForm.recommendation}
                     onChange={(e) => setBosForm({ ...bosForm, recommendation: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432]"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Curriculum / Syllabus Action Taken</label>
+                  <label className="block font-semibold text-slate-700 mb-1">Curriculum / Syllabus Action Taken</label>
                   <textarea
                     required
                     rows={2}
                     placeholder="Detailed syllabus updates, unit modifications, or lab exercise inclusions..."
                     value={bosForm.action_taken}
                     onChange={(e) => setBosForm({ ...bosForm, action_taken: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432]"
                   />
                 </div>
 
@@ -820,13 +820,13 @@ export default function GeneralCqiPage() {
                   <button
                     type="button"
                     onClick={() => setIsBosModalOpen(false)}
-                    className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700"
+                    className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl font-bold bg-purple-600 text-white hover:bg-purple-500 shadow-md"
+                    className="px-5 py-2 rounded-xl font-bold bg-[#423A8E] text-white hover:bg-[#352e75] shadow-md"
                   >
                     Save BoS Record
                   </button>
