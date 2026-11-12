@@ -68,6 +68,7 @@ export function FormulaConfigPanel({
   onSaved?: (saved: FormulaConfigValues) => void;
 }) {
   const [cfg, setCfg] = useState<FormulaConfigValues>(DEFAULT_FORMULA_CONFIG);
+  const [configSource, setConfigSource] = useState<"regulation_override" | "college_default" | "system_default">("system_default");
   const [presets, setPresets] = useState<FormulaPreset[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -86,6 +87,7 @@ export function FormulaConfigPanel({
         api.me().catch(() => null),
       ]);
       setCfg({ ...DEFAULT_FORMULA_CONFIG, ...loadedCfg });
+      setConfigSource(loadedCfg?.config_source || "system_default");
       setPresets(Array.isArray(loadedPresets) ? loadedPresets : []);
       if (me?.role && me.role.toLowerCase() !== "iqac" && me.role.toLowerCase() !== "super_admin") {
         setCanEdit(false);
@@ -103,38 +105,90 @@ export function FormulaConfigPanel({
     loadConfig();
   }, [loadConfig]);
 
+  function validateConfig(): boolean {
+    if (cfg.l1_min > cfg.l2_min || cfg.l2_min > cfg.l3_min) {
+      setError("Band thresholds must satisfy Level 1 Min <= Level 2 Min <= Level 3 Min.");
+      return false;
+    }
+    if (cfg.internal_weight + cfg.external_weight <= 0) {
+      setError("Internal + External weight must be greater than 0.");
+      return false;
+    }
+    if (cfg.po_direct_weight + cfg.po_indirect_weight <= 0) {
+      setError("Direct + Indirect weight must be greater than 0.");
+      return false;
+    }
+    if (cfg.indirect_min_rating > cfg.indirect_likert_max) {
+      setError("Minimum positive rating cannot exceed Likert scale max.");
+      return false;
+    }
+    return true;
+  }
+
+  function cleanPayload(): Record<string, unknown> {
+    const rest: Record<string, unknown> = { ...cfg };
+    delete rest.config_source;
+    delete rest.regulation_id;
+    return rest;
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!regulationId) return;
     setError("");
     setToast("");
-
-    if (cfg.l1_min > cfg.l2_min || cfg.l2_min > cfg.l3_min) {
-      setError("Band thresholds must satisfy Level 1 Min <= Level 2 Min <= Level 3 Min.");
-      return;
-    }
-    if (cfg.internal_weight + cfg.external_weight <= 0) {
-      setError("Internal + External weight must be greater than 0.");
-      return;
-    }
-    if (cfg.po_direct_weight + cfg.po_indirect_weight <= 0) {
-      setError("Direct + Indirect weight must be greater than 0.");
-      return;
-    }
-    if (cfg.indirect_min_rating > cfg.indirect_likert_max) {
-      setError("Minimum positive rating cannot exceed Likert scale max.");
-      return;
-    }
+    if (!validateConfig()) return;
 
     setSaving(true);
     try {
-      const saved = await api.saveAttainmentConfig(regulationId, cfg);
+      const saved = await api.saveAttainmentConfig(regulationId, cleanPayload());
       const merged = { ...DEFAULT_FORMULA_CONFIG, ...saved };
       setCfg(merged);
-      setToast("Attainment formulas saved! All CO, PO/PSO & PEO calculations updated.");
+      setConfigSource(saved?.config_source || "regulation_override");
+      setToast("Attainment formulas saved for this regulation! All CO, PO/PSO & PEO calculations updated.");
       onSaved?.(merged);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Only IQAC can update formula configurations");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSaveCollegeDefault() {
+    if (!api.saveDefaultAttainmentConfig) return;
+    setError("");
+    setToast("");
+    if (!validateConfig()) return;
+
+    setSaving(true);
+    try {
+      await api.saveDefaultAttainmentConfig(cleanPayload());
+      await loadConfig();
+      setToast(
+        "Saved as College Default! Every uncustomized regulation on this campus now inherits this formula."
+      );
+      onSaved?.(cfg);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Only IQAC can update college default formulas");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleRevertToCollegeDefault() {
+    if (!regulationId || !api.deleteAttainmentConfigOverride) return;
+    setError("");
+    setToast("");
+    setSaving(true);
+    try {
+      const inherited = await api.deleteAttainmentConfigOverride(regulationId);
+      const merged = { ...DEFAULT_FORMULA_CONFIG, ...inherited };
+      setCfg(merged);
+      setConfigSource(inherited?.config_source || "college_default");
+      setToast("Removed per-regulation override — now inheriting College Default formula.");
+      onSaved?.(merged);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to revert to college default");
     } finally {
       setSaving(false);
     }
@@ -184,11 +238,26 @@ export function FormulaConfigPanel({
       <div className="glass-panel p-6 rounded-3xl border border-slate-200 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
-            <h2 className="text-lg font-extrabold text-[#1e2432] flex items-center gap-2">
+            <h2 className="text-lg font-extrabold text-[#1e2432] flex flex-wrap items-center gap-2">
               <span>⚙️</span> Dynamic Attainment Formula Configurator
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                  configSource === "regulation_override"
+                    ? "bg-amber-500/15 text-amber-800 border-amber-500/30"
+                    : configSource === "college_default"
+                    ? "bg-emerald-500/15 text-emerald-800 border-emerald-500/30"
+                    : "bg-slate-100 text-slate-600 border-slate-300"
+                }`}
+              >
+                {configSource === "regulation_override"
+                  ? "Custom Override (Only This Regulation)"
+                  : configSource === "college_default"
+                  ? "Inheriting College Default"
+                  : "Standard System Default"}
+              </span>
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Customize Direct CO, CIE/SEE, PO/PSO Rollup, and Indirect Survey formulas per regulation — or reset to the Standard Default anytime.
+              Use one shared formula via College Default, or customize specific regulations/batches independently without affecting other streams.
             </p>
           </div>
 
@@ -582,13 +651,31 @@ export function FormulaConfigPanel({
 
       {/* Save Footer */}
       {canEdit && !loading && (
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-wrap justify-end gap-3">
           <button
             type="button"
             onClick={handleResetDefault}
-            className="px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300"
+            className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300"
           >
             ↺ Restore Standard Default
+          </button>
+          {configSource === "regulation_override" && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleRevertToCollegeDefault}
+              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 disabled:opacity-50"
+            >
+              ↩ Revert to College Default
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleSaveCollegeDefault}
+            className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm disabled:opacity-50"
+          >
+            🏛️ Save as College Default
           </button>
           <button
             type="submit"

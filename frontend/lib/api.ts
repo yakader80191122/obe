@@ -68,11 +68,17 @@ export const api = {
     }),
   deletePeo: (regId: number, peoId: number) =>
     req(`/regulations/${regId}/peos/${peoId}`, { method: "DELETE" }),
-  loadPeoTemplate: (regId: number, level?: string) =>
+  loadPeoTemplate: (regId: number, level?: string, stream?: string) =>
     req(`/regulations/${regId}/peos/template`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ level }),
+      body: JSON.stringify({ level, stream }),
+    }),
+  generatePeosAi: (regId: number, body?: { stream?: string; guidance?: string }) =>
+    req(`/regulations/${regId}/peos/ai-generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body || {}),
     }),
   getRegulationMissions: (regId: number) => req(`/regulations/${regId}/missions`),
   getPeoMissionMap: (regId: number) => req(`/regulations/${regId}/peo-mission-map`),
@@ -99,11 +105,17 @@ export const api = {
     }),
   deletePo: (regId: number, poId: number) =>
     req(`/regulations/${regId}/pos/${poId}`, { method: "DELETE" }),
-  loadPoTemplate: (regId: number, level?: string) =>
+  loadPoTemplate: (regId: number, level?: string, stream?: string) =>
     req(`/regulations/${regId}/pos/template`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ level }),
+      body: JSON.stringify({ level, stream }),
+    }),
+  generatePosAi: (regId: number, body?: { stream?: string; guidance?: string }) =>
+    req(`/regulations/${regId}/pos/ai-generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body || {}),
     }),
   listPsos: (regId: number) => req(`/regulations/${regId}/psos`),
   createPso: (regId: number, code: string, statement: string) =>
@@ -120,11 +132,17 @@ export const api = {
     }),
   deletePso: (regId: number, psoId: number) =>
     req(`/regulations/${regId}/psos/${psoId}`, { method: "DELETE" }),
-  loadPsoTemplate: (regId: number, level?: string) =>
+  loadPsoTemplate: (regId: number, level?: string, stream?: string) =>
     req(`/regulations/${regId}/psos/template`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ level }),
+      body: JSON.stringify({ level, stream }),
+    }),
+  generatePsosAi: (regId: number, body?: { stream?: string; guidance?: string }) =>
+    req(`/regulations/${regId}/psos/ai-generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body || {}),
     }),
   listPoPeoMap: (regId: number) => req(`/regulations/${regId}/po-peo-map`),
   mapPoPeo: (regId: number, poId: number, peoId: number) =>
@@ -139,13 +157,25 @@ export const api = {
     req(`/regulations/${regId}/po-peo-map/auto`, {
       method: "POST",
     }),
+  aiAlignPoPeo: (regId: number) =>
+    req(`/regulations/${regId}/po-peo-map/ai-align`, {
+      method: "POST",
+    }),
   listCourses: (regId: number) => req(`/regulations/${regId}/courses`),
   getCourse: (courseId: number) => req(`/courses/${courseId}`),
   createCourse: (regId: number, c: {
-    code: string; title: string; credits: number; part: string; semester: number;
+    code: string; title: string; credits: number; part: string; semester: number; syllabus?: string | null;
   }) =>
     req(`/regulations/${regId}/courses`, {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(c),
+    }),
+  updateCourse: (courseId: number, c: {
+    title?: string; credits?: number; part?: string; semester?: number; syllabus?: string | null;
+  }) =>
+    req(`/courses/${courseId}`, {
+      method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(c),
     }),
@@ -249,6 +279,13 @@ export const api = {
     req(`/courses/${courseId}/attainment${term ? `?term=${term}` : ""}`),
   getPoAttainment: (regId: number) => req(`/regulations/${regId}/attainment/po`),
   getAttainmentFormulaPresets: () => req("/attainment/formula-presets"),
+  getDefaultAttainmentConfig: () => req("/attainment/default-config"),
+  saveDefaultAttainmentConfig: (cfg: Record<string, unknown>) =>
+    req("/attainment/default-config", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cfg),
+    }),
   getAttainmentConfig: (regId: number) => req(`/regulations/${regId}/attainment-config`),
   saveAttainmentConfig: (regId: number, cfg: Record<string, unknown>) =>
     req(`/regulations/${regId}/attainment-config`, {
@@ -256,6 +293,8 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(cfg),
     }),
+  deleteAttainmentConfigOverride: (regId: number) =>
+    req(`/regulations/${regId}/attainment-config`, { method: "DELETE" }),
   runCqi: (regId: number, term: string) =>
     req(`/regulations/${regId}/cqi/run`, {
       method: "POST",

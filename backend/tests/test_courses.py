@@ -77,3 +77,61 @@ async def test_faculty_can_create_co(client, seed, reg1, session_factory):
     co = await client.post(f"/courses/{cid}/cos",
                            json={"code": "CO1", "statement": "x", "bloom": "k2"})
     assert co.status_code == 201, co.text
+
+
+async def test_same_course_code_allowed_across_semesters_with_different_syllabus(client, seed, reg1):
+    await _login(client, seed["iqac1"])
+    reg = reg1["regulation"]
+
+    r_sem1 = await client.post(
+        f"/regulations/{reg}/courses",
+        json={
+            "code": "GE26101",
+            "title": "Applied Mathematics",
+            "credits": 4,
+            "part": "part_iii",
+            "semester": 1,
+            "syllabus": "Unit I: Matrices; Unit II: Differential Calculus",
+        },
+    )
+    assert r_sem1.status_code == 201, r_sem1.text
+    assert r_sem1.json()["syllabus"] == "Unit I: Matrices; Unit II: Differential Calculus"
+
+    # Same code + same regulation in Semester 3 with different inside topics MUST succeed
+    r_sem3 = await client.post(
+        f"/regulations/{reg}/courses",
+        json={
+            "code": "GE26101",
+            "title": "Applied Mathematics",
+            "credits": 4,
+            "part": "part_iii",
+            "semester": 3,
+            "syllabus": "Unit I: Transforms & PDE; Unit II: Probability & Random Processes",
+        },
+    )
+    assert r_sem3.status_code == 201, r_sem3.text
+    assert r_sem3.json()["id"] != r_sem1.json()["id"]
+    assert r_sem3.json()["semester"] == 3
+    assert "Transforms" in r_sem3.json()["syllabus"]
+
+    # Duplicate code + SAME semester must be rejected cleanly with 409 Conflict
+    r_dup = await client.post(
+        f"/regulations/{reg}/courses",
+        json={
+            "code": "GE26101",
+            "title": "Duplicate",
+            "credits": 4,
+            "part": "part_iii",
+            "semester": 1,
+        },
+    )
+    assert r_dup.status_code == 409
+
+    # PATCH updates syllabus topics on a specific semester offering without affecting the other
+    r_patch = await client.patch(
+        f"/courses/{r_sem3.json()['id']}",
+        json={"syllabus": "Unit I: Fourier Transforms; Unit II: Queueing Theory"},
+    )
+    assert r_patch.status_code == 200, r_patch.text
+    assert "Queueing Theory" in r_patch.json()["syllabus"]
+    assert "Matrices" in (await client.get(f"/courses/{r_sem1.json()['id']}")).json()["syllabus"]

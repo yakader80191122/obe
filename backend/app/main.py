@@ -98,11 +98,17 @@ async def ensure_sqlite_schema_up_to_date(session) -> None:
             if prog_cols and "duration_years" not in prog_cols:
                 await session.execute(text("ALTER TABLE programs ADD COLUMN duration_years INTEGER"))
 
+            res_crs = await session.execute(text("PRAGMA table_info(courses)"))
+            crs_cols = [r[1] for r in res_crs.fetchall()]
+            if crs_cols and "syllabus" not in crs_cols:
+                await session.execute(text("ALTER TABLE courses ADD COLUMN syllabus TEXT"))
+
             await session.commit()
         elif engine.dialect.name == "postgresql":
             from sqlalchemy import text
             pg_alters = [
-                "ALTER TABLE IF EXISTS colleges ADD COLUMN IF NOT EXISTS logo_url VARCHAR",
+                "ALTER TABLE IF EXISTS colleges ADD COLUMN IF NOT EXISTS logo_url TEXT",
+                "ALTER TABLE IF EXISTS colleges ALTER COLUMN logo_url TYPE TEXT",
                 "ALTER TABLE IF EXISTS colleges ADD COLUMN IF NOT EXISTS primary_color VARCHAR",
                 "ALTER TABLE IF EXISTS colleges ADD COLUMN IF NOT EXISTS vision TEXT",
                 "ALTER TABLE IF EXISTS colleges ADD COLUMN IF NOT EXISTS mission TEXT",
@@ -128,6 +134,9 @@ async def ensure_sqlite_schema_up_to_date(session) -> None:
                 "ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS net_set_qualified BOOLEAN NOT NULL DEFAULT false",
                 "ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS bed_ctet_qualified BOOLEAN NOT NULL DEFAULT false",
                 "ALTER TABLE IF EXISTS programs ADD COLUMN IF NOT EXISTS duration_years INTEGER",
+                "ALTER TABLE IF EXISTS courses ADD COLUMN IF NOT EXISTS syllabus TEXT",
+                "ALTER TABLE IF EXISTS courses DROP CONSTRAINT IF EXISTS uq_course_reg_code",
+                "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'uq_course_reg_code_sem') THEN ALTER TABLE courses ADD CONSTRAINT uq_course_reg_code_sem UNIQUE (regulation_id, code, semester); END IF; END $$;",
             ]
             for ddl in pg_alters:
                 await session.execute(text(ddl))
@@ -150,48 +159,49 @@ async def seed_super_admin() -> None:
             existing.password_hash = hash_password(s.super_admin_password)
             existing.is_active = True
 
-        # Check if College exists
-        from app.models import College
+        if s.is_dev:
+            # Check if College exists (demo seeding runs only in dev/test/local environments)
+            from app.models import College
 
-        col = (await session.execute(select(College).where(College.code == "ALPHA"))).scalar_one_or_none()
-        if col is None:
-            col = College(
-                name="Alpha College of Engineering",
-                code="ALPHA",
-                vision="To be a premier institution of academic excellence, fostering innovation, ethics, and global technological leadership.",
-                mission="Provide rigorous outcome-based education, conduct high-impact research, and nurture ethical professionals serving societal needs.",
-            )
-            session.add(col)
-            await session.flush()
+            col = (await session.execute(select(College).where(College.code == "ALPHA"))).scalar_one_or_none()
+            if col is None:
+                col = College(
+                    name="Alpha College of Engineering",
+                    code="ALPHA",
+                    vision="To be a premier institution of academic excellence, fostering innovation, ethics, and global technological leadership.",
+                    mission="Provide rigorous outcome-based education, conduct high-impact research, and nurture ethical professionals serving societal needs.",
+                )
+                session.add(col)
+                await session.flush()
 
-        # Seed/Update iqac@obe.com with password 'iq'
-        iqac_obe = (await session.execute(select(User).where(User.email == "iqac@obe.com"))).scalar_one_or_none()
-        if iqac_obe is None:
-            session.add(User(
-                email="iqac@obe.com",
-                password_hash=hash_password("iq"),
-                role=Role.IQAC,
-                college_id=col.id,
-                is_active=True,
-            ))
-        else:
-            iqac_obe.password_hash = hash_password("iq")
-            iqac_obe.role = Role.IQAC
-            iqac_obe.college_id = col.id
-            iqac_obe.is_active = True
+            # Seed/Update iqac@obe.com with password 'iq'
+            iqac_obe = (await session.execute(select(User).where(User.email == "iqac@obe.com"))).scalar_one_or_none()
+            if iqac_obe is None:
+                session.add(User(
+                    email="iqac@obe.com",
+                    password_hash=hash_password("iq"),
+                    role=Role.IQAC,
+                    college_id=col.id,
+                    is_active=True,
+                ))
+            else:
+                iqac_obe.password_hash = hash_password("iq")
+                iqac_obe.role = Role.IQAC
+                iqac_obe.college_id = col.id
+                iqac_obe.is_active = True
 
-        # Also ensure standard faculty and hod accounts
-        u_hod = (await session.execute(select(User).where(User.email == "hod@alpha.edu"))).scalar_one_or_none()
-        if u_hod is None:
-            session.add(User(email="hod@alpha.edu", password_hash=hash_password("password123"), role=Role.HOD, college_id=col.id))
-        else:
-            u_hod.password_hash = hash_password("password123")
+            # Also ensure standard faculty and hod accounts
+            u_hod = (await session.execute(select(User).where(User.email == "hod@alpha.edu"))).scalar_one_or_none()
+            if u_hod is None:
+                session.add(User(email="hod@alpha.edu", password_hash=hash_password("password123"), role=Role.HOD, college_id=col.id))
+            else:
+                u_hod.password_hash = hash_password("password123")
 
-        u_fac = (await session.execute(select(User).where(User.email == "faculty@alpha.edu"))).scalar_one_or_none()
-        if u_fac is None:
-            session.add(User(email="faculty@alpha.edu", password_hash=hash_password("password123"), role=Role.FACULTY, college_id=col.id))
-        else:
-            u_fac.password_hash = hash_password("password123")
+            u_fac = (await session.execute(select(User).where(User.email == "faculty@alpha.edu"))).scalar_one_or_none()
+            if u_fac is None:
+                session.add(User(email="faculty@alpha.edu", password_hash=hash_password("password123"), role=Role.FACULTY, college_id=col.id))
+            else:
+                u_fac.password_hash = hash_password("password123")
 
         await session.commit()
 
@@ -210,12 +220,14 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    assert_secure_config(get_settings())
+    settings = get_settings()
+    assert_secure_config(settings)
     configure_logging()
     app = FastAPI(title="OBE Platform API", lifespan=lifespan)
+    allow_origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:3000"],
+        allow_origins=allow_origins or ["http://localhost:3000"],
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

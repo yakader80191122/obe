@@ -195,9 +195,11 @@ async def generate_remediation_plan(
         "Generate a structured remediation plan."
     )
 
+    from app.agent.co_generator import _clean_json
+
     try:
         raw_output, provider = await client.complete_json_raw(_SYSTEM_REMEDIATION_PROMPT, prompt)
-        parsed = json.loads(raw_output)
+        parsed = json.loads(_clean_json(raw_output))
         return {
             "course_id": course_id,
             "provider": provider,

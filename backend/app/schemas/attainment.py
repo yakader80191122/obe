@@ -38,7 +38,8 @@ class AttainmentConfigIn(BaseModel):
 
 class AttainmentConfigOut(AttainmentConfigIn):
     model_config = ConfigDict(from_attributes=True)
-    regulation_id: int
+    regulation_id: int | None = None
+    config_source: Literal["regulation_override", "college_default", "system_default"] = "system_default"
 
 
 class COAttainmentOut(BaseModel):

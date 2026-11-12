@@ -84,14 +84,33 @@ class RegulationMissionsOut(BaseModel):
 
 class LoadPEOTemplateIn(BaseModel):
     level: str | None = None
+    stream: str | None = None
 
 
 class LoadPOTemplateIn(BaseModel):
     level: str | None = None
+    stream: str | None = None
 
 
 class LoadPSOTemplateIn(BaseModel):
     level: str | None = None
+    stream: str | None = None
+
+
+class GenerateOutcomesAIIn(BaseModel):
+    stream: str | None = None
+    guidance: str | None = None
+
+
+class OutcomeAIDraftOut(BaseModel):
+    code: str
+    statement: str
+    rationale: str | None = None
+
+
+class OutcomeAIGenerateOut(BaseModel):
+    provider: str
+    items: list[OutcomeAIDraftOut]
 
 
 class GapAnalysisRequest(BaseModel):

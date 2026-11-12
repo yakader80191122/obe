@@ -85,3 +85,14 @@ async def test_super_admin_cannot_bootstrap_existing_email_cross_tenant(client, 
     })
     assert fail_resp.status_code == 409
 
+
+async def test_college_supports_long_base64_logo_url(client, seed):
+    await client.post("/auth/login", json={"email": seed["iqac1"], "password": "pw"})
+    long_logo = "data:image/png;base64," + ("A" * 2000)
+    r = await client.patch(
+        f"/colleges/{seed['c1']}",
+        json={"logo_url": long_logo, "primary_color": "#6366f1"},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["logo_url"] == long_logo
+

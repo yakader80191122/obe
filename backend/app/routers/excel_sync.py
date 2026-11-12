@@ -220,7 +220,7 @@ async def import_courses(
     for item in rows:
         existing = (await session.execute(
             scoped(select(Course), Course, tenant_id)
-            .where(Course.code == item["code"])
+            .where(Course.regulation_id == reg.id, Course.code == item["code"], Course.semester == 1)
         )).scalar_one_or_none()
 
         if existing:

@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_session
 from app.enums import Bloom, Role
 from app.models import CO, Course, Regulation
-from app.schemas.courses import COIn, COOut, CourseIn, CourseOut, LoadCOTemplateIn
+from app.schemas.courses import COIn, COOut, CourseIn, CourseOut, CourseUpdateIn, LoadCOTemplateIn
 from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
 
 router = APIRouter(tags=["courses"])
@@ -19,10 +19,65 @@ async def create_course(regulation_id: int, body: CourseIn,
                         session: AsyncSession = Depends(get_session),
                         _: object = Depends(_staff)) -> Course:
     await require_owned(session, Regulation, regulation_id, tenant_id)
-    course = Course(regulation_id=regulation_id, code=body.code, title=body.title,
-                    credits=body.credits, part=body.part, semester=body.semester,
-                    tenant_id=tenant_id)
+    norm_code = body.code.strip().upper()
+    existing = (await session.execute(
+        scoped(select(Course), Course, tenant_id).where(
+            Course.regulation_id == regulation_id,
+            Course.code == norm_code,
+            Course.semester == body.semester,
+        )
+    )).scalar_one_or_none()
+    if existing is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Course {norm_code} for Semester {body.semester} already exists in this regulation.",
+        )
+    course = Course(
+        regulation_id=regulation_id,
+        code=norm_code,
+        title=body.title.strip(),
+        credits=body.credits,
+        part=body.part,
+        semester=body.semester,
+        syllabus=body.syllabus.strip() if body.syllabus and body.syllabus.strip() else None,
+        tenant_id=tenant_id,
+    )
     session.add(course)
+    await session.commit()
+    await session.refresh(course)
+    return course
+
+
+@router.patch("/courses/{course_id}", response_model=CourseOut)
+async def update_course(course_id: int, body: CourseUpdateIn,
+                        tenant_id: int = Depends(get_tenant_id),
+                        session: AsyncSession = Depends(get_session),
+                        _: object = Depends(_staff)) -> Course:
+    course = await require_owned(session, Course, course_id, tenant_id)
+    target_sem = body.semester if body.semester is not None else course.semester
+    if target_sem != course.semester:
+        dup = (await session.execute(
+            scoped(select(Course), Course, tenant_id).where(
+                Course.regulation_id == course.regulation_id,
+                Course.code == course.code,
+                Course.semester == target_sem,
+                Course.id != course.id,
+            )
+        )).scalar_one_or_none()
+        if dup is not None:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"Course {course.code} for Semester {target_sem} already exists in this regulation.",
+            )
+        course.semester = target_sem
+    if body.title is not None:
+        course.title = body.title.strip()
+    if body.credits is not None:
+        course.credits = body.credits
+    if body.part is not None:
+        course.part = body.part
+    if body.syllabus is not None:
+        course.syllabus = body.syllabus.strip() if body.syllabus.strip() else None
     await session.commit()
     await session.refresh(course)
     return course

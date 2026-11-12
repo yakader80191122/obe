@@ -167,6 +167,176 @@ PG_PSO_TEMPLATES = [
     }
 ]
 
+ARTS_COMMERCE_PEO_TEMPLATES = [
+    {
+        "code": "PEO1",
+        "statement": "Disciplinary Mastery & Career Readiness: Establish successful careers across corporate enterprises, public administration, academia, and social institutions through strong foundational knowledge."
+    },
+    {
+        "code": "PEO2",
+        "statement": "Research, Policy & Higher Studies: Pursue postgraduate research, civil services, or professional certifications while contributing evidence-based solutions to societal and economic challenges."
+    },
+    {
+        "code": "PEO3",
+        "statement": "Ethical Citizenship & Inclusive Leadership: Demonstrate constitutional values, multicultural empathy, civic responsibility, and ethical decision-making in diverse workplaces and communities."
+    },
+    {
+        "code": "PEO4",
+        "statement": "Continuous Inquiry & Adaptability: Engage in self-directed lifelong learning and critical reflection to adapt to evolving global, digital, and cultural landscapes."
+    },
+]
+
+ARTS_UG_PO_TEMPLATES = [
+    {
+        "code": "PO1",
+        "statement": "Disciplinary Knowledge & Academic Foundation: Demonstrate comprehensive conceptual and procedural mastery across core arts, humanities, or scientific disciplines."
+    },
+    {
+        "code": "PO2",
+        "statement": "Critical Thinking & Analytical Inquiry: Evaluate theoretical frameworks, empirical evidence, and socio-cultural phenomena using logical and scientific reasoning."
+    },
+    {
+        "code": "PO3",
+        "statement": "Effective Communication & Digital Fluency: Articulate ideas persuasively in written, oral, and multimedia formats while leveraging contemporary digital tools responsibly."
+    },
+    {
+        "code": "PO4",
+        "statement": "Research & Field Investigation: Formulate research questions, gather primary and secondary data, interpret qualitative/quantitative findings, and synthesize coherent conclusions."
+    },
+    {
+        "code": "PO5",
+        "statement": "Ethics, Human Values & Constitutional Responsibility: Uphold academic integrity, social justice, gender sensitivity, and constitutional ethics in academic and public life."
+    },
+    {
+        "code": "PO6",
+        "statement": "Multicultural Competence & Community Engagement: Collaborate sensitively across diverse linguistic, cultural, and socioeconomic contexts, contributing to extension and community initiatives."
+    },
+    {
+        "code": "PO7",
+        "statement": "Environmental Sustainability Awareness: Understand ecological challenges and apply sustainable practices in personal, community, and professional spheres."
+    },
+    {
+        "code": "PO8",
+        "statement": "Self-Directed & Lifelong Learning: Cultivate intellectual curiosity and continuous skill upgradation for higher studies, civic participation, and evolving career pathways."
+    },
+]
+
+COMMERCE_UG_PO_TEMPLATES = [
+    {
+        "code": "PO1",
+        "statement": "Business, Accounting & Financial Acumen: Apply core principles of financial accounting, taxation, economics, and corporate law to real-world organizational decisions."
+    },
+    {
+        "code": "PO2",
+        "statement": "Quantitative & Data-Driven Decision Making: Analyze financial statements, market metrics, and business analytics using statistical and spreadsheet modeling tools."
+    },
+    {
+        "code": "PO3",
+        "statement": "Corporate Governance & Business Ethics: Practice statutory compliance, audit integrity, transparency, and ethical stakeholder stewardship in commercial environments."
+    },
+    {
+        "code": "PO4",
+        "statement": "Business Communication & Team Leadership: Deliver clear executive reports, client presentations, and collaborative negotiations across cross-functional business teams."
+    },
+    {
+        "code": "PO5",
+        "statement": "Entrepreneurship & Strategic Thinking: Identify market opportunities, evaluate business risk, and formulate viable enterprise or organizational growth plans."
+    },
+    {
+        "code": "PO6",
+        "statement": "Global Markets & Regulatory Awareness: Interpret macroeconomic policy, international trade norms, and regulatory frameworks impacting domestic and global commerce."
+    },
+    {
+        "code": "PO7",
+        "statement": "Digital Commerce & Enterprise Systems: Utilize modern ERP, FinTech, e-commerce, and digital productivity platforms effectively in business workflows."
+    },
+    {
+        "code": "PO8",
+        "statement": "Sustainable Business & Lifelong Learning: Promote ESG/CSR accountability and pursue ongoing professional certifications (CA, CMA, CS, ACCA, CFA) and lifelong learning."
+    },
+]
+
+ARTS_COMMERCE_PG_PO_TEMPLATES = [
+    {
+        "code": "PO1",
+        "statement": "Advanced Specialized Scholarship: Exhibit deep theoretical and applied expertise in the chosen arts, science, or commerce specialization at a scholarly standard."
+    },
+    {
+        "code": "PO2",
+        "statement": "Research Design & Methodological Rigor: Conduct independent empirical or archival research using validated qualitative, econometric, or scientific methodologies."
+    },
+    {
+        "code": "PO3",
+        "statement": "Critical Policy & Problem Synthesis: Synthesize complex interdisciplinary evidence to formulate actionable recommendations for industry, governance, or academia."
+    },
+    {
+        "code": "PO4",
+        "statement": "Publication & Executive Communication: Author peer-reviewed manuscripts, policy briefs, and analytical reports with precision and intellectual honesty."
+    },
+    {
+        "code": "PO5",
+        "statement": "Ethical Governance & Societal Stewardship: Lead teams and institutions with strict adherence to research ethics, inclusivity, and sustainable societal impact."
+    },
+    {
+        "code": "PO6",
+        "statement": "Autonomous Innovation & Lifelong Scholarship: Sustain independent scholarly inquiry, entrepreneurial initiative, or doctoral-level progression."
+    },
+]
+
+ARTS_PSO_TEMPLATES = [
+    {
+        "code": "PSO1",
+        "statement": "Applied Analytical & Laboratory/Field Inquiry: Design empirical investigations, interpret primary evidence, and apply disciplinary methodologies to contemporary scientific or social questions."
+    },
+    {
+        "code": "PSO2",
+        "statement": "Vocational Readiness, Extension & Interdisciplinary Practice: Translate theoretical training into community extension, creative communication, data literacy, and workplace competencies."
+    },
+]
+
+COMMERCE_PSO_TEMPLATES = [
+    {
+        "code": "PSO1",
+        "statement": "Accounting, Taxation & Statutory Compliance: Prepare audited financial statements, tax computations, and regulatory filings compliant with prevailing Indian and international standards."
+    },
+    {
+        "code": "PSO2",
+        "statement": "Financial Analytics, Banking & Enterprise Strategy: Evaluate capital investments, portfolio risk, and digital commerce operations using quantitative financial tools."
+    },
+]
+
+
+def _normalize_stream(stream: str | None) -> str:
+    raw = (stream or "ENGINEERING").strip().upper()
+    if raw in {"ARTS", "ARTS_SCIENCE", "ARTS & SCIENCE", "SCIENCE", "HUMANITIES"}:
+        return "ARTS_SCIENCE"
+    if raw in {"COMMERCE", "MGMT", "MANAGEMENT", "COMMERCE_MGMT"}:
+        return "COMMERCE"
+    return "ENGINEERING"
+
+
+async def _apply_outcome_template(
+    session: AsyncSession,
+    model: type,
+    regulation_id: int,
+    tenant_id: int,
+    templates: list[dict[str, str]],
+) -> list:
+    existing = await _list(session, model, regulation_id, tenant_id)
+    existing_codes = {item.code.upper() for item in existing}
+    for item in templates:
+        if item["code"].upper() not in existing_codes:
+            session.add(
+                model(
+                    regulation_id=regulation_id,
+                    code=item["code"],
+                    statement=item["statement"],
+                    tenant_id=tenant_id,
+                )
+            )
+    await session.commit()
+    return await _list(session, model, regulation_id, tenant_id)
+
 
 async def _create(session, model, regulation_id, tenant_id, code, statement):
     await require_owned(session, Regulation, regulation_id, tenant_id)
@@ -221,22 +391,12 @@ async def load_peo_template(regulation_id: int, body: LoadPEOTemplateIn,
     reg = await require_owned(session, Regulation, regulation_id, tenant_id)
     program = await require_owned(session, Program, reg.program_id, tenant_id)
     level = (body.level or program.level or "UG").upper()
-    templates = PG_PEO_TEMPLATES if level == "PG" else UG_PEO_TEMPLATES
-
-    existing_peos = await _list(session, PEO, regulation_id, tenant_id)
-    existing_codes = {p.code.upper() for p in existing_peos}
-
-    for item in templates:
-        if item["code"].upper() not in existing_codes:
-            new_peo = PEO(
-                regulation_id=regulation_id,
-                code=item["code"],
-                statement=item["statement"],
-                tenant_id=tenant_id
-            )
-            session.add(new_peo)
-    await session.commit()
-    return await _list(session, PEO, regulation_id, tenant_id)
+    stream = _normalize_stream(body.stream)
+    if stream in {"ARTS_SCIENCE", "COMMERCE"}:
+        templates = ARTS_COMMERCE_PEO_TEMPLATES
+    else:
+        templates = PG_PEO_TEMPLATES if level == "PG" else UG_PEO_TEMPLATES
+    return await _apply_outcome_template(session, PEO, regulation_id, tenant_id, templates)
 
 
 @router.get("/regulations/{regulation_id}/peos", response_model=list[PEOOut])
@@ -265,22 +425,14 @@ async def load_po_template(regulation_id: int, body: LoadPOTemplateIn,
     reg = await require_owned(session, Regulation, regulation_id, tenant_id)
     program = await require_owned(session, Program, reg.program_id, tenant_id)
     level = (body.level or program.level or "UG").upper()
-    templates = PG_PO_TEMPLATES if level == "PG" else UG_PO_TEMPLATES
-
-    existing_pos = await _list(session, PO, regulation_id, tenant_id)
-    existing_codes = {p.code.upper() for p in existing_pos}
-
-    for item in templates:
-        if item["code"].upper() not in existing_codes:
-            new_po = PO(
-                regulation_id=regulation_id,
-                code=item["code"],
-                statement=item["statement"],
-                tenant_id=tenant_id
-            )
-            session.add(new_po)
-    await session.commit()
-    return await _list(session, PO, regulation_id, tenant_id)
+    stream = _normalize_stream(body.stream)
+    if stream == "ARTS_SCIENCE":
+        templates = ARTS_COMMERCE_PG_PO_TEMPLATES if level == "PG" else ARTS_UG_PO_TEMPLATES
+    elif stream == "COMMERCE":
+        templates = ARTS_COMMERCE_PG_PO_TEMPLATES if level == "PG" else COMMERCE_UG_PO_TEMPLATES
+    else:
+        templates = PG_PO_TEMPLATES if level == "PG" else UG_PO_TEMPLATES
+    return await _apply_outcome_template(session, PO, regulation_id, tenant_id, templates)
 
 
 @router.get("/regulations/{regulation_id}/pos", response_model=list[POOut])
@@ -309,22 +461,14 @@ async def load_pso_template(regulation_id: int, body: LoadPSOTemplateIn,
     reg = await require_owned(session, Regulation, regulation_id, tenant_id)
     program = await require_owned(session, Program, reg.program_id, tenant_id)
     level = (body.level or program.level or "UG").upper()
-    templates = PG_PSO_TEMPLATES if level == "PG" else UG_PSO_TEMPLATES
-
-    existing_psos = await _list(session, PSO, regulation_id, tenant_id)
-    existing_codes = {p.code.upper() for p in existing_psos}
-
-    for item in templates:
-        if item["code"].upper() not in existing_codes:
-            new_pso = PSO(
-                regulation_id=regulation_id,
-                code=item["code"],
-                statement=item["statement"],
-                tenant_id=tenant_id
-            )
-            session.add(new_pso)
-    await session.commit()
-    return await _list(session, PSO, regulation_id, tenant_id)
+    stream = _normalize_stream(body.stream)
+    if stream == "ARTS_SCIENCE":
+        templates = ARTS_PSO_TEMPLATES
+    elif stream == "COMMERCE":
+        templates = COMMERCE_PSO_TEMPLATES
+    else:
+        templates = PG_PSO_TEMPLATES if level == "PG" else UG_PSO_TEMPLATES
+    return await _apply_outcome_template(session, PSO, regulation_id, tenant_id, templates)
 
 
 @router.get("/regulations/{regulation_id}/psos", response_model=list[PSOOut])
@@ -371,6 +515,38 @@ async def list_po_peo_map(regulation_id: int,
     return list((await session.execute(stmt)).scalars().all())
 
 
+async def _apply_po_peo_alignments(
+    session: AsyncSession,
+    tenant_id: int,
+    regulation_id: int,
+    alignments: dict[str, list[str]],
+    pos: list[PO],
+    peos: list[PEO],
+) -> list[POPEOMap]:
+    po_by_code = {p.code.upper(): p.id for p in pos}
+    peo_by_code = {p.code.upper(): p.id for p in peos}
+    existing_stmt = (
+        scoped(select(POPEOMap), POPEOMap, tenant_id)
+        .join(PO, PO.id == POPEOMap.po_id)
+        .where(PO.regulation_id == regulation_id)
+    )
+    existing_maps = (await session.execute(existing_stmt)).scalars().all()
+    existing_pairs = {(m.po_id, m.peo_id) for m in existing_maps}
+
+    for po_code, target_peos in alignments.items():
+        po_id = po_by_code.get(po_code.upper())
+        if not po_id:
+            continue
+        for peo_code in target_peos:
+            peo_id = peo_by_code.get(peo_code.upper())
+            if peo_id and (po_id, peo_id) not in existing_pairs:
+                session.add(POPEOMap(po_id=po_id, peo_id=peo_id, tenant_id=tenant_id))
+                existing_pairs.add((po_id, peo_id))
+
+    await session.commit()
+    return await list_po_peo_map(regulation_id, tenant_id, session, None)
+
+
 @router.post("/regulations/{regulation_id}/po-peo-map/auto", response_model=list[POPEOMapOut])
 async def auto_map_po_peo(regulation_id: int,
                           tenant_id: int = Depends(get_tenant_id),
@@ -382,8 +558,6 @@ async def auto_map_po_peo(regulation_id: int,
 
     pos = await _list(session, PO, regulation_id, tenant_id)
     peos = await _list(session, PEO, regulation_id, tenant_id)
-    po_by_code = {p.code.upper(): p.id for p in pos}
-    peo_by_code = {p.code.upper(): p.id for p in peos}
 
     ug_alignments = {
         "PO1": ["PEO1", "PEO2"],
@@ -410,26 +584,40 @@ async def auto_map_po_peo(regulation_id: int,
     }
 
     alignments = pg_alignments if level == "PG" else ug_alignments
+    return await _apply_po_peo_alignments(session, tenant_id, regulation_id, alignments, pos, peos)
 
-    # Query existing mappings
-    existing_stmt = (scoped(select(POPEOMap), POPEOMap, tenant_id)
-                     .join(PO, PO.id == POPEOMap.po_id)
-                     .where(PO.regulation_id == regulation_id))
-    existing_maps = (await session.execute(existing_stmt)).scalars().all()
-    existing_pairs = {(m.po_id, m.peo_id) for m in existing_maps}
 
-    for po_code, target_peos in alignments.items():
-        po_id = po_by_code.get(po_code)
-        if not po_id:
-            continue
-        for peo_code in target_peos:
-            peo_id = peo_by_code.get(peo_code)
-            if peo_id and (po_id, peo_id) not in existing_pairs:
-                session.add(POPEOMap(po_id=po_id, peo_id=peo_id, tenant_id=tenant_id))
-                existing_pairs.add((po_id, peo_id))
+@router.post("/regulations/{regulation_id}/po-peo-map/ai-align", response_model=list[POPEOMapOut])
+async def ai_map_po_peo(
+    regulation_id: int,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(_staff),
+) -> list[POPEOMap]:
+    from app.agent.llm import NoProviderAvailable
+    from app.agent.outcome_generator import align_po_peo_with_ai
 
-    await session.commit()
-    return await list_po_peo_map(regulation_id, tenant_id, session, None)
+    reg = await require_owned(session, Regulation, regulation_id, tenant_id)
+    program = await require_owned(session, Program, reg.program_id, tenant_id)
+    pos = await _list(session, PO, regulation_id, tenant_id)
+    peos = await _list(session, PEO, regulation_id, tenant_id)
+    if not pos or not peos:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Create both POs and PEOs before running AI alignment.")
+    try:
+        alignments, _ = await align_po_peo_with_ai(
+            program_name=program.name,
+            level=(program.level or "UG").upper(),
+            pos=[{"code": p.code, "statement": p.statement} for p in pos],
+            peos=[{"code": p.code, "statement": p.statement} for p in peos],
+        )
+    except NoProviderAvailable as exc:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "No AI provider key configured. Set GROQ_API_KEY / OPENAI_API_KEY / Azure OpenAI, or use Auto-Align NBA PO-PEO Matrix.",
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Failed to align PO-PEO matrix with AI: {exc}") from exc
+    return await _apply_po_peo_alignments(session, tenant_id, regulation_id, alignments, pos, peos)
 
 
 
@@ -689,15 +877,100 @@ Provide a short, highly structured markdown report focusing strictly on:
 Use proper markdown headings (###) and format the gaps as a table. Keep it very concise and straight to the point.
 Return the response as a JSON object with a single key "analysis" containing your markdown formatted report."""
 
+    from app.agent.co_generator import _clean_json
+
     llm = get_llm_client()
     try:
         content, _ = await llm.complete_json_raw(system, user)
-        data = json.loads(content)
+        data = json.loads(_clean_json(content))
         analysis = data.get("analysis", "Error in generating analysis.")
     except Exception as e:
         analysis = f"Analysis failed: {str(e)}"
 
     return {"analysis": analysis}
+
+
+from app.agent.llm import NoProviderAvailable
+from app.agent.outcome_generator import generate_outcomes_with_ai
+from app.schemas.outcomes import GenerateOutcomesAIIn, OutcomeAIDraftOut, OutcomeAIGenerateOut
+
+
+async def _generate_outcomes_ai_for_reg(
+    session: AsyncSession,
+    tenant_id: int,
+    regulation_id: int,
+    kind: str,
+    body: GenerateOutcomesAIIn | None,
+) -> OutcomeAIGenerateOut:
+    reg = await require_owned(session, Regulation, regulation_id, tenant_id)
+    prog = await require_owned(session, Program, reg.program_id, tenant_id)
+    dept = await require_owned(session, Department, prog.department_id, tenant_id)
+    college = (await session.execute(select(College).where(College.id == dept.tenant_id))).scalar_one_or_none()
+    payload = body or GenerateOutcomesAIIn()
+    try:
+        items, provider = await generate_outcomes_with_ai(
+            kind="PEO" if kind == "PEO" else ("PO" if kind == "PO" else "PSO"),
+            program_name=prog.name,
+            level=(prog.level or "UG").upper(),
+            degree=prog.degree,
+            department_name=dept.name,
+            stream=payload.stream,
+            college_name=college.name if college else None,
+            college_vision=college.vision if college else None,
+            college_mission=college.mission if college else None,
+            department_vision=dept.vision,
+            department_mission=dept.mission,
+            program_vision=prog.vision,
+            program_mission=prog.mission,
+            guidance=payload.guidance,
+        )
+    except NoProviderAvailable as exc:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "No AI provider key is configured yet. Set GROQ_API_KEY / NVIDIA_API_KEY / OPENROUTER_API_KEY / Azure OpenAI, or use Load Template.",
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            f"Failed to generate {kind}s with AI: {exc}",
+        ) from exc
+    return OutcomeAIGenerateOut(
+        provider=provider,
+        items=[OutcomeAIDraftOut(**item.model_dump()) for item in items],
+    )
+
+
+@router.post("/regulations/{regulation_id}/peos/ai-generate", response_model=OutcomeAIGenerateOut)
+async def generate_peos_ai(
+    regulation_id: int,
+    body: GenerateOutcomesAIIn | None = None,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(_staff),
+) -> OutcomeAIGenerateOut:
+    return await _generate_outcomes_ai_for_reg(session, tenant_id, regulation_id, "PEO", body)
+
+
+@router.post("/regulations/{regulation_id}/pos/ai-generate", response_model=OutcomeAIGenerateOut)
+async def generate_pos_ai(
+    regulation_id: int,
+    body: GenerateOutcomesAIIn | None = None,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(_staff),
+) -> OutcomeAIGenerateOut:
+    return await _generate_outcomes_ai_for_reg(session, tenant_id, regulation_id, "PO", body)
+
+
+@router.post("/regulations/{regulation_id}/psos/ai-generate", response_model=OutcomeAIGenerateOut)
+async def generate_psos_ai(
+    regulation_id: int,
+    body: GenerateOutcomesAIIn | None = None,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(_staff),
+) -> OutcomeAIGenerateOut:
+    return await _generate_outcomes_ai_for_reg(session, tenant_id, regulation_id, "PSO", body)
 
 
 

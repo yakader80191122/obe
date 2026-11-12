@@ -9,7 +9,7 @@ from app.models.base import Base, TenantMixin, TimestampMixin
 
 class Course(Base, TenantMixin, TimestampMixin):
     __tablename__ = "courses"
-    __table_args__ = (UniqueConstraint("regulation_id", "code", name="uq_course_reg_code"),)
+    __table_args__ = (UniqueConstraint("regulation_id", "code", "semester", name="uq_course_reg_code_sem"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     regulation_id: Mapped[int] = mapped_column(ForeignKey("regulations.id"), index=True)
@@ -18,6 +18,7 @@ class Course(Base, TenantMixin, TimestampMixin):
     credits: Mapped[int] = mapped_column()
     part: Mapped[CoursePart] = mapped_column(SAEnum(CoursePart, name="course_part"))
     semester: Mapped[int] = mapped_column()
+    syllabus: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class CO(Base, TenantMixin, TimestampMixin):

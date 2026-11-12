@@ -9,7 +9,11 @@ from app.schemas.attainment import (
     AttainmentConfigIn, AttainmentConfigOut, COAttainmentOut, PEOAttainmentOut, POAttainmentOut,
     SnapshotCreateIn, SnapshotOut, YoYTrendOut, YoYTrendPoint,
 )
-from app.services.attainment import compute_course_co, compute_peo_attainment, compute_po, config_for_regulation
+from app.services.attainment import (
+    compute_course_co, compute_peo_attainment, compute_po, config_for_regulation,
+    get_college_default_config_out, get_regulation_override_config, resolve_attainment_config_out,
+    set_college_default_config,
+)
 from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
 
 router = APIRouter(tags=["attainment"])
@@ -80,16 +84,32 @@ async def get_formula_presets(_: object = Depends(_staff)) -> list[dict]:
     ]
 
 
+@router.get("/attainment/default-config", response_model=AttainmentConfigOut)
+async def get_default_config(
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(_staff),
+) -> AttainmentConfigOut:
+    return await get_college_default_config_out(session, tenant_id)
+
+
+@router.put("/attainment/default-config", response_model=AttainmentConfigOut)
+async def put_default_config(
+    body: AttainmentConfigIn,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(_config_writer),
+) -> AttainmentConfigOut:
+    return await set_college_default_config(session, tenant_id, body)
+
+
 @router.get("/regulations/{regulation_id}/attainment-config", response_model=AttainmentConfigOut)
 async def get_config(regulation_id: int,
                      tenant_id: int = Depends(get_tenant_id),
                      session: AsyncSession = Depends(get_session),
                      _: object = Depends(_staff)) -> AttainmentConfigOut:
     await require_owned(session, Regulation, regulation_id, tenant_id)
-    cfg = await config_for_regulation(session, tenant_id, regulation_id)
-    if cfg is None:
-        return AttainmentConfigOut(regulation_id=regulation_id, **AttainmentConfigIn().model_dump())
-    return AttainmentConfigOut.model_validate(cfg)
+    return await resolve_attainment_config_out(session, tenant_id, regulation_id)
 
 
 @router.put("/regulations/{regulation_id}/attainment-config", response_model=AttainmentConfigOut)
@@ -98,7 +118,7 @@ async def put_config(regulation_id: int, body: AttainmentConfigIn,
                      session: AsyncSession = Depends(get_session),
                      _: object = Depends(_config_writer)) -> AttainmentConfigOut:
     await require_owned(session, Regulation, regulation_id, tenant_id)
-    cfg = await config_for_regulation(session, tenant_id, regulation_id)
+    cfg = await get_regulation_override_config(session, tenant_id, regulation_id)
     if cfg is None:
         cfg = AttainmentConfig(regulation_id=regulation_id, tenant_id=tenant_id, **body.model_dump())
         session.add(cfg)
@@ -107,7 +127,25 @@ async def put_config(regulation_id: int, body: AttainmentConfigIn,
             setattr(cfg, key, val)
     await session.commit()
     await session.refresh(cfg)
-    return AttainmentConfigOut.model_validate(cfg)
+    return AttainmentConfigOut.model_validate(cfg).model_copy(
+        update={"config_source": "regulation_override"}
+    )
+
+
+@router.delete("/regulations/{regulation_id}/attainment-config", response_model=AttainmentConfigOut)
+async def delete_config_override(
+    regulation_id: int,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(_config_writer),
+) -> AttainmentConfigOut:
+    """Remove per-regulation formula override so the regulation inherits the College Default again."""
+    await require_owned(session, Regulation, regulation_id, tenant_id)
+    cfg = await get_regulation_override_config(session, tenant_id, regulation_id)
+    if cfg is not None:
+        await session.delete(cfg)
+        await session.commit()
+    return await resolve_attainment_config_out(session, tenant_id, regulation_id)
 
 
 @router.get("/courses/{course_id}/attainment", response_model=list[COAttainmentOut])

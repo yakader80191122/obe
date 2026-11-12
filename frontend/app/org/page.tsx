@@ -751,9 +751,10 @@ export default function OrgPage() {
                               + Reg
                             </button>
                             <Link
-                              href={matchingReg ? `/courses?regulation_id=${matchingReg.id}` : "/courses"}
+                              href={`/courses?program_id=${p.id}`}
                               onClick={(e) => e.stopPropagation()}
                               className="text-xs font-bold text-[#008e90] hover:underline px-1"
+                              title={`View only courses for ${p.name}`}
                             >
                               Courses
                             </Link>
@@ -870,7 +871,7 @@ export default function OrgPage() {
                           <span>🎯</span> Configure POs & PEOs ➔
                         </Link>
                         <Link 
-                          href={`/courses?regulation_id=${r.id}`}
+                          href={prog ? `/courses?program_id=${prog.id}&regulation_id=${r.id}` : `/courses?regulation_id=${r.id}`}
                           className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-all"
                         >
                           📚 Courses

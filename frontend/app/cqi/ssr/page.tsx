@@ -189,7 +189,7 @@ export default function NaacSsrPage() {
                 </div>
 
                 {/* Markdown SSR Render - Dedicated Scrollable View */}
-                <div className="prose prose-invert prose-xs max-w-none text-slate-700 leading-relaxed font-serif space-y-4 overflow-y-auto custom-scrollbar pr-3 flex-1">
+                <div className="prose prose-slate prose-xs prose-headings:text-[#1e2432] prose-strong:text-slate-900 prose-th:text-slate-900 prose-th:bg-slate-100 max-w-none text-slate-800 leading-relaxed font-serif space-y-4 overflow-y-auto custom-scrollbar pr-3 flex-1">
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>{draft}</ReactMarkdown>
                 </div>
               </div>

@@ -75,8 +75,70 @@ export default function OutcomesPage({ params }: { params: Promise<{ id: string 
   const [gapAnalysis, setGapAnalysis] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
 
-  // Template loader
+  // Template & AI generator state
   const [loadingTemplate, setLoadingTemplate] = useState(false);
+  const [templateStream, setTemplateStream] = useState<"ENGINEERING" | "ARTS_SCIENCE" | "COMMERCE">("ENGINEERING");
+  const [aiModal, setAiModal] = useState<{
+    kind: "PEO" | "PO" | "PSO";
+    provider: string;
+    items: { code: string; statement: string; rationale?: string | null }[];
+  } | null>(null);
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiApplying, setAiApplying] = useState(false);
+  const [aiGuidance, setAiGuidance] = useState("");
+
+  async function handleGenerateAiOutcomes(kind: "PEO" | "PO" | "PSO", customGuidance?: string) {
+    setAiGenerating(true);
+    try {
+      const payload = { stream: templateStream, guidance: customGuidance || undefined };
+      const res =
+        kind === "PEO"
+          ? await api.generatePeosAi(regId, payload)
+          : kind === "PO"
+          ? await api.generatePosAi(regId, payload)
+          : await api.generatePsosAi(regId, payload);
+      setAiModal({
+        kind,
+        provider: res?.provider || "AI",
+        items: Array.isArray(res?.items) ? res.items : [],
+      });
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : `Failed to generate ${kind}s with AI`);
+    } finally {
+      setAiGenerating(false);
+    }
+  }
+
+  async function handleApplyAiDrafts() {
+    if (!aiModal || aiModal.items.length === 0) return;
+    setAiApplying(true);
+    try {
+      const existingList = aiModal.kind === "PEO" ? peos : aiModal.kind === "PO" ? pos : psos;
+      const existingByCode = new Map(existingList.map((item) => [item.code.toUpperCase(), item]));
+      for (const item of aiModal.items) {
+        const code = item.code.trim().toUpperCase();
+        const stmt = item.statement.trim();
+        if (!code || !stmt) continue;
+        const match = existingByCode.get(code);
+        if (aiModal.kind === "PEO") {
+          if (match) await api.updatePeo(regId, match.id, { code, statement: stmt });
+          else await api.createPeo(regId, code, stmt);
+        } else if (aiModal.kind === "PO") {
+          if (match) await api.updatePo(regId, match.id, { code, statement: stmt });
+          else await api.createPo(regId, code, stmt);
+        } else {
+          if (match) await api.updatePso(regId, match.id, { code, statement: stmt });
+          else await api.createPso(regId, code, stmt);
+        }
+      }
+      setAiModal(null);
+      await loadAll();
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to save AI-generated outcomes");
+    } finally {
+      setAiApplying(false);
+    }
+  }
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -151,12 +213,13 @@ export default function OutcomesPage({ params }: { params: Promise<{ id: string 
     }
   }
 
-  async function handleLoadPeoTemplate() {
+  async function handleLoadPeoTemplate(overrideStream?: "ENGINEERING" | "ARTS_SCIENCE" | "COMMERCE") {
+    const chosenStream = overrideStream || templateStream;
     const levelStr = missions?.level || "UG";
-    if (!confirm(`Load standard NBA ${levelStr} PEO template? Existing PEOs will be preserved.`)) return;
+    if (!confirm(`Load standard ${streamLabel(chosenStream)} ${levelStr} PEO template? Existing PEOs will be preserved.`)) return;
     setLoadingTemplate(true);
     try {
-      await api.loadPeoTemplate(regId, levelStr);
+      await api.loadPeoTemplate(regId, levelStr, chosenStream);
       await loadAll();
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Failed to load template");
@@ -281,13 +344,20 @@ export default function OutcomesPage({ params }: { params: Promise<{ id: string 
     }
   }
 
-  async function handleLoadPoTemplate() {
+  function streamLabel(s: "ENGINEERING" | "ARTS_SCIENCE" | "COMMERCE") {
+    if (s === "ARTS_SCIENCE") return "Arts & Science (UGC / NAAC)";
+    if (s === "COMMERCE") return "Commerce & Management";
+    return "Engineering (NBA)";
+  }
+
+  async function handleLoadPoTemplate(overrideStream?: "ENGINEERING" | "ARTS_SCIENCE" | "COMMERCE") {
+    const chosenStream = overrideStream || templateStream;
     const levelStr = missions?.level || "UG";
-    const count = levelStr === "PG" ? 6 : 12;
-    if (!confirm(`Load standard ${count} NBA ${levelStr} Programme Outcomes? Existing POs will be preserved.`)) return;
+    const count = levelStr === "PG" ? 6 : chosenStream === "ENGINEERING" ? 12 : 8;
+    if (!confirm(`Load standard ${count} ${streamLabel(chosenStream)} ${levelStr} Programme Outcomes? Existing POs will be preserved.`)) return;
     setLoadingTemplate(true);
     try {
-      await api.loadPoTemplate(regId, levelStr);
+      await api.loadPoTemplate(regId, levelStr, chosenStream);
       await loadAll();
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Failed to load PO template");
@@ -296,12 +366,13 @@ export default function OutcomesPage({ params }: { params: Promise<{ id: string 
     }
   }
 
-  async function handleLoadPsoTemplate() {
+  async function handleLoadPsoTemplate(overrideStream?: "ENGINEERING" | "ARTS_SCIENCE" | "COMMERCE") {
+    const chosenStream = overrideStream || templateStream;
     const levelStr = missions?.level || "UG";
-    if (!confirm(`Load standard NBA ${levelStr} Programme Specific Outcomes (PSOs)? Existing PSOs will be preserved.`)) return;
+    if (!confirm(`Load standard ${streamLabel(chosenStream)} ${levelStr} Programme Specific Outcomes (PSOs)? Existing PSOs will be preserved.`)) return;
     setLoadingTemplate(true);
     try {
-      await api.loadPsoTemplate(regId, levelStr);
+      await api.loadPsoTemplate(regId, levelStr, chosenStream);
       await loadAll();
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Failed to load PSO template");
@@ -310,14 +381,14 @@ export default function OutcomesPage({ params }: { params: Promise<{ id: string 
     }
   }
 
-  async function handleAutoMapPoPeo() {
+  async function handleAutoMapPoPeo(useAi = false) {
     if (pos.length === 0 || peos.length === 0) {
       alert("Please ensure both POs and PEOs are loaded before auto-aligning.");
       return;
     }
     setLoadingTemplate(true);
     try {
-      const updated = await api.autoMapPoPeo(regId);
+      const updated = useAi ? await api.aiAlignPoPeo(regId) : await api.autoMapPoPeo(regId);
       setPoPeoMaps(updated);
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Failed to auto-align PO-PEO matrix");
@@ -577,14 +648,43 @@ export default function OutcomesPage({ params }: { params: Promise<{ id: string 
                 </p>
               </div>
 
-              <button
-                onClick={handleLoadPeoTemplate}
-                disabled={loadingTemplate}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#423A8E] hover:bg-[#352e75] text-white shadow-md transition-all flex items-center gap-2 disabled:opacity-50"
-              >
-                <span>✨</span>
-                {loadingTemplate ? "Loading Template..." : `Load Standard NBA ${isPG ? "PG" : "UG"} PEO Template`}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Template Stream"
+                  value={templateStream}
+                  onChange={(e) => setTemplateStream(e.target.value as "ENGINEERING" | "ARTS_SCIENCE" | "COMMERCE")}
+                  className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-[#1e2432]"
+                >
+                  <option value="ENGINEERING">Engineering (NBA)</option>
+                  <option value="ARTS_SCIENCE">Arts &amp; Science (UGC/NAAC)</option>
+                  <option value="COMMERCE">Commerce &amp; Mgmt</option>
+                </select>
+                <button
+                  onClick={() => handleLoadPeoTemplate()}
+                  disabled={loadingTemplate || aiGenerating}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-[#423A8E] hover:bg-[#352e75] text-white shadow-md transition-all flex items-center gap-2 disabled:opacity-50"
+                >
+                  <span>✨</span>
+                  {loadingTemplate
+                    ? "Loading Template..."
+                    : `Load ${
+                        templateStream === "ENGINEERING"
+                          ? `NBA ${isPG ? "PG" : "UG"}`
+                          : templateStream === "ARTS_SCIENCE"
+                          ? "Arts & Science"
+                          : "Commerce"
+                      } PEOs`}
+                </button>
+                <button
+                  onClick={() => handleGenerateAiOutcomes("PEO")}
+                  disabled={loadingTemplate || aiGenerating}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md transition-all flex items-center gap-1.5 disabled:opacity-50"
+                  title="Draft custom PEOs tailored to this Program, Department Vision & Mission using AI"
+                >
+                  <span>🤖</span>
+                  {aiGenerating ? "Generating..." : "Generate PEOs with AI"}
+                </button>
+              </div>
             </div>
 
             {/* PEO Items */}
@@ -832,14 +932,41 @@ export default function OutcomesPage({ params }: { params: Promise<{ id: string 
                 </p>
               </div>
 
-              <button
-                onClick={handleLoadPoTemplate}
-                disabled={loadingTemplate}
-                className="px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-lg shadow-purple-900/40 transition-all flex items-center gap-2 shrink-0 disabled:opacity-50"
-              >
-                <span>⚡</span>
-                {loadingTemplate ? "Loading..." : `Load NBA ${isPG ? "6 Research" : "12 Graduate"} POs`}
-              </button>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <select
+                  aria-label="PO Template Stream"
+                  value={templateStream}
+                  onChange={(e) => setTemplateStream(e.target.value as "ENGINEERING" | "ARTS_SCIENCE" | "COMMERCE")}
+                  className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-[#1e2432]"
+                >
+                  <option value="ENGINEERING">Engineering (NBA 12/6 POs)</option>
+                  <option value="ARTS_SCIENCE">Arts &amp; Science (NAAC 8/6 POs)</option>
+                  <option value="COMMERCE">Commerce &amp; Mgmt (8/6 POs)</option>
+                </select>
+                <button
+                  onClick={() => handleLoadPoTemplate()}
+                  disabled={loadingTemplate || aiGenerating}
+                  className="px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-lg shadow-purple-900/40 transition-all flex items-center gap-2 shrink-0 disabled:opacity-50"
+                >
+                  <span>⚡</span>
+                  {loadingTemplate
+                    ? "Loading..."
+                    : templateStream === "ENGINEERING"
+                    ? `Load NBA ${isPG ? "6 Research" : "12 Graduate"} POs`
+                    : templateStream === "ARTS_SCIENCE"
+                    ? `Load Arts & Science ${isPG ? "6 PG" : "8 UG"} POs`
+                    : `Load Commerce ${isPG ? "6 PG" : "8 UG"} POs`}
+                </button>
+                <button
+                  onClick={() => handleGenerateAiOutcomes("PO")}
+                  disabled={loadingTemplate || aiGenerating}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md transition-all flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+                  title="Draft custom POs tailored to this Program & Department Vision/Mission using AI"
+                >
+                  <span>🤖</span>
+                  {aiGenerating ? "Generating..." : "Generate POs with AI"}
+                </button>
+              </div>
             </div>
 
             {pos.length === 0 ? (
@@ -912,14 +1039,33 @@ export default function OutcomesPage({ params }: { params: Promise<{ id: string 
                 </p>
               </div>
 
-              <button
-                onClick={handleLoadPsoTemplate}
-                disabled={loadingTemplate}
-                className="px-4 py-2 rounded-xl text-xs font-black bg-blue-600/30 hover:bg-blue-600/40 text-[#0D6EFD] border border-blue-500/40 transition-all flex items-center gap-2 shrink-0 disabled:opacity-50"
-              >
-                <span>⚡</span>
-                {loadingTemplate ? "Loading..." : `Load Standard Branch PSOs`}
-              </button>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  onClick={() => handleLoadPsoTemplate()}
+                  disabled={loadingTemplate || aiGenerating}
+                  className="px-4 py-2 rounded-xl text-xs font-black bg-blue-600/30 hover:bg-blue-600/40 text-[#0D6EFD] border border-blue-500/40 transition-all flex items-center gap-2 shrink-0 disabled:opacity-50"
+                >
+                  <span>⚡</span>
+                  {loadingTemplate
+                    ? "Loading..."
+                    : `Load ${
+                        templateStream === "ENGINEERING"
+                          ? "NBA Branch"
+                          : templateStream === "ARTS_SCIENCE"
+                          ? "Arts & Science"
+                          : "Commerce"
+                      } PSOs`}
+                </button>
+                <button
+                  onClick={() => handleGenerateAiOutcomes("PSO")}
+                  disabled={loadingTemplate || aiGenerating}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md transition-all flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+                  title="Draft custom PSOs tailored to this Program & Department Vision/Mission using AI"
+                >
+                  <span>🤖</span>
+                  {aiGenerating ? "Generating..." : "Generate PSOs with AI"}
+                </button>
+              </div>
             </div>
 
             {psos.length === 0 ? (
@@ -996,14 +1142,26 @@ export default function OutcomesPage({ params }: { params: Promise<{ id: string 
               </p>
             </div>
 
-            <button
-              onClick={handleAutoMapPoPeo}
-              disabled={loadingTemplate || pos.length === 0 || peos.length === 0}
-              className="px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-lg shadow-purple-900/40 transition-all flex items-center gap-2 shrink-0 disabled:opacity-50"
-            >
-              <span>⚡</span>
-              {loadingTemplate ? "Aligning..." : "Auto-Align NBA PO-PEO Matrix"}
-            </button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                onClick={() => handleAutoMapPoPeo(false)}
+                disabled={loadingTemplate || pos.length === 0 || peos.length === 0}
+                className="px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-lg shadow-purple-900/40 transition-all flex items-center gap-2 shrink-0 disabled:opacity-50"
+                title="Applies fixed NBA Engineering UG/PG lookup matrix"
+              >
+                <span>⚡</span>
+                {loadingTemplate ? "Aligning..." : "Auto-Align NBA PO-PEO Matrix"}
+              </button>
+              <button
+                onClick={() => handleAutoMapPoPeo(true)}
+                disabled={loadingTemplate || pos.length === 0 || peos.length === 0}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md transition-all flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+                title="Uses AI to semantically align any POs and PEOs (Engineering, Arts, Commerce, or custom)"
+              >
+                <span>🤖</span>
+                {loadingTemplate ? "Aligning..." : "Auto-Align PO-PEO with AI"}
+              </button>
+            </div>
           </div>
 
           {pos.length === 0 || peos.length === 0 ? (
@@ -1076,7 +1234,7 @@ export default function OutcomesPage({ params }: { params: Promise<{ id: string 
           </form>
 
           {gapAnalysis && (
-            <div className="mt-6 p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 prose prose-invert max-w-none">
+            <div className="mt-6 p-5 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 prose prose-slate prose-headings:text-[#1e2432] prose-strong:text-slate-900 prose-th:text-slate-900 prose-th:bg-slate-100 prose-td:text-slate-700 max-w-none">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>{gapAnalysis}</ReactMarkdown>
             </div>
           )}
@@ -1200,6 +1358,104 @@ export default function OutcomesPage({ params }: { params: Promise<{ id: string 
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Review & Apply AI-Generated PEOs / PSOs */}
+      {aiModal && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="glass-panel max-w-2xl w-full p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto bg-white">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3 gap-3">
+              <div>
+                <h3 className="text-base font-extrabold text-[#1e2432] flex items-center gap-2">
+                  <span>🤖</span> AI-Drafted {aiModal.kind}s for {missions?.program_name || "Program"}
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30 uppercase">
+                    {aiModal.provider}
+                  </span>
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Grounded in your Institutional &amp; Department Vision / Mission. Edit wording below before saving.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAiModal(null)}
+                className="text-slate-500 hover:text-[#1e2432] font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                placeholder={`Optional AI focus (e.g. emphasize industry internships, R&D, sustainability)...`}
+                value={aiGuidance}
+                onChange={(e) => setAiGuidance(e.target.value)}
+                className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-800"
+              />
+              <button
+                type="button"
+                disabled={aiGenerating}
+                onClick={() => handleGenerateAiOutcomes(aiModal.kind, aiGuidance)}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 shrink-0 disabled:opacity-50"
+              >
+                {aiGenerating ? "Regenerating..." : "↻ Regenerate"}
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {aiModal.items.map((item, idx) => (
+                <div key={`${item.code}-${idx}`} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-2 py-0.5 rounded-md font-mono font-extrabold text-xs bg-[#423A8E]/10 text-[#423A8E] border border-[#423A8E]/30">
+                      {item.code}
+                    </span>
+                    {item.rationale && (
+                      <span className="text-[10px] font-medium text-slate-500 truncate max-w-md" title={item.rationale}>
+                        {item.rationale}
+                      </span>
+                    )}
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={item.statement}
+                    onChange={(e) =>
+                      setAiModal((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              items: prev.items.map((it, i) =>
+                                i === idx ? { ...it, statement: e.target.value } : it
+                              ),
+                            }
+                          : null
+                      )
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-800 focus:outline-none focus:border-[#423A8E]"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => setAiModal(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={aiApplying || aiModal.items.length === 0}
+                onClick={handleApplyAiDrafts}
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#423A8E] hover:bg-[#352e75] text-white shadow-md disabled:opacity-50"
+              >
+                {aiApplying ? "Saving..." : `✓ Save ${aiModal.kind}s to Regulation`}
+              </button>
+            </div>
           </div>
         </div>
       )}

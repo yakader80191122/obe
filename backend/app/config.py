@@ -36,7 +36,9 @@ class Settings(BaseSettings):
     super_admin_email: str = "superadmin@obe.com"
     super_admin_password: str = "superadmin"
     environment: str = "dev"
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
+    openai_api_key: str | None = None
     groq_api_key: str | None = None
     nvidia_api_key: str | None = None
     openrouter_api_key: str | None = None
@@ -45,13 +47,15 @@ class Settings(BaseSettings):
     azure_deployment: str | None = None
     azure_openai_api_version: str | None = None
     
+    openai_base_url: str = "https://api.openai.com/v1"
     groq_base_url: str = "https://api.groq.com/openai/v1"
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
-    groq_model: str = "groq/compound"
+    openai_model: str = "gpt-4o-mini"
+    groq_model: str = "openai/gpt-oss-120b"
     nvidia_model: str = "meta/llama-3.3-70b-instruct"
     openrouter_model: str = "meta-llama/llama-3.3-70b-instruct"
-    llm_provider_order: str = "azure,groq,nvidia,openrouter"
+    llm_provider_order: str = "azure,openai,groq,nvidia,openrouter"
     llm_timeout: float = 30.0
 
     @property

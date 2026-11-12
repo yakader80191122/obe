@@ -2,16 +2,21 @@ from collections import defaultdict
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.engine import (
     AttainmentParams, COBreakdown, COContribution, COInput, COResult, DEFAULT_PARAMS,
     QuestionInput, blend_direct_indirect, co_attainment, co_breakdown, compute_indirect_level, peo_rollup, po_rollup,
 )
-from app.enums import AssessmentKind
+from app.enums import AssessmentKind, AttainmentMethod
 from app.models import (
-    PEO, Assessment, AttainmentConfig, COPOMap, COPSOMap, Course, Mark, PO, POPEOMap, PSO, Question, Survey, SurveyAnswer, SurveyQuestion,
+    PEO, Assessment, AttainmentConfig, COPOMap, COPSOMap, Course, Mark, PO, POPEOMap, PSO, Question, Survey,
+    SurveyAnswer, SurveyQuestion, TenantInstitutionConfig,
 )
-from app.schemas.attainment import PEOAttainmentOut, PEOAttainmentRow, POAttainmentRow
+from app.schemas.attainment import (
+    AttainmentConfigIn, AttainmentConfigOut, PEOAttainmentOut, PEOAttainmentRow, POAttainmentRow,
+)
+from app.services.institution import get_or_create_institution_config
 from app.tenancy import scoped
 
 
@@ -31,13 +36,83 @@ def params_from_config(cfg: AttainmentConfig | None) -> AttainmentParams:
     )
 
 
-async def config_for_regulation(
+async def get_regulation_override_config(
     session: AsyncSession, tenant_id: int, regulation_id: int
 ) -> AttainmentConfig | None:
+    """Return only an explicit DB override row for this regulation, if configured."""
     return (await session.execute(
         scoped(select(AttainmentConfig), AttainmentConfig, tenant_id)
         .where(AttainmentConfig.regulation_id == regulation_id)
     )).scalar_one_or_none()
+
+
+async def _get_college_default_payload(session: AsyncSession, tenant_id: int) -> dict | None:
+    inst_cfg = (await session.execute(
+        scoped(select(TenantInstitutionConfig), TenantInstitutionConfig, tenant_id)
+    )).scalar_one_or_none()
+    if inst_cfg is None or not isinstance(inst_cfg.portal_settings, dict):
+        return None
+    raw = inst_cfg.portal_settings.get("default_attainment_config")
+    if not isinstance(raw, dict):
+        return None
+    return AttainmentConfigIn.model_validate(raw).model_dump()
+
+
+async def get_college_default_config_out(session: AsyncSession, tenant_id: int) -> AttainmentConfigOut:
+    """Return the campus-wide fallback formula config (or system default when unset)."""
+    payload = await _get_college_default_payload(session, tenant_id)
+    if payload is None:
+        return AttainmentConfigOut(
+            regulation_id=None, config_source="system_default", **AttainmentConfigIn().model_dump()
+        )
+    return AttainmentConfigOut(regulation_id=None, config_source="college_default", **payload)
+
+
+async def set_college_default_config(
+    session: AsyncSession, tenant_id: int, body: AttainmentConfigIn
+) -> AttainmentConfigOut:
+    """Persist the campus-wide default attainment formula inherited by uncustomized regulations."""
+    inst_cfg = await get_or_create_institution_config(session, tenant_id)
+    updated_settings = dict(inst_cfg.portal_settings) if isinstance(inst_cfg.portal_settings, dict) else {}
+    updated_settings["default_attainment_config"] = body.model_dump(mode="json")
+    inst_cfg.portal_settings = updated_settings
+    flag_modified(inst_cfg, "portal_settings")
+    await session.commit()
+    return AttainmentConfigOut(regulation_id=None, config_source="college_default", **body.model_dump())
+
+
+async def resolve_attainment_config_out(
+    session: AsyncSession, tenant_id: int, regulation_id: int
+) -> AttainmentConfigOut:
+    """Resolve effective config for display/API with inheritance source metadata."""
+    override = await get_regulation_override_config(session, tenant_id, regulation_id)
+    if override is not None:
+        return AttainmentConfigOut.model_validate(override).model_copy(
+            update={"config_source": "regulation_override"}
+        )
+    default_payload = await _get_college_default_payload(session, tenant_id)
+    if default_payload is not None:
+        return AttainmentConfigOut(
+            regulation_id=regulation_id, config_source="college_default", **default_payload
+        )
+    return AttainmentConfigOut(
+        regulation_id=regulation_id, config_source="system_default", **AttainmentConfigIn().model_dump()
+    )
+
+
+async def config_for_regulation(
+    session: AsyncSession, tenant_id: int, regulation_id: int
+) -> AttainmentConfig | None:
+    """Resolve effective config: explicit regulation override -> college default -> system default."""
+    override = await get_regulation_override_config(session, tenant_id, regulation_id)
+    if override is not None:
+        return override
+    default_payload = await _get_college_default_payload(session, tenant_id)
+    if default_payload is None:
+        return None
+    default_payload["method"] = AttainmentMethod(default_payload["method"])
+    # Return an uncommitted in-memory AttainmentConfig carrying the college default values.
+    return AttainmentConfig(tenant_id=tenant_id, regulation_id=regulation_id, **default_payload)
 
 
 async def _co_inputs_for_course(

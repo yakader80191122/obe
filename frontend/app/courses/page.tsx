@@ -13,6 +13,7 @@ type Course = {
   part: string;
   semester: number;
   regulation_id: number;
+  syllabus?: string | null;
 };
 
 type Regulation = {
@@ -35,7 +36,10 @@ type Program = {
 
 function CoursesCatalogBody() {
   const searchParams = useSearchParams();
-  const initialRegId = searchParams.get("regulation_id") ? Number(searchParams.get("regulation_id")) : "";
+  const urlProgParam = searchParams.get("program_id");
+  const urlRegParam = searchParams.get("regulation_id");
+  const initialProgId = urlProgParam ? Number(urlProgParam) : "";
+  const initialRegId = urlRegParam ? Number(urlRegParam) : "";
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [coCounts, setCoCounts] = useState<Record<number, number>>({});
@@ -46,18 +50,20 @@ function CoursesCatalogBody() {
 
   // Filtering State
   const [levelFilter, setLevelFilter] = useState<"ALL" | "UG" | "PG">("ALL");
-  const [filterProgramId, setFilterProgramId] = useState<number | "">("");
+  const [filterProgramId, setFilterProgramId] = useState<number | "">(initialProgId);
   const [filterRegId, setFilterRegId] = useState<number | "">(initialRegId);
   const [filterSemester, setFilterSemester] = useState<number | "">("");
 
-  // Modal State
+  // Modal State (handles both Create and Edit Topics/Details)
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   const [selectedRegId, setSelectedRegId] = useState<number | "">(initialRegId);
   const [code, setCode] = useState("");
   const [title, setTitle] = useState("");
   const [credits, setCredits] = useState(4);
   const [part, setPart] = useState("part_iii");
   const [semester, setSemester] = useState(1);
+  const [syllabus, setSyllabus] = useState("");
 
   useEffect(() => {
     loadData();
@@ -71,12 +77,33 @@ function CoursesCatalogBody() {
     }
   }, []);
 
-  // Update selectedRegId in modal if filter changes
+  // Sync URL query params (e.g., clicking Courses from /org program or regulation card)
+  useEffect(() => {
+    const nextProg = urlProgParam ? Number(urlProgParam) : "";
+    const nextReg = urlRegParam ? Number(urlRegParam) : "";
+    if (nextProg !== "") {
+      setFilterProgramId(nextProg);
+      setLevelFilter("ALL");
+    }
+    if (nextReg !== "") {
+      setFilterRegId(nextReg);
+      setSelectedRegId(nextReg);
+      if (nextProg === "") {
+        const reg = regulations.find((r) => r.id === nextReg);
+        if (reg) setFilterProgramId(reg.program_id);
+      }
+    }
+  }, [urlProgParam, urlRegParam, regulations]);
+
+  // Keep modal Regulation default synced with selected Program / Regulation filters
   useEffect(() => {
     if (filterRegId !== "") {
       setSelectedRegId(filterRegId);
+    } else if (filterProgramId !== "") {
+      const progRegs = regulations.filter((r) => r.program_id === filterProgramId);
+      setSelectedRegId(progRegs.length === 1 ? progRegs[0].id : "");
     }
-  }, [filterRegId]);
+  }, [filterRegId, filterProgramId, regulations]);
 
   async function loadData() {
     setLoading(true);
@@ -111,8 +138,49 @@ function CoursesCatalogBody() {
     }
   }
 
-  async function handleCreateCourse(e: React.FormEvent) {
+  function openCreateModal() {
+    setEditingCourse(null);
+    setCode("");
+    setTitle("");
+    setCredits(4);
+    setPart("part_iii");
+    setSemester(filterSemester !== "" ? Number(filterSemester) : 1);
+    setSyllabus("");
+    setIsModalOpen(true);
+  }
+
+  function openEditCourseModal(course: Course) {
+    setEditingCourse(course);
+    setSelectedRegId(course.regulation_id);
+    setCode(course.code);
+    setTitle(course.title);
+    setCredits(course.credits);
+    setPart(course.part);
+    setSemester(course.semester);
+    setSyllabus(course.syllabus || "");
+    setIsModalOpen(true);
+  }
+
+  async function handleSaveCourse(e: React.FormEvent) {
     e.preventDefault();
+    if (editingCourse) {
+      try {
+        const updated = await api.updateCourse(editingCourse.id, {
+          title,
+          credits: Number(credits),
+          part,
+          semester: Number(semester),
+          syllabus,
+        });
+        setCourses((prev) => prev.map((c) => (c.id === editingCourse.id ? updated : c)));
+        setEditingCourse(null);
+        setIsModalOpen(false);
+      } catch (err: unknown) {
+        alert(err instanceof Error ? err.message : "Failed to update course");
+      }
+      return;
+    }
+
     if (!selectedRegId || !code || !title) return;
     try {
       const newCourse = await api.createCourse(Number(selectedRegId), {
@@ -121,11 +189,13 @@ function CoursesCatalogBody() {
         credits: Number(credits),
         part,
         semester: Number(semester),
+        syllabus: syllabus || undefined,
       });
       setCourses((prev) => [...prev, newCourse]);
       setCoCounts((prev) => ({ ...prev, [newCourse.id]: 0 }));
       setCode("");
       setTitle("");
+      setSyllabus("");
       setIsModalOpen(false);
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Failed to create course");
@@ -244,13 +314,38 @@ function CoursesCatalogBody() {
             </div>
 
             <button
-              onClick={() => setIsModalOpen(true)}
+              onClick={openCreateModal}
               className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#423A8E] hover:bg-[#352e75] text-white shadow-md shadow-purple-600/30 transition-all shrink-0 flex items-center gap-1.5"
             >
               + Create New Course
             </button>
           </div>
         </header>
+
+        {filterProgramId !== "" && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 rounded-2xl bg-[#423A8E]/10 border border-[#423A8E]/25 text-xs">
+            <div className="flex items-center gap-2 font-bold text-[#423A8E]">
+              <span>🎯</span>
+              <span>
+                Showing courses only for{" "}
+                {programs.find((p) => p.id === filterProgramId)?.name || `Program #${filterProgramId}`}
+                {filterRegId !== "" &&
+                  ` • ${regulations.find((r) => r.id === filterRegId)?.code || ""}`}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setFilterProgramId("");
+                setFilterRegId("");
+                setFilterSemester("");
+              }}
+              className="px-3 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:text-[#1e2432] font-bold"
+            >
+              Show All Programs
+            </button>
+          </div>
+        )}
 
         {/* Academic Level Navigation Tabs */}
         <div className="flex items-center gap-2 border-b border-slate-200">
@@ -317,7 +412,7 @@ function CoursesCatalogBody() {
               No courses match the selected criteria. Create a course or select a different regulation.
             </p>
             <button
-              onClick={() => setIsModalOpen(true)}
+              onClick={openCreateModal}
               className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#423A8E] text-white shadow-md"
             >
               + Create New Course
@@ -374,6 +469,16 @@ function CoursesCatalogBody() {
                         {count > 0 ? `${count} COs defined` : "0 COs"}
                       </span>
                     </div>
+
+                    {c.syllabus && (
+                      <p
+                        className="mt-2.5 text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 line-clamp-2"
+                        title={c.syllabus}
+                      >
+                        <span className="font-bold text-slate-700">Topics: </span>
+                        {c.syllabus}
+                      </p>
+                    )}
                   </div>
 
                   <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
@@ -397,6 +502,15 @@ function CoursesCatalogBody() {
                     >
                       <span>📦</span> Course File
                     </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => openEditCourseModal(c)}
+                      className="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition-all flex items-center gap-1"
+                      title="Edit semester or unit-wise syllabus topics"
+                    >
+                      <span>✏️</span> Topics
+                    </button>
                   </div>
                 </div>
               );
@@ -404,28 +518,38 @@ function CoursesCatalogBody() {
           </div>
         )}
 
-        {/* Modal: Create Course */}
+        {/* Modal: Create or Edit Course & Syllabus Topics */}
         {isModalOpen && (
-          <div className="fixed inset-0 bg-slate-50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-6">
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-md w-full p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto bg-white">
               <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                <h3 className="text-base font-bold text-[#1e2432]">Create New Course</h3>
-                <button onClick={() => setIsModalOpen(false)} className="text-slate-500 hover:text-[#1e2432] font-bold">
+                <h3 className="text-base font-bold text-[#1e2432]">
+                  {editingCourse ? `Edit Course • ${editingCourse.code}` : "Create New Course"}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingCourse(null);
+                    setIsModalOpen(false);
+                  }}
+                  className="text-slate-500 hover:text-[#1e2432] font-bold"
+                >
                   ✕
                 </button>
               </div>
 
-              <form onSubmit={handleCreateCourse} className="space-y-4">
+              <form onSubmit={handleSaveCourse} className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">Regulation</label>
                   <select
                     required
+                    disabled={editingCourse !== null}
                     value={selectedRegId}
                     onChange={(e) => setSelectedRegId(Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none focus:border-[#423A8E]"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] focus:outline-none focus:border-[#423A8E] disabled:opacity-60"
                   >
                     <option value="">-- Choose Regulation --</option>
-                    {regulations.map((r) => {
+                    {(filterProgramId !== "" ? visibleRegulations : regulations).map((r) => {
                       const prog = programs.find((p) => p.id === r.program_id);
                       const lvl = (r.level || prog?.level || "UG").toUpperCase();
                       return (
@@ -442,11 +566,15 @@ function CoursesCatalogBody() {
                   <input
                     type="text"
                     required
+                    disabled={editingCourse !== null}
                     placeholder="e.g. CS101"
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] uppercase font-mono"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] uppercase font-mono disabled:opacity-60"
                   />
+                  <p className="text-[10px] text-slate-500 mt-1">
+                    You can reuse the same code across different Semesters (e.g., Sem 1 &amp; Sem 3) with separate syllabus topics.
+                  </p>
                 </div>
 
                 <div>
@@ -472,7 +600,7 @@ function CoursesCatalogBody() {
                     <option value="part_ii">Part II - English / Communication</option>
                     <option value="part_iii">Part III - Core Subjects / Electives</option>
                     <option value="part_iv">Part IV - Skill-based / Value Education</option>
-                    <option value="part_v">Part V - Extension / Co-curricular</option>
+                    <option value="part_v">Part V - Extension Activities (NCC / NSS / Sports)</option>
                   </select>
                 </div>
 
@@ -503,10 +631,26 @@ function CoursesCatalogBody() {
                   </div>
                 </div>
 
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Syllabus / Unit Topics (Optional)
+                  </label>
+                  <textarea
+                    rows={3}
+                    placeholder="e.g. Unit I: Matrices & Determinants; Unit II: Differential Equations..."
+                    value={syllabus}
+                    onChange={(e) => setSyllabus(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432]"
+                  />
+                </div>
+
                 <div className="flex justify-end gap-3 pt-2">
                   <button
                     type="button"
-                    onClick={() => setIsModalOpen(false)}
+                    onClick={() => {
+                      setEditingCourse(null);
+                      setIsModalOpen(false);
+                    }}
                     className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200"
                   >
                     Cancel
@@ -515,7 +659,7 @@ function CoursesCatalogBody() {
                     type="submit"
                     className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#423A8E] text-white hover:bg-[#352e75] shadow-md"
                   >
-                    Save Course
+                    {editingCourse ? "Update Course" : "Save Course"}
                   </button>
                 </div>
               </form>

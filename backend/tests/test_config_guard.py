@@ -21,3 +21,18 @@ def test_production_with_non_default_secrets_does_not_raise():
         super_admin_password="a-real-password",
     )
     assert_secure_config(settings)
+
+
+def test_cors_origins_default_and_override():
+    s_default = Settings(environment="dev")
+    assert "http://localhost:3000" in s_default.cors_origins
+    s_prod = Settings(
+        environment="production",
+        session_secret="prod-secret",
+        super_admin_password="prod-password",
+        cors_origins="https://erp.college.edu, https://portal.college.edu",
+    )
+    assert [o.strip() for o in s_prod.cors_origins.split(",")] == [
+        "https://erp.college.edu",
+        "https://portal.college.edu",
+    ]

@@ -9,6 +9,15 @@ class CourseIn(BaseModel):
     credits: int
     part: CoursePart
     semester: int
+    syllabus: str | None = None
+
+
+class CourseUpdateIn(BaseModel):
+    title: str | None = None
+    credits: int | None = None
+    part: CoursePart | None = None
+    semester: int | None = None
+    syllabus: str | None = None
 
 
 class CourseOut(BaseModel):
@@ -20,6 +29,7 @@ class CourseOut(BaseModel):
     credits: int
     part: CoursePart
     semester: int
+    syllabus: str | None = None
 
 
 class COIn(BaseModel):
