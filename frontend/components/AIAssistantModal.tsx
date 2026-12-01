@@ -35,7 +35,10 @@ export function AIAssistantModal({
   }
 
   async function handleGenerate() {
-    if (!syllabus.trim()) return;
+    if (!syllabus.trim()) {
+      alert("Please enter course syllabus topics or units before clicking Generate.");
+      return;
+    }
     setLoading(true);
     try {
       const res = await api.generateCos(courseId, syllabus);

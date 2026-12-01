@@ -226,8 +226,17 @@ async def generate_co_drafts(course_id: int, body: COGenerateRequest,
     pos_text = ""
     if pos:
         pos_text = "Program Outcomes:\n" + "\n".join(f"- {po.code}: {po.statement}" for po in pos)
-        
-    return await generate_cos(body.syllabus, pos_text)
+
+    syllabus_text = body.syllabus.strip() if (body.syllabus and body.syllabus.strip()) else ""
+    if not syllabus_text and course.syllabus:
+        syllabus_text = course.syllabus.strip()
+    if not syllabus_text:
+        syllabus_text = f"Course Title: {course.title} (Code: {course.code}, Credits: {course.credits}, Semester: {course.semester}). Foundational topics and practical labs in {course.title}."
+
+    try:
+        return await generate_cos(syllabus_text, pos_text)
+    except Exception as e:
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, f"AI CO generation failed: {str(e)}")
 
 
 @router.post("/courses/{course_id}/co-refine", response_model=list[CODraft])

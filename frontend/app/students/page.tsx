@@ -15,6 +15,7 @@ type Student = {
   batch_year?: number | null;
   past_semesters?: number[];
   enrolled_course_ids?: number[];
+  approval_status?: string;
 };
 
 type Regulation = {
@@ -212,6 +213,36 @@ export default function StudentsPage() {
   const selectedRegIds = Array.from(new Set(selectedStudentsList.map((s) => s.regulation_id)));
   const bulkEnrollCourses = courses.filter((c) => selectedRegIds.includes(c.regulation_id));
 
+  async function fetchAllStudents(progsList: Program[]) {
+    setLoading(true);
+    try {
+      const courseLists = await Promise.all(
+        regulations.map((r) => api.listCourses(r.id).catch(() => []))
+      );
+      setCourses(courseLists.flat());
+
+      const results = await Promise.all(
+        progsList.map((p) =>
+          fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/org/programs/${p.id}/active-roster`, {
+            credentials: "include"
+          }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
+        )
+      );
+      const all: Student[] = results.flat();
+      all.sort((a, b) => {
+        const yearA = a.batch_year || 0;
+        const yearB = b.batch_year || 0;
+        if (yearB !== yearA) return yearB - yearA;
+        return a.roll_no.localeCompare(b.roll_no);
+      });
+      setStudents(all);
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function loadInitialData() {
     setLoading(true);
     try {
@@ -224,27 +255,40 @@ export default function StudentsPage() {
       setPrograms(progs);
       
       if (progs.length > 0) {
-        setSelectedProgramId(progs[0].id);
+        setSelectedProgramId(""); // Default to All Programs so all students show!
         setTargetProgramId(progs[0].id);
         setBulkProgramId(progs[0].id);
         setBulkImportProgramId(progs[0].id);
         
-        // Find latest batch year for this program to set as default in modal dropdowns
+        // Find latest batch year for modal dropdowns
         const progRegs = regs.filter((r) => r.program_id === progs[0].id);
         const latestYear = progRegs.length > 0 ? Math.max(...progRegs.map(r => r.year)) : activeStartYear;
         setTargetBatchYear(latestYear);
         setBulkBatchYear(latestYear);
         setBulkImportBatchYear(latestYear);
 
-        // Load all courses for the selected program's regulations
-        const activeRegIds = progRegs.map(r => r.id);
+        // Load all courses across all regulations
         const courseLists = await Promise.all(
-          activeRegIds.map(regId => api.listCourses(regId).catch(() => []))
+          regs.map(r => api.listCourses(r.id).catch(() => []))
         );
         setCourses(courseLists.flat());
 
-        // Fetch students active roster under this program
-        await fetchStudentsForProgram(progs[0].id, regs);
+        // Fetch students active roster for all programs
+        const results = await Promise.all(
+          progs.map((p) =>
+            fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/org/programs/${p.id}/active-roster`, {
+              credentials: "include"
+            }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
+          )
+        );
+        const all: Student[] = results.flat();
+        all.sort((a, b) => {
+          const yearA = a.batch_year || 0;
+          const yearB = b.batch_year || 0;
+          if (yearB !== yearA) return yearB - yearA;
+          return a.roll_no.localeCompare(b.roll_no);
+        });
+        setStudents(all);
       } else {
         setStudents([]);
         setCourses([]);
@@ -286,7 +330,7 @@ export default function StudentsPage() {
     setSelectedStudentIds(new Set());
     setSelectedBatchFilter("");
     if (progId !== "") {
-      // Load all courses for regulations of this program
+      // Load courses for regulations of this specific program
       const activeRegs = regulations.filter((r) => r.program_id === Number(progId));
       const courseLists = await Promise.all(
         activeRegs.map(r => api.listCourses(r.id).catch(() => []))
@@ -295,8 +339,7 @@ export default function StudentsPage() {
 
       await fetchStudentsForProgram(Number(progId));
     } else {
-      setStudents([]);
-      setCourses([]);
+      await fetchAllStudents(programs);
     }
   }
 
@@ -584,9 +627,10 @@ export default function StudentsPage() {
                 <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Filter Program</span>
                 <select
                   value={selectedProgramId}
-                  onChange={(e) => handleProgramFilterChange(Number(e.target.value))}
+                  onChange={(e) => handleProgramFilterChange(e.target.value === "" ? "" : Number(e.target.value))}
                   className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-[#423A8E] focus:outline-none focus:border-[#423A8E] min-w-[200px]"
                 >
+                  <option value="">-- All Programs (All Students) --</option>
                   {programs.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -649,21 +693,30 @@ export default function StudentsPage() {
               </button>
 
               <button
-                onClick={() => setIsBulkOpen(true)}
+                onClick={() => {
+                  if (!bulkProgramId && programs.length > 0) handleBulkSelectionsChange(programs[0].id, bulkBatchYear || currentAcademicStartYear);
+                  setIsBulkOpen(true);
+                }}
                 className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-50 border border-slate-300 hover:bg-slate-100 text-slate-800 transition-all flex items-center gap-1.5"
               >
                 ⚡ Bulk Promote / Enroll
               </button>
 
               <button
-                onClick={() => setIsBulkImportOpen(true)}
+                onClick={() => {
+                  if (!bulkImportProgramId && programs.length > 0) setBulkImportProgramId(programs[0].id);
+                  setIsBulkImportOpen(true);
+                }}
                 className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-50 border border-slate-300 hover:bg-slate-100 text-slate-800 transition-all flex items-center gap-1.5"
               >
                 📤 Bulk Import (CSV)
               </button>
 
               <button
-                onClick={() => setIsModalOpen(true)}
+                onClick={() => {
+                  if (!targetProgramId && programs.length > 0) setTargetProgramId(programs[0].id);
+                  setIsModalOpen(true);
+                }}
                 className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#423A8E] hover:bg-[#352e75] text-white shadow-md shadow-purple-600/30 transition-all"
               >
                 + Register Student
@@ -783,6 +836,7 @@ export default function StudentsPage() {
                   <th className="py-3 px-3">Current Year & Semester</th>
                   <th className="py-3 px-3">Academic Standing</th>
                   <th className="py-3 px-3">Completed Semesters</th>
+                  <th className="py-3 px-3">Approval Status</th>
                   <th className="py-3 px-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -878,8 +932,40 @@ export default function StudentsPage() {
                           <span className="text-xs text-slate-500 italic">—</span>
                         )}
                       </td>
+                      <td className="py-3.5 px-3">
+                        {s.approval_status === "submitted" ? (
+                          <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 shadow-sm">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                            Pending Approval
+                          </span>
+                        ) : s.approval_status === "draft" ? (
+                          <span className="text-[10px] font-bold text-slate-700 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-full inline-flex items-center gap-1">
+                            📝 Draft
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full inline-flex items-center gap-1">
+                            ✓ Approved
+                          </span>
+                        )}
+                      </td>
                       <td className="py-3.5 px-3 text-right">
                         <div className="flex items-center justify-end gap-2">
+                          {s.approval_status === "submitted" && (
+                            <button
+                              onClick={async () => {
+                                try {
+                                  await api.transitionWorkflow("student", s.id, "approve_hod", "Approved by HOD");
+                                  setToast(`Student ${s.roll_no} approved!`);
+                                  window.location.reload();
+                                } catch (err: any) {
+                                  alert("Failed to approve: " + err.message);
+                                }
+                              }}
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-2.5 py-1.5 text-xs font-bold transition-all shadow-sm"
+                            >
+                              ✓ Approve
+                            </button>
+                          )}
                           <Link
                             href={`/students/${s.id}`}
                             className="border border-[#423A8E]/30 bg-[#423A8E]/10 hover:bg-[#423A8E]/10 rounded-xl px-3 py-1.5 text-xs font-bold text-[#423A8E] transition-all"

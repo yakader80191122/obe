@@ -174,18 +174,18 @@ async def seed_super_admin() -> None:
                 session.add(col)
                 await session.flush()
 
-            # Seed/Update iqac@obe.com with password 'iq'
+            # Seed/Update iqac@obe.com with password 'pw'
             iqac_obe = (await session.execute(select(User).where(User.email == "iqac@obe.com"))).scalar_one_or_none()
             if iqac_obe is None:
                 session.add(User(
                     email="iqac@obe.com",
-                    password_hash=hash_password("iq"),
+                    password_hash=hash_password("pw"),
                     role=Role.IQAC,
                     college_id=col.id,
                     is_active=True,
                 ))
             else:
-                iqac_obe.password_hash = hash_password("iq")
+                iqac_obe.password_hash = hash_password("pw")
                 iqac_obe.role = Role.IQAC
                 iqac_obe.college_id = col.id
                 iqac_obe.is_active = True
@@ -193,15 +193,15 @@ async def seed_super_admin() -> None:
             # Also ensure standard faculty and hod accounts
             u_hod = (await session.execute(select(User).where(User.email == "hod@alpha.edu"))).scalar_one_or_none()
             if u_hod is None:
-                session.add(User(email="hod@alpha.edu", password_hash=hash_password("password123"), role=Role.HOD, college_id=col.id))
+                session.add(User(email="hod@alpha.edu", password_hash=hash_password("pw"), role=Role.HOD, college_id=col.id))
             else:
-                u_hod.password_hash = hash_password("password123")
+                u_hod.password_hash = hash_password("pw")
 
             u_fac = (await session.execute(select(User).where(User.email == "faculty@alpha.edu"))).scalar_one_or_none()
             if u_fac is None:
-                session.add(User(email="faculty@alpha.edu", password_hash=hash_password("password123"), role=Role.FACULTY, college_id=col.id))
+                session.add(User(email="faculty@alpha.edu", password_hash=hash_password("pw"), role=Role.FACULTY, college_id=col.id))
             else:
-                u_fac.password_hash = hash_password("password123")
+                u_fac.password_hash = hash_password("pw")
 
         await session.commit()
 

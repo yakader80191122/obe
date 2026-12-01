@@ -3,13 +3,42 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
-from app.enums import Role
-from app.models import Regulation, Student
+from app.enums import ApprovalState, Role
+from app.models import ApprovalWorkflow, Regulation, Student, User
 from app.schemas.assessment import StudentIn, StudentOut
+from app.services.workflow import get_or_create_workflow
 from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
 
 router = APIRouter(tags=["students"])
-_staff = require_roles(Role.IQAC, Role.HOD)
+_staff = require_roles(Role.IQAC, Role.HOD, Role.FACULTY, Role.MODULE_COORDINATOR, Role.BOS)
+
+
+async def _enrich_students_with_workflow(session: AsyncSession, students: list[Student], tenant_id: int) -> list[StudentOut]:
+    if not students:
+        return []
+    s_ids = [s.id for s in students]
+    wf_stmt = (
+        scoped(select(ApprovalWorkflow), ApprovalWorkflow, tenant_id)
+        .where(ApprovalWorkflow.entity_type == "student", ApprovalWorkflow.entity_id.in_(s_ids))
+    )
+    workflows = (await session.execute(wf_stmt)).scalars().all()
+    wf_map = {wf.entity_id: wf.current_state.value for wf in workflows}
+
+    out = []
+    for s in students:
+        status_val = wf_map.get(s.id, ApprovalState.BOS_APPROVED.value)
+        out.append(
+            StudentOut(
+                id=s.id,
+                regulation_id=s.regulation_id,
+                roll_no=s.roll_no,
+                name=s.name,
+                email=s.email,
+                phone=s.phone,
+                approval_status=status_val,
+            )
+        )
+    return out
 
 
 @router.post("/regulations/{regulation_id}/students", response_model=StudentOut,
@@ -17,14 +46,39 @@ _staff = require_roles(Role.IQAC, Role.HOD)
 async def create_student(regulation_id: int, body: StudentIn,
                          tenant_id: int = Depends(get_tenant_id),
                          session: AsyncSession = Depends(get_session),
-                         _: object = Depends(_staff)) -> Student:
+                         user: User = Depends(_staff)) -> StudentOut:
     await require_owned(session, Regulation, regulation_id, tenant_id)
-    student = Student(regulation_id=regulation_id, roll_no=body.roll_no,
-                      name=body.name, tenant_id=tenant_id)
+    student = Student(
+        regulation_id=regulation_id,
+        roll_no=body.roll_no,
+        name=body.name,
+        email=body.email,
+        phone=body.phone,
+        tenant_id=tenant_id,
+    )
     session.add(student)
     await session.commit()
     await session.refresh(student)
-    return student
+
+    # Role-based workflow state: Faculty submission goes to SUBMITTED; HOD/IQAC is auto-approved
+    initial_state = ApprovalState.SUBMITTED if user.role == Role.FACULTY else ApprovalState.BOS_APPROVED
+    await get_or_create_workflow(
+        session,
+        tenant_id=tenant_id,
+        entity_type="student",
+        entity_id=student.id,
+        default_state=initial_state,
+    )
+
+    return StudentOut(
+        id=student.id,
+        regulation_id=student.regulation_id,
+        roll_no=student.roll_no,
+        name=student.name,
+        email=student.email,
+        phone=student.phone,
+        approval_status=initial_state.value,
+    )
 
 
 @router.post("/regulations/{regulation_id}/students/bulk", response_model=list[StudentOut],
@@ -32,28 +86,58 @@ async def create_student(regulation_id: int, body: StudentIn,
 async def bulk_create_students(regulation_id: int, body: list[StudentIn],
                                tenant_id: int = Depends(get_tenant_id),
                                session: AsyncSession = Depends(get_session),
-                               _: object = Depends(_staff)) -> list[Student]:
+                               user: User = Depends(_staff)) -> list[StudentOut]:
     await require_owned(session, Regulation, regulation_id, tenant_id)
-    students = []
+    initial_state = ApprovalState.SUBMITTED if user.role == Role.FACULTY else ApprovalState.BOS_APPROVED
+
+    created = []
     for s_data in body:
-        student = Student(regulation_id=regulation_id, roll_no=s_data.roll_no,
-                          name=s_data.name, tenant_id=tenant_id)
+        student = Student(
+            regulation_id=regulation_id,
+            roll_no=s_data.roll_no,
+            name=s_data.name,
+            email=s_data.email,
+            phone=s_data.phone,
+            tenant_id=tenant_id,
+        )
         session.add(student)
-        students.append(student)
+        created.append(student)
+
     await session.commit()
-    for s in students:
+
+    out = []
+    for s in created:
         await session.refresh(s)
-    return students
+        await get_or_create_workflow(
+            session,
+            tenant_id=tenant_id,
+            entity_type="student",
+            entity_id=s.id,
+            default_state=initial_state,
+        )
+        out.append(
+            StudentOut(
+                id=s.id,
+                regulation_id=s.regulation_id,
+                roll_no=s.roll_no,
+                name=s.name,
+                email=s.email,
+                phone=s.phone,
+                approval_status=initial_state.value,
+            )
+        )
+    return out
 
 
 @router.get("/regulations/{regulation_id}/students", response_model=list[StudentOut])
 async def list_students(regulation_id: int,
                         tenant_id: int = Depends(get_tenant_id),
                         session: AsyncSession = Depends(get_session),
-                        _: object = Depends(_staff)) -> list[Student]:
+                        _: object = Depends(_staff)) -> list[StudentOut]:
     stmt = (scoped(select(Student), Student, tenant_id)
             .where(Student.regulation_id == regulation_id).order_by(Student.roll_no))
-    return list((await session.execute(stmt)).scalars().all())
+    students = list((await session.execute(stmt)).scalars().all())
+    return await _enrich_students_with_workflow(session, students, tenant_id)
 
 
 @router.get("/students", response_model=list[StudentOut])
@@ -61,13 +145,14 @@ async def list_all_students(
     search: str | None = None,
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
-    _: object = Depends(require_roles(Role.IQAC, Role.HOD, Role.FACULTY, perm="sis.profiles.view")),
-) -> list[Student]:
+    _: object = Depends(require_roles(Role.IQAC, Role.HOD, Role.FACULTY, Role.MODULE_COORDINATOR, Role.BOS, perm="sis.profiles.view")),
+) -> list[StudentOut]:
     stmt = scoped(select(Student), Student, tenant_id)
     if search:
         stmt = stmt.where(Student.roll_no.ilike(f"%{search}%") | Student.name.ilike(f"%{search}%"))
     stmt = stmt.order_by(Student.roll_no)
-    return list((await session.execute(stmt)).scalars().all())
+    students = list((await session.execute(stmt)).scalars().all())
+    return await _enrich_students_with_workflow(session, students, tenant_id)
 
 
 @router.get("/org/programs/{program_id}/active-roster")
@@ -109,6 +194,13 @@ async def get_active_roster(program_id: int,
     
     course_semesters = {c.id: c.semester for c in courses}
     
+    wf_stmt = (
+        scoped(select(ApprovalWorkflow), ApprovalWorkflow, tenant_id)
+        .where(ApprovalWorkflow.entity_type == "student", ApprovalWorkflow.entity_id.in_([s.id for s in students]))
+    )
+    workflows = (await session.execute(wf_stmt)).scalars().all()
+    wf_map = {wf.entity_id: wf.current_state.value for wf in workflows}
+
     out = []
     for s in students:
         enrolled_courses = student_enrollments.get(s.id, [])
@@ -135,7 +227,8 @@ async def get_active_roster(program_id: int,
             "active_semester": active_sem,
             "past_semesters": past_sems,
             "enrolled_course_ids": enrolled_courses,
-            "batch_year": b_year
+            "batch_year": b_year,
+            "approval_status": wf_map.get(s.id, "approved"),
         })
         
     return out

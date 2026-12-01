@@ -457,17 +457,19 @@ export default function TimetableAndRegistrationPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5">
-            <span className="text-[10px] uppercase font-bold text-slate-500">{terms.semester || "Term"}:</span>
+          <div className="flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-3.5 py-1.5 shadow-sm">
+            <span className="text-[10px] uppercase font-extrabold text-slate-500 flex items-center gap-1">
+              <span>📅</span> Term / Semester:
+            </span>
             <select
               value={term}
               onChange={(e) => setTerm(e.target.value)}
-              className="bg-transparent text-xs font-bold text-[#423A8E] focus:outline-none"
+              className="bg-transparent text-xs font-bold text-[#423A8E] focus:outline-none cursor-pointer"
             >
-              <option value="2026-Odd" className="bg-slate-50">2026-Odd</option>
-              <option value="2026-Even" className="bg-slate-50">2026-Even</option>
-              <option value="2026-2027" className="bg-slate-50">2026-2027 (Annual)</option>
-              <option value="2025-Odd" className="bg-slate-50">2025-Odd</option>
+              <option value="2026-Odd" className="bg-white">2026–2027 • Odd Semesters (Sem 1, 3, 5, 7 • Jul–Dec)</option>
+              <option value="2026-Even" className="bg-white">2026–2027 • Even Semesters (Sem 2, 4, 6, 8 • Jan–Jun)</option>
+              <option value="2026-2027" className="bg-white">2026–2027 • Full Academic Year (Annual)</option>
+              <option value="2025-Odd" className="bg-white">2025–2026 • Odd Semesters (Archive)</option>
             </select>
           </div>
 
@@ -552,70 +554,161 @@ export default function TimetableAndRegistrationPage() {
       {activeTab === "grid" && (
         <div className="space-y-4">
           {/* Grid Filter Toolbar */}
-          <div className="glass-panel p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3 print:hidden">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={() => setFilterMode("section")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold ${filterMode === "section" ? "bg-[#423A8E] text-white" : "bg-slate-50 text-slate-500"}`}
-              >
-                By Section
-              </button>
-              <button
-                onClick={() => setFilterMode("faculty")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold ${filterMode === "faculty" ? "bg-[#423A8E] text-white" : "bg-slate-50 text-slate-500"}`}
-              >
-                By {terms.faculty || "Teacher"}
-              </button>
-              <button
-                onClick={() => setFilterMode("room")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold ${filterMode === "room" ? "bg-[#423A8E] text-white" : "bg-slate-50 text-slate-500"}`}
-              >
-                By Room
-              </button>
-              <button
-                onClick={() => setFilterMode("my")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold ${filterMode === "my" ? "bg-[#198754] text-white" : "bg-slate-50 text-[#198754]"}`}
-              >
-                👤 My Schedule
-              </button>
+          <div className="glass-panel p-4 rounded-2xl border border-slate-200 space-y-3.5 print:hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {/* Filter Mode Buttons */}
+              <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setFilterMode("section")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    filterMode === "section" ? "bg-[#423A8E] text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <span>👥</span> By Class / Section
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterMode("faculty")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    filterMode === "faculty" ? "bg-[#423A8E] text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <span>👨‍🏫</span> By {terms.faculty || "Teacher"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterMode("room")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    filterMode === "room" ? "bg-[#423A8E] text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <span>🏛️</span> By Room / Lab
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterMode("my")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    filterMode === "my" ? "bg-[#198754] text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <span>👤</span> My Schedule
+                </button>
+              </div>
+
+              {/* Selector Dropdown based on Mode */}
+              <div className="flex items-center gap-2">
+                {filterMode === "section" && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold text-slate-500 hidden sm:inline">Select Class:</span>
+                    <select
+                      value={filterSectionId}
+                      onChange={(e) => setFilterSectionId(e.target.value ? Number(e.target.value) : "")}
+                      className="bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-[#1e2432] shadow-sm max-w-[340px] truncate"
+                    >
+                      <option value="">All Classes / Sections (Combined)</option>
+                      {sections.map((s) => {
+                        const count = entries.filter((e) => e.section_id === s.id).length;
+                        const sem = s.semester ? `Semester ${s.semester}` : "";
+                        return (
+                          <option key={s.id} value={s.id}>
+                            {s.name} ({s.code}){sem ? ` • ${sem}` : ""} • {count} {count === 1 ? "class" : "classes"}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                )}
+
+                {filterMode === "room" && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold text-slate-500 hidden sm:inline">Select Room:</span>
+                    <select
+                      value={filterRoomId}
+                      onChange={(e) => setFilterRoomId(e.target.value ? Number(e.target.value) : "")}
+                      className="bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-[#1e2432] shadow-sm max-w-[340px] truncate"
+                    >
+                      <option value="">All Rooms / Labs</option>
+                      {rooms.map((r) => {
+                        const count = entries.filter((e) => e.room_id === r.id).length;
+                        return (
+                          <option key={r.id} value={r.id}>
+                            {r.code} — {r.name} ({r.building}) • {count} {count === 1 ? "class" : "classes"}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                )}
+
+                {filterMode === "faculty" && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold text-slate-500 hidden sm:inline">Select Instructor:</span>
+                    <select
+                      value={filterFacultyId}
+                      onChange={(e) => setFilterFacultyId(e.target.value ? Number(e.target.value) : "")}
+                      className="bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-[#1e2432] shadow-sm max-w-[340px] truncate"
+                    >
+                      <option value="">All Instructors</option>
+                      {usersList.map((u) => {
+                        const count = entries.filter((e) => e.faculty_id === u.id).length;
+                        const label = u.full_name ? `${u.full_name} (${u.email})` : u.email;
+                        const role = u.custom_role_name ? ` — [${u.custom_role_name}]` : (u.role ? ` — [${u.role.toUpperCase()}]` : "");
+                        return (
+                          <option key={u.id} value={u.id}>
+                            {label}{role} • {count} {count === 1 ? "class" : "classes"}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                )}
+              </div>
             </div>
 
-            {filterMode === "section" && (
-              <select
-                value={filterSectionId}
-                onChange={(e) => setFilterSectionId(e.target.value ? Number(e.target.value) : "")}
-                className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-[#1e2432]"
-              >
-                <option value="">All Sections</option>
-                {sections.map((s) => (
-                  <option key={s.id} value={s.id}>{s.code} — {s.name}</option>
-                ))}
-              </select>
-            )}
-            {filterMode === "room" && (
-              <select
-                value={filterRoomId}
-                onChange={(e) => setFilterRoomId(e.target.value ? Number(e.target.value) : "")}
-                className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-[#1e2432]"
-              >
-                <option value="">All Rooms</option>
-                {rooms.map((r) => (
-                  <option key={r.id} value={r.id}>{r.code} — {r.name}</option>
-                ))}
-              </select>
-            )}
-            {filterMode === "faculty" && (
-              <select
-                value={filterFacultyId}
-                onChange={(e) => setFilterFacultyId(e.target.value ? Number(e.target.value) : "")}
-                className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-[#1e2432]"
-              >
-                <option value="">All Instructors</option>
-                {usersList.map((u) => (
-                  <option key={u.id} value={u.id}>{u.email}</option>
-                ))}
-              </select>
-            )}
+            {/* Quick Status / Indicator Banner */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+                <span className="font-extrabold text-[#1e2432]">
+                  {filterMode === "section" && (
+                    filterSectionId
+                      ? `Showing Schedule for: ${sections.find((s) => s.id === Number(filterSectionId))?.name || "Section"} (${sections.find((s) => s.id === Number(filterSectionId))?.code || ""})`
+                      : "Showing Schedule for: All Classes / Sections"
+                  )}
+                  {filterMode === "faculty" && (
+                    filterFacultyId
+                      ? `Showing Schedule for Teacher: ${usersList.find((u) => u.id === Number(filterFacultyId))?.full_name || usersList.find((u) => u.id === Number(filterFacultyId))?.email || "Teacher"}`
+                      : "Showing Schedule for: All Teachers"
+                  )}
+                  {filterMode === "room" && (
+                    filterRoomId
+                      ? `Showing Room Schedule: ${rooms.find((r) => r.id === Number(filterRoomId))?.code} (${rooms.find((r) => r.id === Number(filterRoomId))?.name})`
+                      : "Showing Schedule for: All Rooms"
+                  )}
+                  {filterMode === "my" && "Showing: Your Personal Weekly Schedule"}
+                </span>
+                <span className="text-slate-300">•</span>
+                <span className="font-semibold text-[#423A8E] bg-[#423A8E]/10 px-2 py-0.5 rounded-full text-[11px]">
+                  {term.includes("Odd") ? "Odd Semesters (Sem 1, 3, 5, 7 • Jul–Dec)" : term.includes("Even") ? "Even Semesters (Sem 2, 4, 6, 8 • Jan–Jun)" : term}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <span className="font-bold text-slate-500 text-[11px]">
+                  {visibleEntries.length} {visibleEntries.length === 1 ? "Slot" : "Slots"} Scheduled
+                </span>
+                {filterMode === "section" && filterSectionId && (
+                  <button
+                    type="button"
+                    onClick={() => setFilterSectionId("")}
+                    className="text-[11px] font-bold text-[#423A8E] hover:underline"
+                  >
+                    View All Classes
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
 
           {periods.length === 0 ? (
@@ -706,6 +799,36 @@ export default function TimetableAndRegistrationPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {visibleEntries.length === 0 && periods.length > 0 && (
+            <div className="glass-panel p-6 rounded-2xl border border-dashed border-amber-300 bg-amber-50/50 text-center space-y-2">
+              <p className="text-sm font-bold text-amber-900">
+                🗓️ No classes scheduled yet for this selection in {term}.
+              </p>
+              <p className="text-xs text-amber-700">
+                You can generate a conflict-free weekly schedule with one click or add individual slots manually.
+              </p>
+              {canManageTimetable && (
+                <div className="flex items-center justify-center gap-3 pt-2">
+                  <button
+                    onClick={openAutoGenModal}
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"
+                  >
+                    🤖 Auto-Generate Timetable
+                  </button>
+                  <button
+                    onClick={() => {
+                      setSlotError(null);
+                      setIsSlotModalOpen(true);
+                    }}
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-[#198754] hover:bg-[#157347] text-white"
+                  >
+                    + Add Slot
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -1138,7 +1261,11 @@ export default function TimetableAndRegistrationPage() {
                   <label className="block font-semibold text-slate-700 mb-1">{terms.faculty || "Teacher"} (Optional)</label>
                   <select value={slotFacultyId} onChange={(e) => setSlotFacultyId(e.target.value ? Number(e.target.value) : "")} className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432]">
                     <option value="">Unassigned</option>
-                    {usersList.map((u) => <option key={u.id} value={u.id}>{u.email}</option>)}
+                    {usersList.map((u) => {
+                      const label = u.full_name ? `${u.full_name} (${u.email})` : u.email;
+                      const role = u.custom_role_name ? ` — [${u.custom_role_name}]` : (u.role ? ` — [${u.role.toUpperCase()}]` : "");
+                      return <option key={u.id} value={u.id}>{label}{role}</option>;
+                    })}
                   </select>
                 </div>
                 <div>
@@ -1233,7 +1360,11 @@ export default function TimetableAndRegistrationPage() {
                           className="sm:col-span-3 px-2 py-1 rounded-lg bg-white border border-slate-300 text-[#1e2432]"
                         >
                           <option value="">Any {terms.faculty || "Teacher"}</option>
-                          {usersList.map((u) => <option key={u.id} value={u.id}>{u.email}</option>)}
+                          {usersList.map((u) => {
+                            const label = u.full_name ? `${u.full_name} (${u.email})` : u.email;
+                            const role = u.custom_role_name ? ` — [${u.custom_role_name}]` : (u.role ? ` — [${u.role.toUpperCase()}]` : "");
+                            return <option key={u.id} value={u.id}>{label}{role}</option>;
+                          })}
                         </select>
                         <select
                           value={cfg.room_id}

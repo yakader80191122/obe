@@ -35,7 +35,7 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
 
   // Faculty Assignment & Workflow State
   const [assignedFaculty, setAssignedFaculty] = useState<{ id: number; user_id: number; email: string }[]>([]);
-  const [allFaculty, setAllFaculty] = useState<{ id: number; email: string; role: string }[]>([]);
+  const [allFaculty, setAllFaculty] = useState<{ id: number; email: string; role: string; full_name?: string | null; custom_role_name?: string | null }[]>([]);
   const [me, setMe] = useState<{ id: number; role: string } | null>(null);
   const [selectedFacultyId, setSelectedFacultyId] = useState<number | "">("");
   const [assigningFacultyLoading, setAssigningFacultyLoading] = useState(false);
@@ -85,11 +85,20 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
         if (!active) return;
         setMe(user);
         const role = user.role.toLowerCase();
-        if (role === "iqac" || role === "hod") {
+        if (role === "iqac" || role === "hod" || role === "super_admin") {
           api.listUsers()
-            .then((users) => {
-              if (active) {
-                setAllFaculty(users.filter((u: { role: string }) => u.role.toLowerCase() === "faculty"));
+            .then((users: any) => {
+              if (active && Array.isArray(users)) {
+                setAllFaculty(
+                  users.filter(
+                    (u: any) =>
+                      u.role?.toLowerCase() === "faculty" ||
+                      u.portal_scope === "FACULTY" ||
+                      u.role?.toLowerCase() === "hod" ||
+                      u.role?.toLowerCase() === "module_coordinator" ||
+                      (u.custom_role_name && u.portal_scope !== "STUDENT" && u.portal_scope !== "PARENT")
+                  )
+                );
               }
             })
             .catch(() => {});
@@ -219,12 +228,28 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
       alert("Please load or add Course Outcomes first before auto-aligning.");
       return;
     }
+    if (pos.length === 0 && psos.length === 0) {
+      alert("This regulation does not have Program Outcomes (POs) configured yet. Please configure POs in Regulation Outcomes first.");
+      return;
+    }
     try {
       await api.autoMapCourse(courseId);
       apply(await fetchAll());
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Failed to auto-align matrix");
     }
+  }
+
+  function handleOpenSuggester() {
+    if (cos.length === 0) {
+      alert("Please load or generate Course Outcomes (COs) first before suggesting mappings.");
+      return;
+    }
+    if (pos.length === 0 && psos.length === 0) {
+      alert("This regulation does not have Program Outcomes (POs) configured yet. Please configure POs in Regulation Outcomes first.");
+      return;
+    }
+    setShowMappingSuggester(true);
   }
 
   async function handleApplyMappingSuggestions(suggestions: { co_po_mappings: any[]; co_pso_mappings: any[] }) {
@@ -299,7 +324,7 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
               <span className="text-xs text-slate-500 italic ml-2">None</span>
             )}
             
-            {(me?.role?.toLowerCase() === "iqac" || me?.role?.toLowerCase() === "hod") && (
+            {(me?.role?.toLowerCase() === "iqac" || me?.role?.toLowerCase() === "hod" || me?.role?.toLowerCase() === "super_admin") && (
               <form onSubmit={handleAssignFaculty} className="flex gap-1.5 ml-2">
                 <select
                   value={selectedFacultyId}
@@ -309,11 +334,15 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
                   <option value="">-- Add Faculty --</option>
                   {allFaculty
                     .filter((fac) => !assignedFaculty.some((assigned) => assigned.user_id === fac.id))
-                    .map((fac) => (
-                      <option key={fac.id} value={fac.id}>
-                        {fac.email}
-                      </option>
-                    ))}
+                    .map((fac) => {
+                      const roleBadge = fac.custom_role_name ? ` (${fac.custom_role_name})` : ` [${fac.role.toUpperCase()}]`;
+                      const nameLabel = fac.full_name ? `${fac.full_name} (${fac.email})` : fac.email;
+                      return (
+                        <option key={fac.id} value={fac.id}>
+                          {nameLabel}{roleBadge}
+                        </option>
+                      );
+                    })}
                 </select>
                 <button
                   type="submit"
@@ -383,7 +412,7 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
               <span>⚡</span> Load Bloom COs
             </button>
             <button
-              onClick={() => setShowMappingSuggester(true)}
+              onClick={handleOpenSuggester}
               className="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition-all shadow-sm whitespace-nowrap"
             >
               Suggest Mappings
@@ -397,6 +426,29 @@ export default function MatrixPage({ params }: { params: Promise<{ id: string }>
           </div>
         </div>
       </div>
+
+      {/* Empty State Banner if Regulation has No POs */}
+      {pos.length === 0 && psos.length === 0 && (
+        <div className="glass-panel p-6 rounded-2xl border border-amber-200 bg-amber-50/60 space-y-3">
+          <div className="flex items-center gap-3">
+            <span className="text-2xl">⚠️</span>
+            <div>
+              <h3 className="text-sm font-bold text-amber-900">No Program Outcomes (POs) Defined for this Regulation</h3>
+              <p className="text-xs text-amber-700">
+                The articulation matrix requires Program Outcomes (POs) or PSOs to map correlations.
+              </p>
+            </div>
+          </div>
+          {regId && (
+            <Link
+              href={`/regulations/${regId}/outcomes`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#423A8E] hover:bg-[#352e75] text-white transition shadow-sm"
+            >
+              <span>🎯</span> Open Regulation Outcomes to Load/Generate POs →
+            </Link>
+          )}
+        </div>
+      )}
 
       {/* 2D Articulation Matrix Grid Table (NBA Criterion 3 Standard) */}
       {cos.length > 0 && (pos.length > 0 || psos.length > 0) && (

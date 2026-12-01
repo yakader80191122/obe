@@ -623,7 +623,7 @@ function CoursesCatalogBody() {
                       type="number"
                       required
                       min={1}
-                      max={8}
+                      max={12}
                       value={semester}
                       onChange={(e) => setSemester(Number(e.target.value))}
                       className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] font-mono"

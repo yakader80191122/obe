@@ -6,6 +6,8 @@ from app.enums import AssessmentKind, Bloom
 class StudentIn(BaseModel):
     roll_no: str
     name: str
+    email: str | None = None
+    phone: str | None = None
 
 
 class StudentOut(BaseModel):
@@ -14,6 +16,9 @@ class StudentOut(BaseModel):
     regulation_id: int
     roll_no: str
     name: str
+    email: str | None = None
+    phone: str | None = None
+    approval_status: str | None = "approved"
 
 
 class EnrollmentIn(BaseModel):

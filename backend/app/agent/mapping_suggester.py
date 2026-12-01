@@ -52,6 +52,50 @@ async def suggest_mappings(cos: list[dict], pos: list[dict], psos: list[dict]) -
         content, provider = await client.complete_json_raw(MAPPING_SYSTEM_PROMPT, user_prompt)
         clean = _clean_json(content)
         data = json.loads(clean)
+        if not isinstance(data, dict):
+            data = {"co_po_mappings": [], "co_pso_mappings": []}
+
+        # Build resilient ID/Code lookups
+        co_code_to_id = {str(co["code"]).upper(): co["id"] for co in cos}
+        co_id_set = {co["id"] for co in cos}
+        po_code_to_id = {str(po["code"]).upper(): po["id"] for po in pos}
+        po_id_set = {po["id"] for po in pos}
+        pso_code_to_id = {str(pso["code"]).upper(): pso["id"] for pso in psos}
+        pso_id_set = {pso["id"] for pso in psos}
+
+        # Normalize CO-PO mappings
+        norm_co_po = []
+        for m in data.get("co_po_mappings", []):
+            if not isinstance(m, dict):
+                continue
+            co_ref = m.get("co_id")
+            resolved_co_id = co_ref if co_ref in co_id_set else co_code_to_id.get(str(co_ref).upper())
+            target_ref = m.get("target_id") or m.get("po_id") or m.get("po_code")
+            resolved_target_id = target_ref if target_ref in po_id_set else po_code_to_id.get(str(target_ref).upper())
+
+            if resolved_co_id and resolved_target_id:
+                m["co_id"] = resolved_co_id
+                m["target_id"] = resolved_target_id
+                norm_co_po.append(m)
+
+        # Normalize CO-PSO mappings
+        norm_co_pso = []
+        for m in data.get("co_pso_mappings", []):
+            if not isinstance(m, dict):
+                continue
+            co_ref = m.get("co_id")
+            resolved_co_id = co_ref if co_ref in co_id_set else co_code_to_id.get(str(co_ref).upper())
+            target_ref = m.get("target_id") or m.get("pso_id") or m.get("pso_code")
+            resolved_target_id = target_ref if target_ref in pso_id_set else pso_code_to_id.get(str(target_ref).upper())
+
+            if resolved_co_id and resolved_target_id:
+                m["co_id"] = resolved_co_id
+                m["target_id"] = resolved_target_id
+                norm_co_pso.append(m)
+
+        data["co_po_mappings"] = norm_co_po
+        data["co_pso_mappings"] = norm_co_pso
+
         parsed = MappingSuggestionResponse.model_validate(data)
         return parsed
     except Exception as e:

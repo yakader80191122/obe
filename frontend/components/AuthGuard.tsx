@@ -53,17 +53,22 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         const isSelfPortal = portalScope === "STUDENT" || portalScope === "PARENT";
 
         if (isSuperAdmin) {
-          const isCollegesRoute = pathname === "/colleges" || pathname.startsWith("/colleges/");
-          if (!isCollegesRoute) {
+          const isAllowedSuperAdminRoute =
+            pathname === "/colleges" ||
+            pathname.startsWith("/colleges/") ||
+            pathname === "/guide" ||
+            pathname.startsWith("/guide/");
+          if (!isAllowedSuperAdminRoute) {
             router.replace("/colleges");
           }
         } else {
           // Tenant-scoped user (IQAC, HOD, FACULTY, Custom Staff, Student, Parent)
           const isCollegesRoute = pathname === "/colleges" || pathname.startsWith("/colleges/");
+          const isGuideRoute = pathname === "/guide" || pathname.startsWith("/guide/");
           const fallbackRoute =
             isSelfPortal && linkedStudentId ? `/students/${linkedStudentId}` : "/dashboard";
 
-          if (isCollegesRoute || pathname === "/") {
+          if (isCollegesRoute || isGuideRoute || pathname === "/") {
             router.replace(fallbackRoute);
           } else if (isSelfPortal) {
             if (!isSelfServiceAllowed(pathname, linkedStudentId)) {

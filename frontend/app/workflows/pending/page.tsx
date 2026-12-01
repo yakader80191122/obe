@@ -19,6 +19,8 @@ export default function PendingWorkflowsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [actionLoading, setActionLoading] = useState<number | null>(null);
+
   const loadPending = async () => {
     setLoading(true);
     try {
@@ -28,6 +30,22 @@ export default function PendingWorkflowsPage() {
       setError(e.message || "Failed to load pending workflows");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleQuickApprove = async (item: PendingItem) => {
+    setActionLoading(item.workflow_id);
+    try {
+      const action =
+        item.current_state === "submitted"
+          ? "approve_hod"
+          : "approve_bos";
+      await api.transitionWorkflow(item.entity_type, item.entity_id, action, "Quick approved via inbox");
+      await loadPending();
+    } catch (e: any) {
+      alert("Failed to approve: " + (e.message || "Unknown error"));
+    } finally {
+      setActionLoading(null);
     }
   };
 
@@ -74,6 +92,8 @@ export default function PendingWorkflowsPage() {
               const targetUrl =
                 item.entity_type === "course"
                   ? `/courses/${item.entity_id}/matrix`
+                  : item.entity_type === "student"
+                  ? `/students`
                   : `/regulations/${item.entity_id}/outcomes`;
 
               return (
@@ -98,12 +118,21 @@ export default function PendingWorkflowsPage() {
                     </p>
                   </div>
 
-                  <Link
-                    href={targetUrl}
-                    className="px-3.5 py-1.5 bg-[#423A8E] hover:bg-[#352e75] text-white text-xs font-medium rounded-lg text-center transition"
-                  >
-                    Review & Decide →
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleQuickApprove(item)}
+                      disabled={actionLoading === item.workflow_id}
+                      className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition disabled:opacity-50"
+                    >
+                      {actionLoading === item.workflow_id ? "Approving..." : "✓ Quick Approve"}
+                    </button>
+                    <Link
+                      href={targetUrl}
+                      className="px-3.5 py-1.5 bg-[#423A8E] hover:bg-[#352e75] text-white text-xs font-medium rounded-lg text-center transition"
+                    >
+                      Review & Decide →
+                    </Link>
+                  </div>
                 </div>
               );
             })}

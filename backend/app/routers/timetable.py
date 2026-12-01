@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import get_current_user
 from app.db import get_session
-from app.models import Course, Enrollment, Regulation, Student, User
+from app.models import Course, Department, Enrollment, Regulation, Student, User
 from app.models.timetable import (
     AcademicSection,
     CampusRoom,
@@ -418,9 +418,20 @@ async def _enrich_entries(session: AsyncSession, tenant_id: int, entries: list[T
         u.id: u
         for u in (await session.execute(select(User).where(User.college_id == tenant_id))).scalars().all()
     }
+    departments = {
+        d.id: d
+        for d in (await session.execute(scoped(select(Department), Department, tenant_id))).scalars().all()
+    }
 
-    return [
-        {
+    result = []
+    for e in entries:
+        u = users.get(e.faculty_id) if e.faculty_id else None
+        dept = departments.get(u.department_id) if (u and u.department_id) else None
+        fac_name = u.full_name if (u and u.full_name) else (u.email.split("@")[0].title() if u else None)
+        dept_name = dept.name if dept else None
+        dept_code = dept.code if dept else None
+
+        result.append({
             "id": e.id,
             "term": e.term,
             "section_id": e.section_id,
@@ -430,7 +441,10 @@ async def _enrich_entries(session: AsyncSession, tenant_id: int, entries: list[T
             "course_code": courses[e.course_id].code if e.course_id in courses else None,
             "course_title": courses[e.course_id].title if e.course_id in courses else None,
             "faculty_id": e.faculty_id,
-            "faculty_email": users[e.faculty_id].email if e.faculty_id in users else None,
+            "faculty_name": fac_name,
+            "faculty_email": u.email if u else None,
+            "department_name": dept_name,
+            "department_code": dept_code,
             "room_id": e.room_id,
             "room_code": rooms[e.room_id].code if e.room_id in rooms else None,
             "day_of_week": e.day_of_week,
@@ -439,9 +453,8 @@ async def _enrich_entries(session: AsyncSession, tenant_id: int, entries: list[T
             "start_time": periods[e.period_number].start_time if e.period_number in periods else None,
             "end_time": periods[e.period_number].end_time if e.period_number in periods else None,
             "slot_type": e.slot_type,
-        }
-        for e in entries
-    ]
+        })
+    return result
 
 
 @router.get("/timetable/entries")

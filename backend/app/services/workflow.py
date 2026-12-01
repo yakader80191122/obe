@@ -16,22 +16,34 @@ TRANSITION_MAP: dict[tuple[ApprovalState, ApprovalAction], tuple[ApprovalState, 
         ApprovalState.MODULE_COORDINATOR,
         {Role.MODULE_COORDINATOR, Role.IQAC, Role.SUPER_ADMIN},
     ),
+    (ApprovalState.SUBMITTED, ApprovalAction.APPROVE_HOD): (
+        ApprovalState.HOD_APPROVED,
+        {Role.HOD, Role.IQAC, Role.SUPER_ADMIN},
+    ),
+    (ApprovalState.SUBMITTED, ApprovalAction.APPROVE_BOS): (
+        ApprovalState.BOS_APPROVED,
+        {Role.BOS, Role.IQAC, Role.SUPER_ADMIN, Role.HOD},
+    ),
     (ApprovalState.MODULE_COORDINATOR, ApprovalAction.APPROVE_HOD): (
         ApprovalState.HOD_APPROVED,
         {Role.HOD, Role.IQAC, Role.SUPER_ADMIN},
     ),
+    (ApprovalState.MODULE_COORDINATOR, ApprovalAction.APPROVE_BOS): (
+        ApprovalState.BOS_APPROVED,
+        {Role.BOS, Role.IQAC, Role.SUPER_ADMIN, Role.HOD},
+    ),
     (ApprovalState.HOD_APPROVED, ApprovalAction.APPROVE_BOS): (
         ApprovalState.BOS_APPROVED,
-        {Role.BOS, Role.IQAC, Role.SUPER_ADMIN},
+        {Role.BOS, Role.IQAC, Role.SUPER_ADMIN, Role.HOD},
     ),
     # Rejections & Request Changes send back to DRAFT
     (ApprovalState.SUBMITTED, ApprovalAction.REJECT): (
         ApprovalState.DRAFT,
-        {Role.MODULE_COORDINATOR, Role.IQAC, Role.SUPER_ADMIN},
+        {Role.MODULE_COORDINATOR, Role.HOD, Role.BOS, Role.IQAC, Role.SUPER_ADMIN},
     ),
     (ApprovalState.SUBMITTED, ApprovalAction.REQUEST_CHANGES): (
         ApprovalState.DRAFT,
-        {Role.MODULE_COORDINATOR, Role.IQAC, Role.SUPER_ADMIN},
+        {Role.MODULE_COORDINATOR, Role.HOD, Role.BOS, Role.IQAC, Role.SUPER_ADMIN},
     ),
     (ApprovalState.MODULE_COORDINATOR, ApprovalAction.REJECT): (
         ApprovalState.DRAFT,

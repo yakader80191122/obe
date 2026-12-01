@@ -392,9 +392,26 @@ export default function UsersPage() {
   async function onRoleChange(id: number, newRoleVal: string) {
     setError(null);
     try {
-      await api.patchUser(id, { role: newRoleVal });
+      if (newRoleVal.startsWith("custom:")) {
+        const trId = Number(newRoleVal.split(":")[1]);
+        const tr = tenantRoles.find((r) => r.id === trId);
+        const targetBaseRole = tr?.portal_scope === "ADMIN" ? "iqac" : "faculty";
+        await api.patchUser(id, { role: targetBaseRole });
+        await api.assignDynamicUserRole(id, {
+          tenant_role_id: trId,
+          linked_student_id: null,
+        });
+        setToast(`Assigned custom role "${tr?.display_name}"!`);
+      } else {
+        const baseRole = newRoleVal.startsWith("base:") ? newRoleVal.split(":")[1] : newRoleVal;
+        await api.patchUser(id, { role: baseRole });
+        await api.assignDynamicUserRole(id, {
+          tenant_role_id: null,
+          linked_student_id: null,
+        });
+        setToast(`Base system role updated to ${baseRole.toUpperCase()}!`);
+      }
       await loadAll();
-      setToast(`Base system role updated to ${newRoleVal.toUpperCase()}!`);
     } catch (e) {
       setError(String(e));
     }
@@ -937,6 +954,7 @@ export default function UsersPage() {
                   </div>
                 </div>
 
+
                 {duplicateEmailUser && (
                   <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2">
                     <span>
@@ -956,32 +974,71 @@ export default function UsersPage() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Base Role</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Assigned Role (System &amp; Custom)
+                    </label>
                     <select
-                      value={newRole}
-                      onChange={(e) => setNewRole(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] uppercase font-semibold"
+                      value={newCustomRoleId ? `custom:${newCustomRoleId}` : `base:${newRole}`}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val.startsWith("custom:")) {
+                          const trId = Number(val.split(":")[1]);
+                          const tr = tenantRoles.find((r) => r.id === trId);
+                          setNewCustomRoleId(trId);
+                          if (tr?.portal_scope === "ADMIN") setNewRole("iqac");
+                          else setNewRole("faculty");
+                        } else {
+                          setNewCustomRoleId("");
+                          const base = val.startsWith("base:") ? val.split(":")[1] : val;
+                          setNewRole(base);
+                        }
+                      }}
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#1e2432] font-semibold"
                     >
-                      {roleOptions.map((r) => (
-                        <option key={r} value={r}>{r.toUpperCase()}</option>
-                      ))}
+                      <optgroup label="Standard System Roles">
+                        {roleOptions.map((r) => (
+                          <option key={r} value={`base:${r}`}>
+                            {r.toUpperCase()}
+                          </option>
+                        ))}
+                      </optgroup>
+                      {tenantRoles.length > 0 && (
+                        <optgroup label="Custom Dynamic Roles">
+                          {tenantRoles.map((tr) => (
+                            <option key={tr.id} value={`custom:${tr.id}`}>
+                              {tr.display_name} ({tr.portal_scope})
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
                     </select>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Dynamic Custom Role</label>
-                    <select
-                      value={newCustomRoleId}
-                      onChange={(e) => setNewCustomRoleId(e.target.value ? Number(e.target.value) : "")}
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-[#423A8E] font-semibold"
-                    >
-                      <option value="">-- Legacy Default --</option>
-                      {tenantRoles.map((tr) => (
-                        <option key={tr.id} value={tr.id}>{tr.display_name}</option>
-                      ))}
-                    </select>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Role Scope &amp; Access Tier
+                    </label>
+                    <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs flex items-center justify-between min-h-[42px]">
+                      <span className="font-semibold text-slate-700">
+                        {selectedCreateCustomRole
+                          ? `${selectedCreateCustomRole.display_name} [${selectedCreateCustomRole.portal_scope}]`
+                          : `Standard ${newRole.toUpperCase()} Permissions`}
+                      </span>
+                      {selectedCreateCustomRole && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewCustomRoleId("");
+                            setNewRole((roleOptions[0] || "faculty"));
+                          }}
+                          className="text-[10px] text-purple-700 hover:underline font-bold ml-2"
+                        >
+                          Clear Custom
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
 

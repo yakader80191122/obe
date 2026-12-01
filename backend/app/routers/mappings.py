@@ -153,8 +153,16 @@ async def suggest_mappings_endpoint(course_id: int,
         scoped(select(PSO), PSO, tenant_id).where(PSO.regulation_id == course.regulation_id).order_by(PSO.id)
     )).scalars().all())
     
-    if not cos or (not pos and not psos):
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Course must have COs, and regulation must have POs or PSOs to suggest mappings")
+    if not cos:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "Course must have Course Outcomes (COs) defined before suggesting mappings. Click 'Generate COs' or 'Load Bloom COs' first."
+        )
+    if not pos and not psos:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "This regulation does not have Program Outcomes (POs) or PSOs configured yet. Please configure POs in Regulation Outcomes first."
+        )
         
     co_dicts = [{"id": co.id, "code": co.code, "statement": co.statement} for co in cos]
     po_dicts = [{"id": po.id, "code": po.code, "statement": po.statement} for po in pos]
@@ -185,6 +193,17 @@ async def auto_map_course_endpoint(course_id: int,
     psos = list((await session.execute(
         scoped(select(PSO), PSO, tenant_id).where(PSO.regulation_id == course.regulation_id).order_by(PSO.id)
     )).scalars().all())
+
+    if not cos:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "Course must have Course Outcomes (COs) defined before auto-aligning. Click 'Load Bloom COs' or 'Generate COs' first."
+        )
+    if not pos and not psos:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "This regulation does not have Program Outcomes (POs) or PSOs configured yet. Please configure POs in Regulation Outcomes first."
+        )
 
     po_map = {p.code.upper(): p.id for p in pos}
     pso_map = {p.code.upper(): p.id for p in psos}

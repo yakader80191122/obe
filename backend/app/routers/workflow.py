@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth import get_current_user
 from app.db import get_session
 from app.enums import ApprovalState, Role
-from app.models import ApprovalWorkflow, Course, Regulation, User
+from app.models import ApprovalWorkflow, Course, Regulation, Student, User
 from app.schemas.workflow import (
     ApprovalAuditLogOut,
     ApprovalWorkflowOut,
@@ -28,6 +28,8 @@ async def _verify_entity_exists(
         await require_owned(session, Course, entity_id, tenant_id)
     elif entity_type == "regulation":
         await require_owned(session, Regulation, entity_id, tenant_id)
+    elif entity_type == "student":
+        await require_owned(session, Student, entity_id, tenant_id)
     else:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Unsupported entity_type: {entity_type}")
 
@@ -118,11 +120,11 @@ async def list_pending_workflows(
 ) -> list[PendingWorkflowItem]:
     target_states: set[ApprovalState] = set()
 
-    if user.role in (Role.MODULE_COORDINATOR, Role.IQAC, Role.SUPER_ADMIN):
+    if user.role in (Role.MODULE_COORDINATOR, Role.HOD, Role.IQAC, Role.SUPER_ADMIN):
         target_states.add(ApprovalState.SUBMITTED)
     if user.role in (Role.HOD, Role.IQAC, Role.SUPER_ADMIN):
         target_states.add(ApprovalState.MODULE_COORDINATOR)
-    if user.role in (Role.BOS, Role.IQAC, Role.SUPER_ADMIN):
+    if user.role in (Role.BOS, Role.IQAC, Role.SUPER_ADMIN, Role.HOD):
         target_states.add(ApprovalState.HOD_APPROVED)
 
     if not target_states:
@@ -146,6 +148,10 @@ async def list_pending_workflows(
             reg = (await session.execute(select(Regulation).where(Regulation.id == wf.entity_id))).scalar_one_or_none()
             if reg:
                 title = f"Regulation {reg.code} ({reg.year})"
+        elif wf.entity_type == "student":
+            student = (await session.execute(select(Student).where(Student.id == wf.entity_id))).scalar_one_or_none()
+            if student:
+                title = f"Student: {student.roll_no} - {student.name}"
 
         items.append(
             PendingWorkflowItem(

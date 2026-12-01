@@ -41,12 +41,13 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     if (pathname === "/login" || pathname === "/signup") {
+      setUser(null);
       setLoading(false);
       return;
     }
 
-    setLoading(true);
-    const loadMe = () => {
+    const loadMe = (showLoading = false) => {
+      if (showLoading) setLoading(true);
       api.me()
         .then((data: UserMe) => {
           if (active) setUser(data);
@@ -59,26 +60,33 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
         });
     };
 
-    loadMe();
+    // Only set loading to true and fetch if user is not loaded yet (prevents re-loading/unmounting on every page navigation)
+    if (!user) {
+      loadMe(true);
+    }
+
+    const onUserUpdated = () => {
+      loadMe(false);
+    };
 
     if (typeof window !== "undefined") {
       localStorage.setItem("obe_academic_year", "2026-2027");
       window.dispatchEvent(new Event("academic_year_changed"));
-      window.addEventListener("user_updated", loadMe);
+      window.addEventListener("user_updated", onUserUpdated);
     }
 
     return () => {
       active = false;
       if (typeof window !== "undefined") {
-        window.removeEventListener("user_updated", loadMe);
+        window.removeEventListener("user_updated", onUserUpdated);
       }
     };
-  }, [pathname]);
+  }, [pathname, user]);
 
   async function handleLogout() {
     try {
       await api.logout();
-    } catch {}
+    } catch { }
     setUser(null);
     router.push("/login");
   }
@@ -91,7 +99,7 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
     setAcademicYear(year);
     try {
       localStorage.setItem("obe_academic_year", year);
-    } catch {}
+    } catch { }
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("academic_year_changed"));
     }
@@ -131,15 +139,15 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
     { label: "Dashboard Hub", href: "/dashboard", icon: "📊", keywords: "home overview kpi" },
     ...(user?.linked_student_id
       ? [
-          {
-            label: "My 360° Profile & Docs",
-            href: `/students/${user.linked_student_id}`,
-            icon: "🪪",
-            mod: "sis",
-            perms: ["sis.self.view", "sis.profiles.view"],
-            keywords: "profile marksheet document id card",
-          },
-        ]
+        {
+          label: "My 360° Profile & Docs",
+          href: `/students/${user.linked_student_id}`,
+          icon: "🪪",
+          mod: "sis",
+          perms: ["sis.self.view", "sis.profiles.view"],
+          keywords: "profile marksheet document id card",
+        },
+      ]
       : []),
   ];
 
@@ -282,24 +290,24 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
 
   const filteredPinned = isSearching
     ? pinnedItems.filter(
-        (i) =>
-          i.label.toLowerCase().includes(normalizedQuery) ||
-          (i.keywords && i.keywords.toLowerCase().includes(normalizedQuery))
-      )
+      (i) =>
+        i.label.toLowerCase().includes(normalizedQuery) ||
+        (i.keywords && i.keywords.toLowerCase().includes(normalizedQuery))
+    )
     : pinnedItems;
 
   const visibleGroups = isSearching
     ? menuGroups
-        .map((g) => ({
-          ...g,
-          items: g.items.filter(
-            (i) =>
-              g.title.toLowerCase().includes(normalizedQuery) ||
-              i.label.toLowerCase().includes(normalizedQuery) ||
-              (i.keywords && i.keywords.toLowerCase().includes(normalizedQuery))
-          ),
-        }))
-        .filter((g) => g.items.length > 0)
+      .map((g) => ({
+        ...g,
+        items: g.items.filter(
+          (i) =>
+            g.title.toLowerCase().includes(normalizedQuery) ||
+            i.label.toLowerCase().includes(normalizedQuery) ||
+            (i.keywords && i.keywords.toLowerCase().includes(normalizedQuery))
+        ),
+      }))
+      .filter((g) => g.items.length > 0)
     : menuGroups;
 
   const totalGroupItems = menuGroups.reduce((sum, g) => sum + g.items.length, 0);
@@ -309,9 +317,8 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen bg-[#f4f6fa] text-[#1e2432] relative">
       {/* Breeze Light Periwinkle Sidebar Navigation */}
       <aside
-        className={`sticky top-0 h-screen flex flex-col justify-between breeze-sidebar transition-all duration-300 z-40 print:hidden ${
-          collapsed ? "w-20 p-3" : "w-64 p-4"
-        }`}
+        className={`sticky top-0 h-screen flex flex-col justify-between breeze-sidebar transition-all duration-300 z-40 print:hidden ${collapsed ? "w-20 p-3" : "w-64 p-4"
+          }`}
       >
         <div className="flex flex-col min-h-0 flex-1 space-y-3">
           {/* Header Brand & Toggle */}
@@ -388,11 +395,10 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                        active
-                          ? "bg-white text-[#423A8E] border border-[#423A8E]/25 shadow-sm ring-1 ring-[#423A8E]/10"
-                          : "text-[#2d3748] hover:text-[#423A8E] hover:bg-white/65"
-                      } ${collapsed ? "justify-center" : ""}`}
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${active
+                        ? "bg-white text-[#423A8E] border border-[#423A8E]/25 shadow-sm ring-1 ring-[#423A8E]/10"
+                        : "text-[#2d3748] hover:text-[#423A8E] hover:bg-white/65"
+                        } ${collapsed ? "justify-center" : ""}`}
                       title={collapsed ? item.label : undefined}
                     >
                       <span className="text-base shrink-0">{item.icon}</span>
@@ -424,11 +430,10 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
                         setCollapsed(false);
                         setOpenGroupId(group.id);
                       }}
-                      className={`w-full flex items-center justify-center p-2.5 rounded-xl text-base transition-all cursor-pointer ${
-                        isGroupActive
-                          ? "bg-white text-[#423A8E] border border-[#423A8E]/25 shadow-sm"
-                          : "text-[#2d3748] hover:bg-white/70 hover:text-[#423A8E]"
-                      }`}
+                      className={`w-full flex items-center justify-center p-2.5 rounded-xl text-base transition-all cursor-pointer ${isGroupActive
+                        ? "bg-white text-[#423A8E] border border-[#423A8E]/25 shadow-sm"
+                        : "text-[#2d3748] hover:bg-white/70 hover:text-[#423A8E]"
+                        }`}
                       title={`${group.title} (${group.items.length})`}
                       aria-label={group.title}
                     >
@@ -443,13 +448,12 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setOpenGroupId((prev) => (prev === group.id ? null : group.id))}
-                      className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                        isGroupActive
-                          ? "bg-white/90 text-[#423A8E] border border-[#423A8E]/20 shadow-xs"
-                          : isOpen
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${isGroupActive
+                        ? "bg-white/90 text-[#423A8E] border border-[#423A8E]/20 shadow-xs"
+                        : isOpen
                           ? "bg-white/75 text-[#423A8E]"
                           : "text-[#2d3748] hover:text-[#423A8E] hover:bg-white/60"
-                      }`}
+                        }`}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
                         <span className="text-sm shrink-0">{group.icon}</span>
@@ -457,20 +461,18 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
                       </span>
                       <span className="flex items-center gap-1.5 shrink-0">
                         <span
-                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
-                            isGroupActive || isOpen
-                              ? "bg-[#423A8E]/10 text-[#423A8E]"
-                              : "bg-white/70 text-[#526484]"
-                          }`}
+                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${isGroupActive || isOpen
+                            ? "bg-[#423A8E]/10 text-[#423A8E]"
+                            : "bg-white/70 text-[#526484]"
+                            }`}
                         >
                           {group.items.length}
                         </span>
                         <svg
                           viewBox="0 0 20 20"
                           fill="currentColor"
-                          className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                            isOpen ? "rotate-180 text-[#423A8E]" : "rotate-0 text-[#526484]"
-                          }`}
+                          className={`w-3.5 h-3.5 transition-transform duration-200 ${isOpen ? "rotate-180 text-[#423A8E]" : "rotate-0 text-[#526484]"
+                            }`}
                         >
                           <path
                             fillRule="evenodd"
@@ -489,11 +491,10 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
                             <Link
                               key={item.href}
                               href={item.href}
-                              className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[11.5px] transition-all ${
-                                active
-                                  ? "bg-white text-[#423A8E] font-bold border border-[#423A8E]/25 shadow-xs"
-                                  : "text-[#334155] font-semibold hover:text-[#423A8E] hover:bg-white/70"
-                              }`}
+                              className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[11.5px] transition-all ${active
+                                ? "bg-white text-[#423A8E] font-bold border border-[#423A8E]/25 shadow-xs"
+                                : "text-[#334155] font-semibold hover:text-[#423A8E] hover:bg-white/70"
+                                }`}
                             >
                               <span className="text-sm shrink-0">{item.icon}</span>
                               <span className="truncate">{item.label}</span>
@@ -520,9 +521,8 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
 
           <button
             onClick={handleLogout}
-            className={`w-full py-2.5 rounded-xl text-xs font-bold bg-[#DC3545]/10 hover:bg-[#DC3545] text-[#DC3545] hover:text-white border border-[#DC3545]/25 transition-all flex items-center justify-center gap-2 ${
-              collapsed ? "p-2" : "px-4"
-            }`}
+            className={`w-full py-2.5 rounded-xl text-xs font-bold bg-[#DC3545]/10 hover:bg-[#DC3545] text-[#DC3545] hover:text-white border border-[#DC3545]/25 transition-all flex items-center justify-center gap-2 ${collapsed ? "p-2" : "px-4"
+              }`}
             title="Sign Out"
           >
             <span>🚪</span>

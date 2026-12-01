@@ -30,24 +30,30 @@ export function MappingSuggesterModal({
 }) {
   const [loading, setLoading] = useState(false);
   const [applying, setApplying] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<MappingSuggestionResponse | null>(null);
 
   useEffect(() => {
     let active = true;
+    if (Object.keys(poLabels).length === 0 && Object.keys(psoLabels).length === 0) {
+      setErrorMsg("This regulation has no Program Outcomes (POs) or PSOs defined yet. Please add POs in Regulation Outcomes before generating suggestions.");
+      return;
+    }
     async function load() {
       setLoading(true);
+      setErrorMsg(null);
       try {
         const res = await api.suggestMappings(courseId);
         if (active) setSuggestions(res);
       } catch (e: any) {
-        if (active) alert("Failed to get mapping suggestions: " + e.message);
+        if (active) setErrorMsg(e.message || "Failed to get mapping suggestions");
       } finally {
         if (active) setLoading(false);
       }
     }
     load();
     return () => { active = false; };
-  }, [courseId]);
+  }, [courseId, poLabels, psoLabels]);
 
   async function handleApplyClick() {
     if (!suggestions) return;
@@ -69,7 +75,14 @@ export function MappingSuggesterModal({
         </div>
 
         <div className="flex-1 overflow-y-auto mb-4 min-h-[200px] custom-scrollbar">
-          {loading ? (
+          {errorMsg ? (
+            <div className="p-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 space-y-2">
+              <p className="text-xs font-bold flex items-center gap-1.5">
+                <span>⚠️</span> Mapping Notice
+              </p>
+              <p className="text-xs">{errorMsg}</p>
+            </div>
+          ) : loading ? (
             <div className="h-full flex flex-col items-center justify-center space-y-4">
               <div className="w-8 h-8 rounded-full border-2 border-[#423A8E]/30 border-t-purple-500 animate-spin mb-3"></div>
               <p className="text-sm font-bold text-[#423A8E] animate-pulse">Analyzing semantics and generating correlations...</p>

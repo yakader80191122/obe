@@ -47,6 +47,8 @@ async def generate_cos(syllabus: str, pos_text: str = "") -> list[CODraft]:
         content, provider = await client.complete_json_raw(GENERATE_SYSTEM_PROMPT, user_prompt)
         clean = _clean_json(content)
         data = json.loads(clean)
+        if isinstance(data, list):
+            data = {"drafts": data}
         parsed = CODraftList.model_validate(data)
         return parsed.drafts
     except Exception as e:
@@ -60,6 +62,8 @@ async def refine_cos(statements: list[str]) -> list[CODraft]:
         content, provider = await client.complete_json_raw(REFINE_SYSTEM_PROMPT, user_prompt)
         clean = _clean_json(content)
         data = json.loads(clean)
+        if isinstance(data, list):
+            data = {"drafts": data}
         parsed = CODraftList.model_validate(data)
         return parsed.drafts
     except Exception as e:

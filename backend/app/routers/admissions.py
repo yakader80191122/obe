@@ -21,7 +21,7 @@ from app.services.admission_importer import generate_admission_template, process
 from app.tenancy import get_tenant_id, require_roles, scoped
 
 router = APIRouter(prefix="/admissions", tags=["admissions"])
-_staff = require_roles(Role.IQAC, Role.HOD, perm="admissions.import.manage")
+_staff = require_roles(Role.IQAC, Role.HOD, Role.FACULTY, Role.MODULE_COORDINATOR, Role.BOS, perm="admissions.import.manage")
 _XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 

@@ -40,7 +40,7 @@ def require_roles(*roles: Role, perm: str | None = None) -> Callable[[User], Cor
                 return user
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Custom role lacks permission for this module")
 
-        if user.role not in roles:
+        if user.role not in roles and user.role != Role.SUPER_ADMIN:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Insufficient role")
         return user
 
@@ -62,7 +62,7 @@ def check_permission_in_list(permissions: list[str], required_key: str) -> bool:
 def user_has_permission(user: User, *permission_keys: str) -> bool:
     """Evaluate dynamic custom role permissions OR legacy Role fallback."""
     if user.role == Role.SUPER_ADMIN:
-        return False  # Super Admin uses cross-tenant /colleges endpoints, not tenant data routes
+        return True  # Super Admin has unrestricted permissions across all tenant features
 
     custom_perms = getattr(user, "_custom_permissions", None)
     if custom_perms is not None:

@@ -21,7 +21,10 @@ def normalize_database_url(url: str) -> str:
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=(".env", "backend/.env", "../backend/.env"),
+        extra="ignore"
+    )
 
     database_url: str = (
         "postgresql+asyncpg://neondb_owner:npg_Wi7NuLAqIkj0@"

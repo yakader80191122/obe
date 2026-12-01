@@ -169,23 +169,34 @@ export function UserTable({
                 </td>
 
                 {/* Role & Custom Access */}
-                <td className="py-3.5 px-3 min-w-[170px]">
+                <td className="py-3.5 px-3 min-w-[200px]">
                   <div className="space-y-1.5">
                     {canManage && onRoleChange ? (
                       <select
-                        value={u.role.toLowerCase()}
+                        value={u.custom_role_id ? `custom:${u.custom_role_id}` : `base:${u.role.toLowerCase()}`}
                         onChange={(e) => onRoleChange(u.id, e.target.value)}
-                        className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1 text-xs font-bold text-[#423A8E] uppercase focus:outline-none focus:border-[#423A8E] cursor-pointer"
+                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-[#423A8E] focus:outline-none focus:border-[#423A8E] cursor-pointer shadow-sm"
                       >
-                        <option value="iqac">IQAC / ADMIN</option>
-                        <option value="hod">HOD</option>
-                        <option value="bos">BOS</option>
-                        <option value="module_coordinator">COORDINATOR</option>
-                        <option value="faculty">FACULTY / STAFF</option>
+                        <optgroup label="System Roles">
+                          <option value="base:faculty">FACULTY / STAFF</option>
+                          <option value="base:hod">HOD</option>
+                          <option value="base:bos">BOS</option>
+                          <option value="base:module_coordinator">COORDINATOR</option>
+                          <option value="base:iqac">IQAC / ADMIN</option>
+                        </optgroup>
+                        {tenantRoles.length > 0 && (
+                          <optgroup label="Custom Dynamic Roles">
+                            {tenantRoles.map((tr) => (
+                              <option key={tr.id} value={`custom:${tr.id}`}>
+                                {tr.display_name} ({tr.portal_scope})
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
                       </select>
                     ) : (
                       <span className="text-xs font-bold uppercase text-[#423A8E] px-2 py-0.5 rounded bg-[#423A8E]/10 border border-[#423A8E]/30">
-                        {u.role}
+                        {u.custom_role_name || u.role}
                       </span>
                     )}
                     <div>

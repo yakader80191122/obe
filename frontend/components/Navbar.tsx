@@ -111,6 +111,16 @@ export function Navbar() {
               >
                 📜 Security & Audit
               </Link>
+              <Link
+                href="/guide"
+                className={`px-3 py-1.5 rounded-lg transition-colors font-semibold ${
+                  pathname === "/guide"
+                    ? "bg-[#423A8E] text-white"
+                    : "text-slate-300 hover:text-[#00CCCD]"
+                }`}
+              >
+                📖 Master Feature Guide
+              </Link>
             </div>
           ) : (
             <div className="flex items-center gap-2">
