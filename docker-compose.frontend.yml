@@ -8,6 +8,8 @@ services:
     environment:
       NODE_ENV: production
       PORT: "3000"
+      NODE_OPTIONS: "--max-old-space-size=2048"
+      NEXT_TELEMETRY_DISABLED: "1"
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api-proxy}
       BACKEND_URL: ${BACKEND_URL:-http://31.97.236.241:8090}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
@@ -20,22 +22,41 @@ services:
         const fs = require("fs");
         const { execSync } = require("child_process");
         const run = (cmd, cwd) => execSync(cmd, { stdio: "inherit", cwd });
-        try { execSync("which git", { stdio: "ignore" }); } catch { run("apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*"); }
-        const tok = (process.env.GITHUB_TOKEN || "").trim().replace(/^['"]|['"]$/g, "");
-        console.log("[CampusPulse] GITHUB_TOKEN present:", Boolean(tok), "len=" + tok.length);
-        const url = tok ? "https://x-access-token:" + tok + "@github.com/yakader80191122/obe.git" : "https://github.com/yakader80191122/obe.git";
-        const repoDir = "/opt/app/repo";
-        if (!fs.existsSync(repoDir + "/.git")) {
-          fs.rmSync(repoDir, { recursive: true, force: true });
-          run("git clone --depth 1 \"" + url + "\" " + repoDir);
-        } else {
-          run("git -C " + repoDir + " remote set-url origin \"" + url + "\"");
-          run("git -C " + repoDir + " pull origin main");
+        try {
+          try { execSync("which git", { stdio: "ignore" }); }
+          catch { run("apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*"); }
+          const tok = (process.env.GITHUB_TOKEN || "").trim().replace(/^['"]|['"]$/g, "");
+          const url = tok ? "https://x-access-token:" + tok + "@github.com/yakader80191122/obe.git" : "https://github.com/yakader80191122/obe.git";
+          const repoDir = "/opt/app/repo";
+          if (!fs.existsSync(repoDir + "/.git")) {
+            fs.rmSync(repoDir, { recursive: true, force: true });
+            run("git clone --depth 1 \"" + url + "\" " + repoDir);
+          } else {
+            run("git -C " + repoDir + " remote set-url origin \"" + url + "\"");
+            run("git -C " + repoDir + " fetch --depth 1 origin main");
+            run("git -C " + repoDir + " reset --hard origin/main");
+          }
+          const sha = execSync("git -C " + repoDir + " rev-parse HEAD").toString().trim();
+          const fe = repoDir + "/frontend";
+          const shaFile = fe + "/.build_sha";
+          const builtSha = fs.existsSync(shaFile) ? fs.readFileSync(shaFile, "utf8").trim() : "";
+          if (builtSha !== sha || !fs.existsSync(fe + "/.next/BUILD_ID")) {
+            fs.rmSync(fe + "/node_modules", { recursive: true, force: true });
+            fs.rmSync(fe + "/.next", { recursive: true, force: true });
+            run("npm install --no-audit --no-fund", fe);
+            try {
+              run("npm run build", fe);
+            } catch {
+              console.log("[CampusPulse] Retrying build with webpack...");
+              run("npx next build --webpack", fe);
+            }
+            fs.writeFileSync(shaFile, sha);
+          }
+          run("npm run start", fe);
+        } catch (err) {
+          console.error("[CampusPulse Frontend Error]", err && err.message ? err.message : err);
+          process.exit(1);
         }
-        const fe = repoDir + "/frontend";
-        run("npm install --no-audit --no-fund", fe);
-        run("npm run build", fe);
-        run("npm run start", fe);
 
 volumes:
   campuspulse_frontend_code:
