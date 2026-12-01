@@ -9,7 +9,7 @@ export function getApiBase(): string {
 
   // Runtime environment detection in browser: works for localhost, 127.0.0.1, LAN IPs, and live domains
   if (typeof window !== "undefined") {
-    const { protocol, hostname, port } = window.location;
+    const { hostname } = window.location;
     const isLocalHost = hostname === "localhost" || hostname === "127.0.0.1";
     const isPrivateLan =
       /^192\.168\.\d+\.\d+$/.test(hostname) ||
@@ -20,10 +20,8 @@ export function getApiBase(): string {
       return `http://${hostname}:8000`;
     }
 
-    // On a live domain without a non-localhost NEXT_PUBLIC_API_URL, route cleanly via Next.js /api-proxy
-    if (protocol === "https:" || port !== "3000") {
-      return "/api-proxy";
-    }
+    // On any live domain or public IP without an explicit NEXT_PUBLIC_API_URL, route via Next.js /api-proxy
+    return "/api-proxy";
   }
 
   return CONFIGURED_API_URL || "http://localhost:8000";

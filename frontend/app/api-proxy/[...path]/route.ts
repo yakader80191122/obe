@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 
-function getBackendOrigin(): string {
+const LIVE_BACKEND_FALLBACK = "http://31.97.236.241:8090";
+
+function getBackendOrigin(req: NextRequest): string {
+  const reqHost = (req.headers.get("host") || req.nextUrl.hostname || "").split(":")[0].toLowerCase();
+  const isLocalReq = reqHost === "localhost" || reqHost === "127.0.0.1";
+
   const candidates = [
     process.env.BACKEND_URL,
     process.env.API_URL,
@@ -8,12 +13,13 @@ function getBackendOrigin(): string {
   ];
   for (const c of candidates) {
     const trimmed = (c || "").trim().replace(/\/+$/, "");
-    if (trimmed && !trimmed.startsWith("/")) {
-      // Avoid Node.js IPv6 ::1 resolution issues on Windows/Linux when backend binds 127.0.0.1
-      return trimmed.replace(/^http:\/\/localhost(?=[:/]|$)/i, "http://127.0.0.1");
-    }
+    if (!trimmed || trimmed.startsWith("/")) continue;
+    const isLocalCandidate = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(trimmed);
+    if (!isLocalReq && isLocalCandidate) continue;
+    // Avoid Node.js IPv6 ::1 resolution issues on Windows/Linux when backend binds 127.0.0.1
+    return trimmed.replace(/^http:\/\/localhost(?=[:/]|$)/i, "http://127.0.0.1");
   }
-  return "http://127.0.0.1:8000";
+  return isLocalReq ? "http://127.0.0.1:8000" : LIVE_BACKEND_FALLBACK;
 }
 
 async function proxyRequest(
@@ -21,7 +27,7 @@ async function proxyRequest(
   context: { params: Promise<{ path: string[] }> }
 ): Promise<NextResponse> {
   const { path } = await context.params;
-  const targetUrl = `${getBackendOrigin()}/${path.join("/")}${req.nextUrl.search}`;
+  const targetUrl = `${getBackendOrigin(req)}/${path.join("/")}${req.nextUrl.search}`;
 
   const forwardHeaders = new Headers();
   for (const key of ["accept", "authorization", "content-type", "cookie"]) {
