@@ -17,7 +17,7 @@ from app.routers import (
 
 from app.security import hash_password
 
-# OBE Platform API Server - Updated for Step 1
+# CampusPulse API Server - Updated for Step 1
 logger = logging.getLogger(__name__)
 
 
@@ -223,7 +223,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     assert_secure_config(settings)
     configure_logging()
-    app = FastAPI(title="OBE Platform API", lifespan=lifespan)
+    app = FastAPI(title="CampusPulse API", lifespan=lifespan)
     allow_origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
     app.add_middleware(
         CORSMiddleware,

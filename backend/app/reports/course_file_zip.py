@@ -178,7 +178,7 @@ def build_course_file_zip(bundle: CourseFileBundle) -> bytes:
 | 08 | Continuous Quality Improvement (CQI) ATR & BoS Log | Markdown / CSV | [x] Verified |
 
 ---
-*Generated automatically by OBE Platform. Compliant with NBA/NAAC outcome-based education documentation standards.*
+*Generated automatically by CampusPulse. Compliant with NBA/NAAC outcome-based education documentation standards.*
 """
         zf.writestr(f"{prefix}/00_COURSE_FILE_INDEX_AND_AUDIT_COMPLIANCE.md", index_md)
 

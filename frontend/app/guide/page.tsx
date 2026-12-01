@@ -1063,7 +1063,7 @@ export default function PlatformUserGuidePage() {
                 <span>👑 Super Admin & Technical Master Guide</span>
               </div>
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white mb-2">
-                Platform Master Guide & Access Control SOP
+                CampusPulse Master Guide & Access Control SOP
               </h1>
               <p className="text-slate-200 text-sm sm:text-base max-w-3xl leading-relaxed">
                 Comprehensive technical guide for <strong className="text-white">Super Admins & Tech Personnel</strong> to inspect all platform features, control module licensing per tenant college, assign roles, and understand the end-to-end academic lifecycle.
@@ -1704,7 +1704,7 @@ export default function PlatformUserGuidePage() {
         {/* Footer Support Notice */}
         <div className="mt-12 text-center text-xs text-slate-500 pb-12">
           <p>
-            OBE & Accreditation Platform • Super Admin & Technical Master Playbook.
+            CampusPulse • Super Admin & Technical Master Playbook.
           </p>
           <p className="mt-1">
             To toggle features for any college, navigate to <Link href="/colleges" className="text-[#423A8E] font-bold underline">/colleges</Link> and click ⚙️ Mode & Modules.

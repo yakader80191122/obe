@@ -108,7 +108,7 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="border-t border-slate-200 py-8 px-6 text-center text-xs text-slate-500">
-        OBE Platform &bull; Autonomous Arts & Science Colleges Direct-Attainment SaaS Engine
+        CampusPulse &bull; Autonomous Arts & Science Colleges Direct-Attainment &amp; Campus ERP SaaS Engine
       </footer>
     </div>
   );

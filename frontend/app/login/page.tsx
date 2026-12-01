@@ -186,11 +186,11 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[#f4f6fa] text-[#1e2432] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden">
       <div className="w-full max-w-2xl bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl shadow-[#423A8E]/10 relative z-10">
         <div className="flex items-center justify-center gap-3 mb-4">
-          <div className="h-10 w-10 rounded-xl bg-[#423A8E] flex items-center justify-center font-bold text-xl text-white shadow-md shadow-[#423A8E]/25">
-            O
+          <div className="h-10 w-10 rounded-xl bg-[#423A8E] flex items-center justify-center font-extrabold text-base text-white shadow-md shadow-[#423A8E]/25">
+            CP
           </div>
           <span className="font-extrabold text-2xl tracking-tight text-[#1e2432]">
-            OBE<span className="text-[#423A8E]">Platform</span>
+            Campus<span className="text-[#423A8E]">Pulse</span>
           </span>
         </div>
 

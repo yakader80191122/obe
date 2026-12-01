@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "OBE Platform | Autonomous Arts & Science",
-  description: "Direct Attainment Loop & AI Continuous Quality Improvement Platform",
+  title: "CampusPulse | Autonomous Campus ERP & OBE Platform",
+  description: "Direct Attainment Loop, Outcome-Based Education & Comprehensive Campus ERP Platform",
 };
 
 export default function RootLayout({

@@ -64,12 +64,12 @@ export function Navbar() {
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         {/* Brand Logo */}
         <Link href="/" className="flex items-center gap-3 group">
-          <div className="h-10 w-10 rounded-xl bg-[#423A8E] flex items-center justify-center font-bold text-xl text-white shadow-md shadow-[#423A8E]/30 group-hover:scale-105 transition-transform">
-            O
+          <div className="h-10 w-10 rounded-xl bg-[#423A8E] flex items-center justify-center font-extrabold text-base text-white shadow-md shadow-[#423A8E]/30 group-hover:scale-105 transition-transform">
+            CP
           </div>
           <div>
             <span className="font-extrabold text-xl tracking-tight text-white">
-              OBE<span className="text-[#00CCCD]">Platform</span>
+              Campus<span className="text-[#00CCCD]">Pulse</span>
             </span>
             <span className="ml-2 px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase rounded-full bg-[#423A8E] text-white hidden sm:inline-block">
               Campus SaaS
