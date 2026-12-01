@@ -227,13 +227,13 @@ export default function AdmissionsPage() {
               </ul>
             </div>
 
-            <a
-              href={api.downloadAdmissionsTemplateUrl()}
-              download
+            <button
+              type="button"
+              onClick={() => api.downloadPath("/admissions/template", "CampusPulse_Admissions_Template.xlsx")}
               className="w-full py-3 px-4 rounded-xl bg-[#423A8E] hover:bg-[#352e75] text-white font-bold text-xs shadow-lg shadow-purple-600/20 text-center flex items-center justify-center gap-2 transition active:scale-95"
             >
               <span>📥</span> Download College Excel Template (.xlsx)
-            </a>
+            </button>
           </div>
 
           {/* Action Card 2: Upload & Dry-Run Validator */}

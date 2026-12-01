@@ -36,3 +36,23 @@ def test_cors_origins_default_and_override():
         "https://erp.college.edu",
         "https://portal.college.edu",
     ]
+
+
+def test_production_cors_and_cookie_defaults():
+    s_dev = Settings(environment="dev")
+    assert s_dev.effective_cookie_samesite == "lax"
+    assert s_dev.effective_cookie_secure is False
+
+    s_prod = Settings(
+        environment="production",
+        session_secret="prod-secret",
+        super_admin_password="prod-password",
+        cors_origins="https://erp.college.edu/",
+        frontend_url="https://app.campuspulse.in/",
+    )
+    assert s_prod.effective_cookie_samesite == "none"
+    assert s_prod.effective_cookie_secure is True
+    assert s_prod.effective_cors_origins == [
+        "https://erp.college.edu",
+        "https://app.campuspulse.in",
+    ]

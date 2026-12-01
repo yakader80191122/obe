@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { api } from "@/lib/api";
+import { api, apiFetchRaw } from "@/lib/api";
 
 interface ExcelSyncModalProps {
   isOpen: boolean;
@@ -74,28 +74,28 @@ export function ExcelSyncModal({
 
   if (!isOpen) return null;
 
-  const handleDownloadTemplate = () => {
-    let url = "";
-    if (selectedModule === "students") {
-      url = api.downloadStudentsTemplateUrl();
-    } else if (selectedModule === "courses") {
-      url = api.downloadCoursesTemplateUrl();
-    } else if (selectedModule === "copo") {
-      if (!targetCourseId) {
-        setErrorMsg("Please select a Semester course to download its CO-PO matrix template.");
-        return;
+  const handleDownloadTemplate = async () => {
+    setErrorMsg(null);
+    try {
+      if (selectedModule === "students") {
+        await api.downloadPath("/sync/excel/templates/students", "students_template.xlsx");
+      } else if (selectedModule === "courses") {
+        await api.downloadPath("/sync/excel/templates/courses", "courses_template.xlsx");
+      } else if (selectedModule === "copo") {
+        if (!targetCourseId) {
+          setErrorMsg("Please select a Semester course to download its CO-PO matrix template.");
+          return;
+        }
+        await api.downloadPath(`/sync/excel/templates/copo-matrix/${Number(targetCourseId)}`, `copo_matrix_course_${targetCourseId}.xlsx`);
+      } else if (selectedModule === "marks") {
+        if (!targetAssessmentId) {
+          setErrorMsg("Please select an Assessment to download its marks template.");
+          return;
+        }
+        await api.downloadPath(`/assessments/${targetAssessmentId}/marks/template`, `marks_template_${targetAssessmentId}.xlsx`);
       }
-      url = api.downloadCopoTemplateUrl(Number(targetCourseId));
-    } else if (selectedModule === "marks") {
-      if (!targetAssessmentId) {
-        setErrorMsg("Please select an Assessment to download its marks template.");
-        return;
-      }
-      url = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/assessments/${targetAssessmentId}/marks/template`;
-    }
-
-    if (url) {
-      window.open(url, "_blank");
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Failed to download template.");
     }
   };
 
@@ -120,11 +120,9 @@ export function ExcelSyncModal({
         }
         const fd = new FormData();
         fd.append("file", file);
-        const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-        const response = await fetch(`${BASE}/assessments/${targetAssessmentId}/marks/import`, {
+        const response = await apiFetchRaw(`/assessments/${targetAssessmentId}/marks/import`, {
           method: "POST",
           body: fd,
-          credentials: "include",
         });
         if (!response.ok) {
           const errData = await response.json();

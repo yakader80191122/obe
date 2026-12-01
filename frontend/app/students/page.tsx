@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api } from "@/lib/api";
+import { api, apiFetchRaw } from "@/lib/api";
 
 type Student = {
   id: number;
@@ -223,9 +223,9 @@ export default function StudentsPage() {
 
       const results = await Promise.all(
         progsList.map((p) =>
-          fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/org/programs/${p.id}/active-roster`, {
-            credentials: "include"
-          }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
+          apiFetchRaw(`/org/programs/${p.id}/active-roster`)
+            .then((r) => (r.ok ? r.json() : []))
+            .catch(() => [])
         )
       );
       const all: Student[] = results.flat();
@@ -276,9 +276,9 @@ export default function StudentsPage() {
         // Fetch students active roster for all programs
         const results = await Promise.all(
           progs.map((p) =>
-            fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/org/programs/${p.id}/active-roster`, {
-              credentials: "include"
-            }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
+            apiFetchRaw(`/org/programs/${p.id}/active-roster`)
+              .then((r) => (r.ok ? r.json() : []))
+              .catch(() => [])
           )
         );
         const all: Student[] = results.flat();
@@ -303,9 +303,7 @@ export default function StudentsPage() {
   async function fetchStudentsForProgram(progId: number, regsList?: Regulation[]) {
     setLoading(true);
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/org/programs/${progId}/active-roster`, {
-        credentials: "include"
-      });
+      const res = await apiFetchRaw(`/org/programs/${progId}/active-roster`);
       if (res.ok) {
         const data: Student[] = await res.json();
         data.sort((a, b) => {
@@ -381,14 +379,13 @@ export default function StudentsPage() {
         throw new Error("No active Regulation matches this Program and Admission Batch combo. Please create the regulation first.");
       }
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/regulations/${matchingReg.id}/students`, {
+      const res = await apiFetchRaw(`/regulations/${matchingReg.id}/students`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           roll_no: rollNo,
           name: studentName
         }),
-        credentials: "include"
       });
       if (!res.ok) throw new Error(await res.text());
       
@@ -416,14 +413,13 @@ export default function StudentsPage() {
     setEnrollBusy(true);
     setError(null);
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/courses/${enrollCourseId}/enrollments`, {
+      const res = await apiFetchRaw(`/courses/${enrollCourseId}/enrollments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           student_id: enrollStudentId,
           term: enrollTerm
         }),
-        credentials: "include"
       });
       if (!res.ok) throw new Error(await res.text());
 
@@ -468,14 +464,13 @@ export default function StudentsPage() {
     setBulkEnrollBusy(true);
     setError(null);
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/courses/${bulkEnrollCourseId}/enrollments/bulk`, {
+      const res = await apiFetchRaw(`/courses/${bulkEnrollCourseId}/enrollments/bulk`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           student_ids: Array.from(selectedStudentIds),
           term: bulkEnrollTerm,
         }),
-        credentials: "include"
       });
       if (!res.ok) throw new Error(await res.text());
 
@@ -498,7 +493,7 @@ export default function StudentsPage() {
     setBulkBusy(true);
     setError(null);
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/courses/enrollments/bulk-promote-program`, {
+      const res = await apiFetchRaw("/courses/enrollments/bulk-promote-program", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -507,7 +502,6 @@ export default function StudentsPage() {
           target_semester: Number(bulkTargetSemester),
           term: bulkTerm,
         }),
-        credentials: "include"
       });
       if (!res.ok) throw new Error(await res.text());
 
@@ -549,11 +543,10 @@ export default function StudentsPage() {
         throw new Error("No valid student records found. Format should be: RollNumber, Student Name");
       }
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/regulations/${matchingReg.id}/students/bulk`, {
+      const res = await apiFetchRaw(`/regulations/${matchingReg.id}/students/bulk`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsedList),
-        credentials: "include"
       });
       if (!res.ok) throw new Error(await res.text());
       

@@ -1,4 +1,4 @@
-from fastapi import Cookie, Depends, HTTPException, status
+from fastapi import Cookie, Depends, Header, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,9 +11,13 @@ SESSION_COOKIE = "obe_session"
 
 async def get_current_user(
     obe_session: str | None = Cookie(default=None),
+    authorization: str | None = Header(default=None),
     session: AsyncSession = Depends(get_session),
 ) -> User:
-    uid = read_session(obe_session) if obe_session else None
+    token = obe_session
+    if not token and authorization and authorization.lower().startswith("bearer "):
+        token = authorization[7:].strip()
+    uid = read_session(token) if token else None
     if uid is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
     user = await session.get(User, uid)

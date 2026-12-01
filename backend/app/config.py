@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     super_admin_password: str = "superadmin"
     environment: str = "dev"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    frontend_url: str | None = None
+    cors_origin_regex: str | None = None
+    cookie_samesite: str | None = None
+    cookie_secure: bool | None = None
 
     openai_api_key: str | None = None
     groq_api_key: str | None = None
@@ -64,6 +68,27 @@ class Settings(BaseSettings):
     @property
     def is_dev(self) -> bool:
         return self.environment.lower() in {"dev", "development", "test", "local"}
+
+    @property
+    def effective_cookie_samesite(self) -> str:
+        if self.cookie_samesite:
+            return self.cookie_samesite.lower()
+        return "lax" if self.is_dev else "none"
+
+    @property
+    def effective_cookie_secure(self) -> bool:
+        if self.cookie_secure is not None:
+            return self.cookie_secure
+        return not self.is_dev
+
+    @property
+    def effective_cors_origins(self) -> list[str]:
+        origins = [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+        if self.frontend_url:
+            f_url = self.frontend_url.strip().rstrip("/")
+            if f_url and f_url not in origins:
+                origins.append(f_url)
+        return origins or ["http://localhost:3000"]
 
 
 @lru_cache

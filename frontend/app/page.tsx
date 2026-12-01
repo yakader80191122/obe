@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ApiConnectionStatus } from "@/components/ApiConnectionStatus";
 
 export default function Home() {
   return (
@@ -88,13 +89,7 @@ export default function Home() {
 
         {/* Live System Status Widget */}
         <div className="w-full glass-panel rounded-2xl p-8 mt-12 border border-slate-200 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <div className="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></div>
-            <div>
-              <h4 className="text-base font-bold text-[#1e2432]">System Environment & API Connection</h4>
-              <p className="text-xs text-slate-500">Backend API URL: <code className="text-[#0D6EFD] font-mono">http://localhost:8000</code></p>
-            </div>
-          </div>
+          <ApiConnectionStatus />
           <div className="flex items-center gap-3">
             <Link
               href="/login"

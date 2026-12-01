@@ -28,4 +28,5 @@ class UserOut(BaseModel):
     permissions: list[str] | None = None
     linked_student_id: int | None = None
     linked_department_id: int | None = None
+    access_token: str | None = None
 

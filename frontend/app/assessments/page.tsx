@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api } from "@/lib/api";
+import { api, apiFetchRaw } from "@/lib/api";
 
 type Assessment = {
   id: number;
@@ -82,7 +82,7 @@ export default function AssessmentsCatalogPage() {
         if (allCourses.length > 0) {
           const asmLists = await Promise.all(
             allCourses.map((c: Course) =>
-              fetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/courses/${c.id}/assessments`, { credentials: "include" })
+              apiFetchRaw(`/courses/${c.id}/assessments`)
                 .then((res) => (res.ok ? res.json() : []))
                 .catch(() => [])
             )

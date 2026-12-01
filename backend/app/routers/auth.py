@@ -27,13 +27,15 @@ async def login(
         or not user.is_active
     ):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")
+    settings = get_settings()
+    token = sign_session(user.id)
     response.set_cookie(
         SESSION_COOKIE,
-        sign_session(user.id),
+        token,
         max_age=SESSION_MAX_AGE_SECONDS,
         httponly=True,
-        samesite="lax",
-        secure=not get_settings().is_dev,
+        samesite=settings.effective_cookie_samesite,
+        secure=settings.effective_cookie_secure,
     )
     college_name = None
     college_code = None
@@ -58,13 +60,20 @@ async def login(
         "college_code": college_code,
         "college_vision": college_vision,
         "college_mission": college_mission,
+        "access_token": token,
         **ctx,
     }
 
 
 @router.post("/logout")
 async def logout(response: Response) -> dict[str, str]:
-    response.delete_cookie(SESSION_COOKIE)
+    settings = get_settings()
+    response.delete_cookie(
+        SESSION_COOKIE,
+        httponly=True,
+        samesite=settings.effective_cookie_samesite,
+        secure=settings.effective_cookie_secure,
+    )
     return {"status": "logged out"}
 
 

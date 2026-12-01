@@ -1,8 +1,62 @@
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const CONFIGURED_API_URL = (process.env.NEXT_PUBLIC_API_URL || "").trim().replace(/\/+$/, "");
+const TOKEN_STORAGE_KEY = "campuspulse_session_token";
+
+export function getApiBase(): string {
+  // If an explicit non-localhost live API URL (or /api-proxy) is configured, use it directly
+  if (CONFIGURED_API_URL && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(CONFIGURED_API_URL)) {
+    return CONFIGURED_API_URL;
+  }
+
+  // Runtime environment detection in browser: works for localhost, 127.0.0.1, LAN IPs, and live domains
+  if (typeof window !== "undefined") {
+    const { protocol, hostname, port } = window.location;
+    const isLocalHost = hostname === "localhost" || hostname === "127.0.0.1";
+    const isPrivateLan =
+      /^192\.168\.\d+\.\d+$/.test(hostname) ||
+      /^10\.\d+\.\d+\.\d+$/.test(hostname) ||
+      /^172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+$/.test(hostname);
+
+    if (isLocalHost || isPrivateLan) {
+      return `http://${hostname}:8000`;
+    }
+
+    // On a live domain without a non-localhost NEXT_PUBLIC_API_URL, route cleanly via Next.js /api-proxy
+    if (protocol === "https:" || port !== "3000") {
+      return "/api-proxy";
+    }
+  }
+
+  return CONFIGURED_API_URL || "http://localhost:8000";
+}
+
+export function getAuthHeaders(extra?: HeadersInit): Headers {
+  const headers = new Headers(extra);
+  if (typeof window !== "undefined") {
+    try {
+      const token = sessionStorage.getItem(TOKEN_STORAGE_KEY);
+      if (token && !headers.has("Authorization")) {
+        headers.set("Authorization", `Bearer ${token}`);
+      }
+    } catch { }
+  }
+  return headers;
+}
+
+export async function apiFetchRaw(path: string, init?: RequestInit): Promise<Response> {
+  const url = path.startsWith("http") ? path : `${getApiBase()}${path}`;
+  return fetch(url, {
+    credentials: "include",
+    ...init,
+    headers: getAuthHeaders(init?.headers),
+  });
+}
 
 async function req(path: string, init?: RequestInit) {
-  const res = await fetch(`${BASE}${path}`, { credentials: "include", ...init });
+  const res = await apiFetchRaw(path, init);
   if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/login")) {
+    try {
+      sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    } catch { }
     window.location.href = "/login";
   }
   if (!res.ok) {
@@ -10,20 +64,31 @@ async function req(path: string, init?: RequestInit) {
     try {
       const d = await res.json();
       if (d.detail) msg = typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail);
-    } catch (e) {}
+    } catch (e) { }
     throw new Error(msg);
   }
-  return res.status === 204 ? null : res.json();
+  if (res.status === 204) return null;
+  const data = await res.json();
+  if (typeof window !== "undefined") {
+    try {
+      if (path === "/auth/login" && data?.access_token) {
+        sessionStorage.setItem(TOKEN_STORAGE_KEY, data.access_token);
+      } else if (path === "/auth/logout") {
+        sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+      }
+    } catch { }
+  }
+  return data;
 }
 
 async function downloadFile(path: string, defaultFilename: string) {
-  const res = await fetch(`${BASE}${path}`, { credentials: "include" });
+  const res = await apiFetchRaw(path);
   if (!res.ok) {
     let msg = `${res.status}`;
     try {
       const d = await res.json();
       if (d.detail) msg = typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail);
-    } catch (e) {}
+    } catch (e) { }
     throw new Error(msg);
   }
   const blob = await res.blob();
@@ -38,6 +103,7 @@ async function downloadFile(path: string, defaultFilename: string) {
 }
 
 export const api = {
+  downloadPath: (path: string, defaultFilename: string) => downloadFile(path, defaultFilename),
   login: (email: string, password: string) =>
     req("/auth/login", {
       method: "POST",
@@ -269,7 +335,7 @@ export const api = {
       body: JSON.stringify({ items }),
     }),
   marksTemplateUrl: (assessmentId: number) =>
-    `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/assessments/${assessmentId}/marks/template`,
+    `${getApiBase()}/assessments/${assessmentId}/marks/template`,
   importMarks: (assessmentId: number, file: File) => {
     const fd = new FormData();
     fd.append("file", file);
@@ -311,7 +377,7 @@ export const api = {
       body: JSON.stringify(body),
     }),
   reportUrl: (regId: number) =>
-    `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/regulations/${regId}/reports/attainment.xlsx`,
+    `${getApiBase()}/regulations/${regId}/reports/attainment.xlsx`,
   listUsers: (page = 1, limit = 100) => req(`/users?page=${page}&limit=${limit}`),
   createUser: (b: {
     email: string;
@@ -594,12 +660,12 @@ export const api = {
   getCourseFileSummary: (courseId: number, term?: string) =>
     req(`/courses/${courseId}/course-file/summary${term ? `?term=${encodeURIComponent(term)}` : ""}`),
   courseFileZipUrl: (courseId: number, term?: string) =>
-    `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/courses/${courseId}/course-file/package.zip${
+    `${getApiBase()}/courses/${courseId}/course-file/package.zip${
       term ? `?term=${encodeURIComponent(term)}` : ""
     }`,
-  downloadStudentsTemplateUrl: () => `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/sync/excel/templates/students`,
-  downloadCoursesTemplateUrl: () => `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/sync/excel/templates/courses`,
-  downloadCopoTemplateUrl: (courseId: number) => `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/sync/excel/templates/copo-matrix/${courseId}`,
+  downloadStudentsTemplateUrl: () => `${getApiBase()}/sync/excel/templates/students`,
+  downloadCoursesTemplateUrl: () => `${getApiBase()}/sync/excel/templates/courses`,
+  downloadCopoTemplateUrl: (courseId: number) => `${getApiBase()}/sync/excel/templates/copo-matrix/${courseId}`,
   listExcelCourseOptions: (semester?: number) =>
     req(`/sync/excel/options/courses${semester ? `?semester=${semester}` : ""}`),
   listExcelAssessmentOptions: (semester?: number) =>
@@ -615,7 +681,7 @@ export const api = {
     return req("/sync/excel/courses/import", { method: "POST", body: fd });
   },
   downloadAdmissionsTemplateUrl: () =>
-    `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/admissions/template`,
+    `${getApiBase()}/admissions/template`,
   validateAdmissionsExcel: (file: File) => {
     const fd = new FormData();
     fd.append("file", file);
@@ -879,7 +945,7 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
-  studentDocumentFileUrl: (docId: number) => `${BASE}/sis/documents/${docId}/file`,
+  studentDocumentFileUrl: (docId: number) => `${getApiBase()}/sis/documents/${docId}/file`,
   downloadStudentDocument: (docId: number, fileName: string) =>
     downloadFile(`/sis/documents/${docId}/file`, fileName),
   verifyStudentDocument: (docId: number, status: string, remarks?: string) =>

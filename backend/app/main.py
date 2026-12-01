@@ -224,10 +224,11 @@ def create_app() -> FastAPI:
     assert_secure_config(settings)
     configure_logging()
     app = FastAPI(title="CampusPulse API", lifespan=lifespan)
-    allow_origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+    allow_origins = settings.effective_cors_origins
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=allow_origins or ["http://localhost:3000"],
+        allow_origins=allow_origins,
+        allow_origin_regex=settings.cors_origin_regex or None,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
