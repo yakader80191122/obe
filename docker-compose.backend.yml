@@ -1,0 +1,23 @@
+services:
+  campuspulse-backend:
+    build:
+      context: https://github.com/yakader80191122/obe.git#main:backend
+      dockerfile: Dockerfile
+    container_name: campuspulse-backend
+    restart: unless-stopped
+    ports:
+      - "8090:8000"
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      SESSION_SECRET: ${SESSION_SECRET}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-superadmin@obe.com}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD}
+      FRONTEND_URL: ${FRONTEND_URL:-https://campuspulse360.com}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://campuspulse360.com,https://www.campuspulse360.com,http://localhost:3000,http://31.97.236.241:3090}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
