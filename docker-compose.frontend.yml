@@ -14,25 +14,28 @@ services:
     volumes:
       - campuspulse_frontend_code:/opt/app
     command:
-      - sh
-      - -c
+      - node
+      - -e
       - |
-        if ! command -v git >/dev/null 2>&1; then
-          apk add --no-cache git
-        fi
-        REPO_URL="https://github.com/yakader80191122/obe.git"
-        if [ -n "$$GITHUB_TOKEN" ]; then
-          REPO_URL="https://x-access-token:$${GITHUB_TOKEN}@github.com/yakader80191122/obe.git"
-        fi
-        if [ ! -d /opt/app/.git ]; then
-          rm -rf /opt/app/* && git clone --depth 1 "$$REPO_URL" /opt/app
-        else
-          git -C /opt/app remote set-url origin "$$REPO_URL" && git -C /opt/app pull origin main
-        fi
-        cd /opt/app/frontend
-        npm ci
-        npm run build
-        exec npm run start
+        const fs = require("fs");
+        const { execSync } = require("child_process");
+        const run = (cmd, cwd) => execSync(cmd, { stdio: "inherit", cwd });
+        try { execSync("which git", { stdio: "ignore" }); } catch { run("apk add --no-cache git"); }
+        const tok = (process.env.GITHUB_TOKEN || "").trim().replace(/^['"]|['"]$/g, "");
+        console.log("[CampusPulse] GITHUB_TOKEN present:", Boolean(tok), "len=" + tok.length);
+        const url = tok ? "https://x-access-token:" + tok + "@github.com/yakader80191122/obe.git" : "https://github.com/yakader80191122/obe.git";
+        const repoDir = "/opt/app/repo";
+        if (!fs.existsSync(repoDir + "/.git")) {
+          fs.rmSync(repoDir, { recursive: true, force: true });
+          run("git clone --depth 1 \"" + url + "\" " + repoDir);
+        } else {
+          run("git -C " + repoDir + " remote set-url origin \"" + url + "\"");
+          run("git -C " + repoDir + " pull origin main");
+        }
+        const fe = repoDir + "/frontend";
+        run("npm ci", fe);
+        run("npm run build", fe);
+        run("npm run start", fe);
 
 volumes:
   campuspulse_frontend_code:

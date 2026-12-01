@@ -18,24 +18,25 @@ services:
     volumes:
       - campuspulse_backend_code:/opt/app
     command:
-      - sh
+      - python3
       - -c
       - |
-        if ! command -v git >/dev/null 2>&1; then
-          apt-get update && apt-get install -y --no-install-recommends git build-essential libpq-dev && rm -rf /var/lib/apt/lists/*
-        fi
-        REPO_URL="https://github.com/yakader80191122/obe.git"
-        if [ -n "$$GITHUB_TOKEN" ]; then
-          REPO_URL="https://x-access-token:$${GITHUB_TOKEN}@github.com/yakader80191122/obe.git"
-        fi
-        if [ ! -d /opt/app/.git ]; then
-          rm -rf /opt/app/* && git clone --depth 1 "$$REPO_URL" /opt/app
-        else
-          git -C /opt/app remote set-url origin "$$REPO_URL" && git -C /opt/app pull origin main
-        fi
-        pip install --no-cache-dir -r /opt/app/backend/requirements.txt
-        cd /opt/app/backend
-        exec uvicorn app.main:app --host 0.0.0.0 --port 8000
+        import os, shutil, subprocess, sys
+        if not shutil.which("git"):
+            subprocess.check_call(["sh", "-c", "apt-get update && apt-get install -y --no-install-recommends git build-essential libpq-dev && rm -rf /var/lib/apt/lists/*"])
+        tok = (os.environ.get("GITHUB_TOKEN") or "").strip().strip('"').strip("'")
+        print(f"[CampusPulse] GITHUB_TOKEN present: {bool(tok)} (len={len(tok)})", flush=True)
+        url = f"https://x-access-token:{tok}@github.com/yakader80191122/obe.git" if tok else "https://github.com/yakader80191122/obe.git"
+        repo_dir = "/opt/app/repo"
+        if not os.path.isdir(os.path.join(repo_dir, ".git")):
+            shutil.rmtree(repo_dir, ignore_errors=True)
+            subprocess.check_call(["git", "clone", "--depth", "1", url, repo_dir])
+        else:
+            subprocess.check_call(["git", "-C", repo_dir, "remote", "set-url", "origin", url])
+            subprocess.check_call(["git", "-C", repo_dir, "pull", "origin", "main"])
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "--no-cache-dir", "-r", f"{repo_dir}/backend/requirements.txt"])
+        os.chdir(f"{repo_dir}/backend")
+        os.execvp("uvicorn", ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"])
 
 volumes:
   campuspulse_backend_code:
