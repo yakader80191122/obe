@@ -6,7 +6,6 @@ services:
     ports:
       - "3090:3000"
     environment:
-      NODE_ENV: production
       PORT: "3000"
       NODE_OPTIONS: "--max-old-space-size=2048"
       NEXT_TELEMETRY_DISABLED: "1"
@@ -21,7 +20,7 @@ services:
       - |
         const fs = require("fs");
         const { execSync } = require("child_process");
-        const run = (cmd, cwd) => execSync(cmd, { stdio: "inherit", cwd });
+        const run = (cmd, cwd, env = process.env) => execSync(cmd, { stdio: "inherit", cwd, env });
         try {
           try { execSync("which git", { stdio: "ignore" }); }
           catch { run("apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*"); }
@@ -40,19 +39,17 @@ services:
           const fe = repoDir + "/frontend";
           const shaFile = fe + "/.build_sha";
           const builtSha = fs.existsSync(shaFile) ? fs.readFileSync(shaFile, "utf8").trim() : "";
-          if (builtSha !== sha || !fs.existsSync(fe + "/.next/BUILD_ID")) {
+          const hasTsc = fs.existsSync(fe + "/node_modules/.bin/tsc");
+          if (builtSha !== sha || !fs.existsSync(fe + "/.next/BUILD_ID") || !hasTsc) {
             fs.rmSync(fe + "/node_modules", { recursive: true, force: true });
             fs.rmSync(fe + "/.next", { recursive: true, force: true });
-            run("npm install --no-audit --no-fund", fe);
-            try {
-              run("npm run build", fe);
-            } catch {
-              console.log("[CampusPulse] Retrying build with webpack...");
-              run("npx next build --webpack", fe);
-            }
+            const buildEnv = { ...process.env };
+            delete buildEnv.NODE_ENV;
+            run("npm install --include=dev --no-audit --no-fund", fe, buildEnv);
+            run("npm run build", fe, buildEnv);
             fs.writeFileSync(shaFile, sha);
           }
-          run("npm run start", fe);
+          run("npm run start", fe, { ...process.env, NODE_ENV: "production" });
         } catch (err) {
           console.error("[CampusPulse Frontend Error]", err && err.message ? err.message : err);
           process.exit(1);
