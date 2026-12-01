@@ -39,7 +39,10 @@ class Settings(BaseSettings):
     super_admin_email: str = "superadmin@obe.com"
     super_admin_password: str = "superadmin"
     environment: str = "dev"
-    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    cors_origins: str = (
+        "http://localhost:3000,http://127.0.0.1:3000,"
+        "https://campuspulse360.com,https://www.campuspulse360.com"
+    )
     frontend_url: str | None = None
     cors_origin_regex: str | None = None
     cookie_samesite: str | None = None
