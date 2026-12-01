@@ -1,6 +1,6 @@
 services:
   campuspulse-frontend:
-    image: node:20-alpine
+    image: node:20-slim
     container_name: campuspulse-frontend
     restart: unless-stopped
     ports:
@@ -20,7 +20,7 @@ services:
         const fs = require("fs");
         const { execSync } = require("child_process");
         const run = (cmd, cwd) => execSync(cmd, { stdio: "inherit", cwd });
-        try { execSync("which git", { stdio: "ignore" }); } catch { run("apk add --no-cache git"); }
+        try { execSync("which git", { stdio: "ignore" }); } catch { run("apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*"); }
         const tok = (process.env.GITHUB_TOKEN || "").trim().replace(/^['"]|['"]$/g, "");
         console.log("[CampusPulse] GITHUB_TOKEN present:", Boolean(tok), "len=" + tok.length);
         const url = tok ? "https://x-access-token:" + tok + "@github.com/yakader80191122/obe.git" : "https://github.com/yakader80191122/obe.git";
@@ -33,7 +33,7 @@ services:
           run("git -C " + repoDir + " pull origin main");
         }
         const fe = repoDir + "/frontend";
-        run("npm ci", fe);
+        run("npm install --no-audit --no-fund", fe);
         run("npm run build", fe);
         run("npm run start", fe);
 
