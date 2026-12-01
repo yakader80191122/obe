@@ -10,6 +10,7 @@ services:
       PORT: "3000"
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api-proxy}
       BACKEND_URL: ${BACKEND_URL:-http://31.97.236.241:8090}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     volumes:
       - campuspulse_frontend_code:/opt/app
     command: >
@@ -17,10 +18,15 @@ services:
       if ! command -v git >/dev/null 2>&1; then
         apk add --no-cache git;
       fi &&
+      REPO_URL='https://github.com/yakader80191122/obe.git' &&
+      if [ -n \"$$GITHUB_TOKEN\" ]; then
+        REPO_URL=\"https://x-access-token:$${GITHUB_TOKEN}@github.com/yakader80191122/obe.git\";
+      fi &&
       if [ ! -d /opt/app/.git ]; then
         rm -rf /opt/app/* &&
-        git clone --depth 1 https://github.com/yakader80191122/obe.git /opt/app;
+        git clone --depth 1 \"$$REPO_URL\" /opt/app;
       else
+        git -C /opt/app remote set-url origin \"$$REPO_URL\" &&
         git -C /opt/app pull origin main;
       fi &&
       cd /opt/app/frontend &&
