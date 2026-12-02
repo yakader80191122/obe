@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth import get_current_user
 from app.db import get_session
 from app.models import Course, Department, Enrollment, Regulation, Student, User
+from app.models.hr import EmployeeProfile
 from app.models.timetable import (
     AcademicSection,
     CampusRoom,
@@ -422,14 +423,38 @@ async def _enrich_entries(session: AsyncSession, tenant_id: int, entries: list[T
         d.id: d
         for d in (await session.execute(scoped(select(Department), Department, tenant_id))).scalars().all()
     }
+    emps = {
+        emp.user_id: emp
+        for emp in (
+            await session.execute(
+                scoped(select(EmployeeProfile), EmployeeProfile, tenant_id).where(
+                    EmployeeProfile.user_id.is_not(None)
+                )
+            )
+        ).scalars().all()
+        if emp.user_id is not None
+    }
 
     result = []
     for e in entries:
         u = users.get(e.faculty_id) if e.faculty_id else None
-        dept = departments.get(u.department_id) if (u and u.department_id) else None
-        fac_name = u.full_name if (u and u.full_name) else (u.email.split("@")[0].title() if u else None)
+        emp = emps.get(e.faculty_id) if e.faculty_id else None
+        dept_id = (
+            u.department_id
+            if (u and u.department_id is not None)
+            else (emp.department_id if emp else None)
+        )
+        dept = departments.get(dept_id) if dept_id else None
+        fac_name = (
+            (u.full_name if (u and u.full_name) else None)
+            or (emp.full_name if (emp and emp.full_name) else None)
+            or (u.email.split("@")[0].replace(".", " ").title() if u else None)
+        )
+        fac_designation = (u.designation if (u and u.designation) else None) or (emp.designation if emp else None)
+        fac_phone = (u.phone if (u and u.phone) else None) or (emp.phone if emp else None)
         dept_name = dept.name if dept else None
         dept_code = dept.code if dept else None
+        room = rooms.get(e.room_id) if e.room_id else None
 
         result.append({
             "id": e.id,
@@ -443,10 +468,13 @@ async def _enrich_entries(session: AsyncSession, tenant_id: int, entries: list[T
             "faculty_id": e.faculty_id,
             "faculty_name": fac_name,
             "faculty_email": u.email if u else None,
+            "faculty_designation": fac_designation,
+            "faculty_phone": fac_phone,
             "department_name": dept_name,
             "department_code": dept_code,
             "room_id": e.room_id,
-            "room_code": rooms[e.room_id].code if e.room_id in rooms else None,
+            "room_code": room.code if room else None,
+            "room_name": room.name if room else None,
             "day_of_week": e.day_of_week,
             "period_number": e.period_number,
             "period_label": periods[e.period_number].label if e.period_number in periods else f"Period {e.period_number}",

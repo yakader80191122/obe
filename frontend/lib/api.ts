@@ -377,6 +377,7 @@ export const api = {
   reportUrl: (regId: number) =>
     `${getApiBase()}/regulations/${regId}/reports/attainment.xlsx`,
   listUsers: (page = 1, limit = 100) => req(`/users?page=${page}&limit=${limit}`),
+  listFacultyDirectory: (page = 1, limit = 200) => req(`/users/faculty?page=${page}&limit=${limit}`),
   createUser: (b: {
     email: string;
     password: string;

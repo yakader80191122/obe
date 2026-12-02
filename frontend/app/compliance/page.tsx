@@ -5,10 +5,14 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 
 type ChecklistItem = {
-  key: string;
-  label: string;
-  status: "READY" | "ATTENTION_NEEDED";
-  details: string;
+  key?: string;
+  id?: string;
+  label?: string;
+  title?: string;
+  standard?: string;
+  status: "READY" | "ATTENTION_NEEDED" | "NEEDS_ATTENTION" | "INCOMPLETE" | string;
+  details?: string;
+  detail?: string;
   module_link?: string;
 };
 
@@ -128,7 +132,8 @@ export default function CompliancePage() {
   const filteredChecklist = useMemo(() => {
     if (!readiness?.checklist) return [];
     if (checklistFilter === "ALL") return readiness.checklist;
-    return readiness.checklist.filter((item) => item.status === checklistFilter);
+    if (checklistFilter === "READY") return readiness.checklist.filter((item) => item.status === "READY");
+    return readiness.checklist.filter((item) => item.status !== "READY");
   }, [readiness, checklistFilter]);
 
   const getScoreColor = (score: number) => {
@@ -734,7 +739,7 @@ export default function CompliancePage() {
                       : "text-slate-500 hover:text-[#1e2432]"
                   }`}
                 >
-                  Action Needed ({readiness?.checklist.filter((i) => i.status === "ATTENTION_NEEDED").length || 0})
+                  Action Needed ({readiness?.checklist.filter((i) => i.status !== "READY").length || 0})
                 </button>
               </div>
             </div>
@@ -743,7 +748,7 @@ export default function CompliancePage() {
             <div className="mt-6 divide-y divide-slate-200">
               {filteredChecklist.map((item, idx) => (
                 <div
-                  key={item.key || idx}
+                  key={item.key || item.id || idx}
                   className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-white px-3 rounded-xl transition-colors"
                 >
                   <div className="flex items-start gap-3">
@@ -757,8 +762,8 @@ export default function CompliancePage() {
                       {item.status === "READY" ? "✓" : "!"}
                     </span>
                     <div>
-                      <h4 className="text-sm font-bold text-[#1e2432] flex items-center gap-2">
-                        {item.label}
+                      <h4 className="text-sm font-bold text-[#1e2432] flex flex-wrap items-center gap-2">
+                        <span>{item.label || item.title}</span>
                         <span
                           className={`text-2.5 px-2 py-0.5 rounded-full text-xs font-semibold ${
                             item.status === "READY"
@@ -769,7 +774,7 @@ export default function CompliancePage() {
                           {item.status === "READY" ? "COMPLIANT" : "ATTENTION NEEDED"}
                         </span>
                       </h4>
-                      <p className="text-xs text-slate-500 mt-1">{item.details}</p>
+                      <p className="text-xs text-slate-600 mt-1">{item.details || item.detail}</p>
                     </div>
                   </div>
 

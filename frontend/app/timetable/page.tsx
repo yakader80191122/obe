@@ -5,6 +5,13 @@ import { api } from "@/lib/api";
 
 const DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
+function formatFacultyOption(u: any): string {
+  const name = u.full_name || u.email.split("@")[0];
+  const extras = [u.designation, u.department_name].filter(Boolean).join(" • ");
+  const role = u.custom_role_name || (u.role ? u.role.toUpperCase() : "");
+  return `${name}${extras ? ` — ${extras}` : ""} (${u.email})${role ? ` [${role}]` : ""}`;
+}
+
 export default function TimetableAndRegistrationPage() {
   const [me, setMe] = useState<any>(null);
   const [term, setTerm] = useState("2026-Odd");
@@ -148,15 +155,20 @@ export default function TimetableAndRegistrationPage() {
       setRegRequests(Array.isArray(reqRes) ? reqRes : []);
 
       if (canManage) {
-        const [uRes, stuRes] = await Promise.all([
-          api.listUsers(1, 100).catch(() => []),
+        const [facRes, stuRes] = await Promise.all([
+          api.listFacultyDirectory(1, 200).catch(() => api.listUsers(1, 100).catch(() => [])),
           api.listStudents().catch(() => []),
         ]);
-        setUsersList(Array.isArray(uRes) ? uRes : []);
+        setUsersList(Array.isArray(facRes) ? facRes : []);
         setStudentsList(Array.isArray(stuRes) ? stuRes : []);
-      } else if (userMe.linked_student_id) {
-        setRegStudentId(userMe.linked_student_id);
-        setFilterMode("my");
+      } else {
+        api.listFacultyDirectory(1, 200).then((facRes) => {
+          if (Array.isArray(facRes)) setUsersList(facRes);
+        }).catch(() => {});
+        if (userMe.linked_student_id) {
+          setRegStudentId(userMe.linked_student_id);
+          setFilterMode("my");
+        }
       }
 
       if (filterMode === "my") {
@@ -181,9 +193,9 @@ export default function TimetableAndRegistrationPage() {
   useEffect(() => {
     if (!me) return;
     if (filterMode === "my") {
-      api.getMyTimetableSchedule(term).then((r) => setEntries(Array.isArray(r) ? r : [])).catch(() => {});
+      api.getMyTimetableSchedule(term).then((r) => setEntries(Array.isArray(r) ? r : [])).catch(() => { });
     } else {
-      api.listTimetableEntries(term).then((r) => setEntries(Array.isArray(r) ? r : [])).catch(() => {});
+      api.listTimetableEntries(term).then((r) => setEntries(Array.isArray(r) ? r : [])).catch(() => { });
     }
   }, [filterMode, term, me]);
 
@@ -455,21 +467,19 @@ export default function TimetableAndRegistrationPage() {
             {isSchoolMode ? " bulk fixed-class subject assignment." : " CBCS elective seat quotas, prerequisites & credit caps."}
           </p>
         </div>
-
+        |
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-3.5 py-1.5 shadow-sm">
-            <span className="text-[10px] uppercase font-extrabold text-slate-500 flex items-center gap-1">
-              <span>📅</span> Term / Semester:
-            </span>
+          <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5">
+            <span className="text-[10px] uppercase font-bold text-slate-500">{terms.semester || "Term"}:</span>
             <select
               value={term}
               onChange={(e) => setTerm(e.target.value)}
-              className="bg-transparent text-xs font-bold text-[#423A8E] focus:outline-none cursor-pointer"
+              className="bg-transparent text-xs font-bold text-[#423A8E] focus:outline-none"
             >
-              <option value="2026-Odd" className="bg-white">2026–2027 • Odd Semesters (Sem 1, 3, 5, 7 • Jul–Dec)</option>
-              <option value="2026-Even" className="bg-white">2026–2027 • Even Semesters (Sem 2, 4, 6, 8 • Jan–Jun)</option>
-              <option value="2026-2027" className="bg-white">2026–2027 • Full Academic Year (Annual)</option>
-              <option value="2025-Odd" className="bg-white">2025–2026 • Odd Semesters (Archive)</option>
+              <option value="2026-Odd" className="bg-slate-50">2026-Odd</option>
+              <option value="2026-Even" className="bg-slate-50">2026-Even</option>
+              <option value="2026-2027" className="bg-slate-50">2026-2027 (Annual)</option>
+              <option value="2025-Odd" className="bg-slate-50">2025-Odd</option>
             </select>
           </div>
 
@@ -506,18 +516,16 @@ export default function TimetableAndRegistrationPage() {
       <div className="flex border-b border-slate-200 space-x-2 overflow-x-auto print:hidden">
         <button
           onClick={() => setActiveTab("grid")}
-          className={`pb-3 px-4 text-sm font-bold border-b-2 whitespace-nowrap ${
-            activeTab === "grid" ? "border-[#423A8E] text-[#423A8E]" : "border-transparent text-slate-500 hover:text-[#1e2432]"
-          }`}
+          className={`pb-3 px-4 text-sm font-bold border-b-2 whitespace-nowrap ${activeTab === "grid" ? "border-[#423A8E] text-[#423A8E]" : "border-transparent text-slate-500 hover:text-[#1e2432]"
+            }`}
         >
           🗓️ Weekly Timetable Grid ({visibleEntries.length})
         </button>
         {(canManageTimetable || canSelfRegister) && (
           <button
             onClick={() => setActiveTab("registrations")}
-            className={`pb-3 px-4 text-sm font-bold border-b-2 whitespace-nowrap ${
-              activeTab === "registrations" ? "border-[#423A8E] text-[#423A8E]" : "border-transparent text-slate-500 hover:text-[#1e2432]"
-            }`}
+            className={`pb-3 px-4 text-sm font-bold border-b-2 whitespace-nowrap ${activeTab === "registrations" ? "border-[#423A8E] text-[#423A8E]" : "border-transparent text-slate-500 hover:text-[#1e2432]"
+              }`}
           >
             📝 {isSchoolMode ? "Class Subject Assignment" : "Course & Elective Registration"} ({regRequests.length})
           </button>
@@ -526,17 +534,15 @@ export default function TimetableAndRegistrationPage() {
           <>
             <button
               onClick={() => setActiveTab("sections")}
-              className={`pb-3 px-4 text-sm font-bold border-b-2 whitespace-nowrap ${
-                activeTab === "sections" ? "border-[#423A8E] text-[#423A8E]" : "border-transparent text-slate-500 hover:text-[#1e2432]"
-              }`}
+              className={`pb-3 px-4 text-sm font-bold border-b-2 whitespace-nowrap ${activeTab === "sections" ? "border-[#423A8E] text-[#423A8E]" : "border-transparent text-slate-500 hover:text-[#1e2432]"
+                }`}
             >
               🏫 Sections / Batches ({sections.length})
             </button>
             <button
               onClick={() => setActiveTab("setup")}
-              className={`pb-3 px-4 text-sm font-bold border-b-2 whitespace-nowrap ${
-                activeTab === "setup" ? "border-[#423A8E] text-[#423A8E]" : "border-transparent text-slate-500 hover:text-[#1e2432]"
-              }`}
+              className={`pb-3 px-4 text-sm font-bold border-b-2 whitespace-nowrap ${activeTab === "setup" ? "border-[#423A8E] text-[#423A8E]" : "border-transparent text-slate-500 hover:text-[#1e2432]"
+                }`}
             >
               🔔 Bell Schedule &amp; Rooms ({periods.length} / {rooms.length})
             </button>
@@ -652,11 +658,9 @@ export default function TimetableAndRegistrationPage() {
                       <option value="">All Instructors</option>
                       {usersList.map((u) => {
                         const count = entries.filter((e) => e.faculty_id === u.id).length;
-                        const label = u.full_name ? `${u.full_name} (${u.email})` : u.email;
-                        const role = u.custom_role_name ? ` — [${u.custom_role_name}]` : (u.role ? ` — [${u.role.toUpperCase()}]` : "");
                         return (
                           <option key={u.id} value={u.id}>
-                            {label}{role} • {count} {count === 1 ? "class" : "classes"}
+                            {formatFacultyOption(u)} • {count} {count === 1 ? "class" : "classes"}
                           </option>
                         );
                       })}
@@ -676,11 +680,12 @@ export default function TimetableAndRegistrationPage() {
                       ? `Showing Schedule for: ${sections.find((s) => s.id === Number(filterSectionId))?.name || "Section"} (${sections.find((s) => s.id === Number(filterSectionId))?.code || ""})`
                       : "Showing Schedule for: All Classes / Sections"
                   )}
-                  {filterMode === "faculty" && (
-                    filterFacultyId
-                      ? `Showing Schedule for Teacher: ${usersList.find((u) => u.id === Number(filterFacultyId))?.full_name || usersList.find((u) => u.id === Number(filterFacultyId))?.email || "Teacher"}`
-                      : "Showing Schedule for: All Teachers"
-                  )}
+                  {filterMode === "faculty" && (() => {
+                    const selectedFac = usersList.find((u) => u.id === Number(filterFacultyId));
+                    return selectedFac
+                      ? `Showing Schedule for: ${formatFacultyOption(selectedFac)}`
+                      : "Showing Schedule for: All Teachers";
+                  })()}
                   {filterMode === "room" && (
                     filterRoomId
                       ? `Showing Room Schedule: ${rooms.find((r) => r.id === Number(filterRoomId))?.code} (${rooms.find((r) => r.id === Number(filterRoomId))?.name})`
@@ -758,37 +763,58 @@ export default function TimetableAndRegistrationPage() {
                                 <span className="block text-center text-slate-700 py-3">—</span>
                               ) : (
                                 <div className="space-y-1.5">
-                                  {cellItems.map((item) => (
-                                    <div
-                                      key={item.id}
-                                      className="p-2 rounded-xl bg-[#423A8E]/10 border border-[#423A8E]/30 space-y-0.5 relative group"
-                                    >
-                                      <div className="flex items-center justify-between gap-1">
-                                        <span className="font-mono font-extrabold text-[#423A8E] text-[11px]">
-                                          {item.course_code}
-                                        </span>
-                                        {canManageTimetable && (
-                                          <button
-                                            onClick={async () => {
-                                              await api.deleteTimetableEntry(item.id);
-                                              await loadAll();
-                                            }}
-                                            className="opacity-0 group-hover:opacity-100 text-[#DC3545] text-[10px] font-bold print:hidden"
-                                            title="Remove slot"
-                                          >
-                                            ✕
-                                          </button>
-                                        )}
+                                  {cellItems.map((item) => {
+                                    const facMeta = [item.faculty_designation, item.department_code || item.department_name]
+                                      .filter(Boolean)
+                                      .join(" • ");
+                                    return (
+                                      <div
+                                        key={item.id}
+                                        className="p-2.5 rounded-xl bg-[#423A8E]/10 border border-[#423A8E]/30 space-y-1 relative group"
+                                        title={`${item.course_code} — ${item.course_title}\nFaculty: ${item.faculty_name || "Unassigned"}${facMeta ? ` (${facMeta})` : ""}${item.faculty_phone ? `\nPhone: ${item.faculty_phone}` : ""}${item.room_code ? `\nRoom: ${item.room_code}${item.room_name ? ` (${item.room_name})` : ""}` : ""}`}
+                                      >
+                                        <div className="flex items-center justify-between gap-1">
+                                          <div className="flex items-center gap-1.5 min-w-0">
+                                            <span className="font-mono font-extrabold text-[#423A8E] text-[11px]">
+                                              {item.course_code}
+                                            </span>
+                                            {item.slot_type && (
+                                              <span className="px-1.5 py-0.2 rounded text-[8.5px] font-bold uppercase bg-white/80 text-[#423A8E] border border-[#423A8E]/20">
+                                                {item.slot_type}
+                                              </span>
+                                            )}
+                                          </div>
+                                          {canManageTimetable && (
+                                            <button
+                                              onClick={async () => {
+                                                await api.deleteTimetableEntry(item.id);
+                                                await loadAll();
+                                              }}
+                                              className="opacity-0 group-hover:opacity-100 text-[#DC3545] text-[10px] font-bold print:hidden"
+                                              title="Remove slot"
+                                            >
+                                              ✕
+                                            </button>
+                                          )}
+                                        </div>
+                                        <p className="text-[11px] font-bold text-[#1e2432] line-clamp-1">{item.course_title}</p>
+                                        <p className="text-[10px] font-medium text-slate-600 truncate">
+                                          {item.section_name || item.section_code}
+                                          {item.room_code ? ` • Room ${item.room_code}` : ""}
+                                        </p>
+                                        <div className="pt-1 mt-0.5 border-t border-[#423A8E]/15 space-y-0.5">
+                                          <p className="text-[10px] font-bold text-[#1e2432] truncate">
+                                            👨‍🏫 {item.faculty_name || item.faculty_email || "Faculty Unassigned"}
+                                          </p>
+                                          {(facMeta || item.faculty_email) && (
+                                            <p className="text-[9px] text-[#423A8E] truncate">
+                                              {facMeta || item.faculty_email}
+                                            </p>
+                                          )}
+                                        </div>
                                       </div>
-                                      <p className="text-[11px] font-semibold text-[#1e2432] line-clamp-1">{item.course_title}</p>
-                                      <p className="text-[10px] text-slate-500 truncate">
-                                        {item.section_code} {item.room_code ? `• ${item.room_code}` : ""}
-                                      </p>
-                                      {item.faculty_email && (
-                                        <p className="text-[9px] text-[#423A8E] truncate">{item.faculty_email}</p>
-                                      )}
-                                    </div>
-                                  ))}
+                                    );
+                                  })}
                                 </div>
                               )}
                             </td>
@@ -799,36 +825,6 @@ export default function TimetableAndRegistrationPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
-          )}
-
-          {visibleEntries.length === 0 && periods.length > 0 && (
-            <div className="glass-panel p-6 rounded-2xl border border-dashed border-amber-300 bg-amber-50/50 text-center space-y-2">
-              <p className="text-sm font-bold text-amber-900">
-                🗓️ No classes scheduled yet for this selection in {term}.
-              </p>
-              <p className="text-xs text-amber-700">
-                You can generate a conflict-free weekly schedule with one click or add individual slots manually.
-              </p>
-              {canManageTimetable && (
-                <div className="flex items-center justify-center gap-3 pt-2">
-                  <button
-                    onClick={openAutoGenModal}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"
-                  >
-                    🤖 Auto-Generate Timetable
-                  </button>
-                  <button
-                    onClick={() => {
-                      setSlotError(null);
-                      setIsSlotModalOpen(true);
-                    }}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-[#198754] hover:bg-[#157347] text-white"
-                  >
-                    + Add Slot
-                  </button>
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -1261,11 +1257,9 @@ export default function TimetableAndRegistrationPage() {
                   <label className="block font-semibold text-slate-700 mb-1">{terms.faculty || "Teacher"} (Optional)</label>
                   <select value={slotFacultyId} onChange={(e) => setSlotFacultyId(e.target.value ? Number(e.target.value) : "")} className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432]">
                     <option value="">Unassigned</option>
-                    {usersList.map((u) => {
-                      const label = u.full_name ? `${u.full_name} (${u.email})` : u.email;
-                      const role = u.custom_role_name ? ` — [${u.custom_role_name}]` : (u.role ? ` — [${u.role.toUpperCase()}]` : "");
-                      return <option key={u.id} value={u.id}>{label}{role}</option>;
-                    })}
+                    {usersList.map((u) => (
+                      <option key={u.id} value={u.id}>{formatFacultyOption(u)}</option>
+                    ))}
                   </select>
                 </div>
                 <div>
@@ -1360,11 +1354,9 @@ export default function TimetableAndRegistrationPage() {
                           className="sm:col-span-3 px-2 py-1 rounded-lg bg-white border border-slate-300 text-[#1e2432]"
                         >
                           <option value="">Any {terms.faculty || "Teacher"}</option>
-                          {usersList.map((u) => {
-                            const label = u.full_name ? `${u.full_name} (${u.email})` : u.email;
-                            const role = u.custom_role_name ? ` — [${u.custom_role_name}]` : (u.role ? ` — [${u.role.toUpperCase()}]` : "");
-                            return <option key={u.id} value={u.id}>{label}{role}</option>;
-                          })}
+                          {usersList.map((u) => (
+                            <option key={u.id} value={u.id}>{formatFacultyOption(u)}</option>
+                          ))}
                         </select>
                         <select
                           value={cfg.room_id}

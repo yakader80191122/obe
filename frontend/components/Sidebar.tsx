@@ -185,6 +185,7 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
         { label: `${terms.courses || "Courses"} & Matrix`, href: "/courses", icon: "📘", mod: "obe", perms: ["obe.academics.manage"], keywords: "co po pso articulation matrix syllabus" },
         { label: "Pending Approvals", href: "/workflows/pending", icon: "🛡️", mod: "obe", perms: ["obe.academics.manage"], keywords: "workflow review signoff" },
         { label: "Students, Profiles & Docs", href: "/students", icon: "🎓", mod: "sis", perms: ["sis.profiles.view", "obe.academics.manage"], keywords: "sis student directory roster" },
+        { label: `${terms.faculty || "Faculty"} Directory`, href: "/faculty", icon: "👨‍🏫", perms: ["obe.academics.manage", "timetable.view", "timetable.manage", "institution.roles.manage"], keywords: "faculty teachers staff directory list qualifications" },
         { label: isSchoolMode ? "Teachers, Roles & Access" : "Faculty, Roles & Access", href: "/users", icon: "👥", perms: ["institution.roles.manage"], keywords: "rbac permissions staff roles" },
       ],
     },

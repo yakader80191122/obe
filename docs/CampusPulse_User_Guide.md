@@ -20,7 +20,7 @@
 6. [Phase 1: Governance, Institution Mode & OBE Foundations](#6-phase-1-governance-institution-mode--obe-foundations)
    - [6.1 Vision, Org Structure & Universal Institution Mode (`/org`)](#61-vision-org-structure--universal-institution-mode)
    - [6.2 Outcomes Framework — PEO, PO & PSO (`/outcomes`, `/regulations/[id]/outcomes`)](#62-outcomes-framework--peo-po--pso)
-   - [6.3 Users, Dynamic Roles & RBAC Builder (`/users`)](#63-users-dynamic-roles--rbac-builder)
+   - [6.3 Faculty Directory (`/faculty`) & Users / Dynamic RBAC (`/users`)](#63-faculty-directory-faculty--users--dynamic-rbac-users)
 7. [Phase 2: Admissions, Student Master & Curriculum Setup](#7-phase-2-admissions-student-master--curriculum-setup)
    - [7.1 Admissions & Cohort Onboarding (`/admissions`)](#71-admissions--cohort-onboarding)
    - [7.2 Students Master Directory, 360° Profiles & Document Vault (`/students`, `/students/[id]`)](#72-students-master-directory-360-profiles--document-vault)
@@ -225,14 +225,14 @@ flowchart TD
   3. Click **`Load NBA Standard 12 POs`** (or customize POs) and add 2–4 branch-specific **PSOs**.
 * **Next in Flow:** Build Courses and map COs to these POs/PSOs in `/courses`.
 
-### 6.3 Users, Dynamic Roles & RBAC Builder
-* **Route:** `/users`
-* **Who uses it:** Principal, `IQAC` Admin (`institution.roles.manage`)
-* **Why we need it:** Real campuses have specialized staff (Librarians, Wardens, Transport Officers, Cashiers, Mentors, HR, Students, Parents) who must access only their assigned functions.
-* **How it works:** Combines core roles (`IQAC`, `HOD`, `FACULTY`, `BOS`, `MODULE_COORDINATOR`) with unlimited dynamic `TenantRole` records built from granular permission keys. Setting `portal_scope = STUDENT` or `PARENT` binds the user to a `linked_student_id`.
+### 6.3 Faculty Directory (`/faculty`) & Users / Dynamic RBAC (`/users`)
+* **Routes:** `/faculty` (Dedicated Teaching Roster) & `/users` (All Logins & Custom Role Builder)
+* **Who uses it:** Principal, `IQAC` Admin, `HOD`, Faculty (`obe.academics.manage`, `institution.roles.manage`)
+* **Why we need it:** Viewing teaching faculty alone without student/parent portals or RBAC settings makes academic planning and qualification audits fast, while `/users` lets admins manage all accounts and custom roles.
+* **How it works:** Combines core roles (`IQAC`, `HOD`, `FACULTY`, `BOS`, `MODULE_COORDINATOR`) with unlimited dynamic `TenantRole` records built from granular permission keys. `/faculty` filters teaching staff cleanly by department, role, qualification (`Ph.D.`, `NET/SET`, `B.Ed/CTET`), and specialization.
 * **How to use:**
-  1. Click **`🌱 Seed Recommended Roles`** (or switch to **`Dynamic Role Builder & Permissions`** tab to create a `+ Custom Role` with checked permission modules).
-  2. Provision staff or student/parent logins, assign their role (and linked student record for self-portals), and manage password/status updates.
+  1. Open **`Faculty Directory`** (`/faculty`) from **Structure & Users** to view and filter teaching staff alone.
+  2. Open **`Faculty, Roles & Access`** (`/users`) to **`🌱 Seed Recommended Roles`**, create `+ Custom Role` presets, provision logins, and bind `linked_student_id` for student/parent portals.
 * **Next in Flow:** Staff log in with tailored Sidebars; proceed to onboarding students (`/admissions`).
 
 ---

@@ -11,15 +11,27 @@ from __future__ import annotations
 import io
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.enums import Role
-from app.models import Regulation, User
+from app.models import (
+    AttendanceSession,
+    College,
+    Course,
+    Department,
+    Program,
+    Regulation,
+    Student,
+    User,
+)
+from app.models.lms import LectureDeliveryLog
+from app.models.placements import StudentPlacementOffer, StudentProgression
 from app.services.compliance import calculate_compliance_readiness
 from app.services.naac_ssr import generate_naac_ssr_workbook
 from app.services.nba_sar import generate_nba_sar_workbook
-from app.tenancy import get_tenant_id, require_owned, require_roles
+from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
 
 router = APIRouter(prefix="/compliance", tags=["compliance"])
 _staff = require_roles(Role.IQAC, Role.HOD, Role.FACULTY, perm="compliance.export")
@@ -97,13 +109,67 @@ async def get_compliance_summary(
     session: AsyncSession = Depends(get_session),
     user: User = Depends(_staff),
 ):
-    """High-level summary of accreditation filing readiness."""
+    """High-level summary and institutional overview counts of accreditation filing readiness."""
     res = await calculate_compliance_readiness(
         session=session,
         tenant_id=tenant_id,
         academic_year=academic_year,
     )
+    college = (await session.execute(select(College).where(College.id == tenant_id))).scalar_one_or_none()
+    regs = (await session.execute(scoped(select(Regulation), Regulation, tenant_id))).scalars().all()
+    departments_count = (await session.execute(scoped(select(func.count(Department.id)), Department, tenant_id))).scalar_one() or 0
+    programs_count = (await session.execute(scoped(select(func.count(Program.id)), Program, tenant_id))).scalar_one() or 0
+    students_count = (await session.execute(scoped(select(func.count(Student.id)), Student, tenant_id))).scalar_one() or 0
+    faculty_count = (
+        await session.execute(
+            select(func.count(User.id)).where(
+                User.college_id == tenant_id,
+                User.is_active.is_(True),
+                User.role.in_([Role.FACULTY, Role.HOD, Role.BOS]),
+            )
+        )
+    ).scalar_one() or 0
+    courses_count = (await session.execute(scoped(select(func.count(Course.id)), Course, tenant_id))).scalar_one() or 0
+    placements_count = (
+        await session.execute(
+            scoped(select(func.count(StudentPlacementOffer.id)), StudentPlacementOffer, tenant_id)
+        )
+    ).scalar_one() or 0
+    progressions_count = (
+        await session.execute(
+            scoped(select(func.count(StudentProgression.id)), StudentProgression, tenant_id)
+        )
+    ).scalar_one() or 0
+    attendance_sessions_count = (
+        await session.execute(
+            scoped(select(func.count(AttendanceSession.id)), AttendanceSession, tenant_id)
+        )
+    ).scalar_one() or 0
+    lms_topics_count = (
+        await session.execute(
+            scoped(select(func.count(LectureDeliveryLog.id)), LectureDeliveryLog, tenant_id)
+        )
+    ).scalar_one() or 0
+
     return {
+        "academic_year": academic_year,
+        "college": {
+            "id": college.id if college else tenant_id,
+            "name": college.name if college else res["college_name"],
+            "code": college.code if college else "",
+            "vision": college.vision if college else None,
+            "mission": college.mission if college else None,
+        },
+        "regulations": [{"id": r.id, "code": r.code, "year": r.year} for r in regs],
+        "departments_count": departments_count,
+        "programs_count": programs_count,
+        "students_count": students_count,
+        "faculty_count": faculty_count,
+        "courses_count": courses_count,
+        "placements_count": placements_count,
+        "progressions_count": progressions_count,
+        "attendance_sessions_count": attendance_sessions_count,
+        "lms_topics_count": lms_topics_count,
         "nba_readiness_pct": res["nba_readiness_pct"],
         "naac_readiness_pct": res["naac_readiness_pct"],
         "overall_status": res["overall_status"],

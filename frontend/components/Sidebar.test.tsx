@@ -119,6 +119,11 @@ describe("Sidebar dropdown navigation", () => {
     fireEvent.click(qualityGroupBtn);
     const bosLink = await screen.findByRole("link", { name: /BoS Curriculum Log/i });
     expect(bosLink).toHaveAttribute("href", "/cqi/bos");
+
+    const structureGroupBtn = screen.getByRole("button", { name: /Structure & Users/i });
+    fireEvent.click(structureGroupBtn);
+    const facultyLink = await screen.findByRole("link", { name: /Faculty Directory/i });
+    expect(facultyLink).toHaveAttribute("href", "/faculty");
   });
 });
 

@@ -10,7 +10,7 @@ from app.models.institution import TenantRole, UserRoleAssignment
 from app.schemas.users import UserCreateIn, UserOut, UserPatchIn
 from app.security import hash_password
 from app.services.hr import create_hr_profile_from_user, ensure_hr_defaults
-from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
+from app.tenancy import get_tenant_id, require_owned, require_permission, require_roles, scoped
 
 router = APIRouter(prefix="/users", tags=["users"])
 _managers = require_roles(Role.IQAC, Role.HOD, perm="institution.roles.manage")
@@ -203,23 +203,8 @@ async def create_user(
     return await _serialize_user_with_assignment(session, user, tenant_id)
 
 
-@router.get("", response_model=list[UserOut])
-async def list_users(
-    page: int = 1,
-    limit: int = 50,
-    tenant_id: int = Depends(get_tenant_id),
-    session: AsyncSession = Depends(get_session),
-    _: object = Depends(_managers),
-):
-    offset = (page - 1) * limit
-    stmt = (
-        select(User)
-        .where(User.college_id == tenant_id)
-        .order_by(User.id)
-        .offset(offset)
-        .limit(limit)
-    )
-    users = list((await session.execute(stmt)).scalars().all())
+async def _enrich_user_rows(session: AsyncSession, tenant_id: int, users: list[User]) -> list[dict]:
+    """Attach role assignments, HR employee profiles, and department names to users."""
     assignments = (
         await session.execute(
             scoped(select(UserRoleAssignment), UserRoleAssignment, tenant_id)
@@ -246,6 +231,57 @@ async def list_users(
     return [
         _format_user_row(u, assign_map.get(u.id), emp_map.get(u.id), dept_map)
         for u in users
+    ]
+
+
+@router.get("", response_model=list[UserOut])
+async def list_users(
+    page: int = 1,
+    limit: int = 50,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(_managers),
+):
+    offset = (page - 1) * limit
+    stmt = (
+        select(User)
+        .where(User.college_id == tenant_id)
+        .order_by(User.id)
+        .offset(offset)
+        .limit(limit)
+    )
+    users = list((await session.execute(stmt)).scalars().all())
+    return await _enrich_user_rows(session, tenant_id, users)
+
+
+@router.get("/faculty", response_model=list[UserOut])
+async def list_faculty(
+    page: int = 1,
+    limit: int = 200,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: User = Depends(
+        require_permission("obe.academics.manage", "timetable.view", "timetable.manage", "institution.roles.manage")
+    ),
+):
+    """List teaching/academic faculty members in the tenant (excluding student/parent portals)."""
+    offset = (page - 1) * limit
+    stmt = (
+        select(User)
+        .where(
+            User.college_id == tenant_id,
+            User.role.in_([Role.FACULTY, Role.HOD, Role.BOS]),
+        )
+        .order_by(User.id)
+        .offset(offset)
+        .limit(limit)
+    )
+    users = list((await session.execute(stmt)).scalars().all())
+    rows = await _enrich_user_rows(session, tenant_id, users)
+    return [
+        row
+        for row in rows
+        if (row.get("portal_scope") or "").upper() not in ("STUDENT", "PARENT")
     ]
 
 
