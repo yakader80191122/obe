@@ -1,23 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const LIVE_BACKEND_FALLBACK = "http://31.97.236.241:8090";
+const LIVE_BACKEND_FALLBACK = "http://69.62.75.157:8090";
 
 function getBackendOrigin(req: NextRequest): string {
   const reqHost = (req.headers.get("host") || req.nextUrl.hostname || "").split(":")[0].toLowerCase();
   const isLocalReq = reqHost === "localhost" || reqHost === "127.0.0.1";
 
-  const candidates = [
-    process.env.BACKEND_URL,
-    process.env.API_URL,
-    process.env.NEXT_PUBLIC_API_URL,
-  ];
-  for (const c of candidates) {
+  const serverCandidates = [process.env.BACKEND_URL, process.env.API_URL];
+  for (const c of serverCandidates) {
     const trimmed = (c || "").trim().replace(/\/+$/, "");
     if (!trimmed || trimmed.startsWith("/")) continue;
-    const isLocalCandidate = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(trimmed);
-    if (!isLocalReq && isLocalCandidate) continue;
     // Avoid Node.js IPv6 ::1 resolution issues on Windows/Linux when backend binds 127.0.0.1
     return trimmed.replace(/^http:\/\/localhost(?=[:/]|$)/i, "http://127.0.0.1");
+  }
+
+  const publicApi = (process.env.NEXT_PUBLIC_API_URL || "").trim().replace(/\/+$/, "");
+  if (publicApi && !publicApi.startsWith("/")) {
+    const isLocalCandidate = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(publicApi);
+    if (isLocalReq || !isLocalCandidate) {
+      return publicApi.replace(/^http:\/\/localhost(?=[:/]|$)/i, "http://127.0.0.1");
+    }
   }
   return isLocalReq ? "http://127.0.0.1:8000" : LIVE_BACKEND_FALLBACK;
 }
