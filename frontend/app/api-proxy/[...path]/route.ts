@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const LIVE_BACKEND_FALLBACK = "http://69.62.75.157:8090";
+const LIVE_BACKEND_FALLBACK = "https://api.campuspulse360.com";
 
 function getBackendOrigin(req: NextRequest): string {
   const reqHost = (req.headers.get("host") || req.nextUrl.hostname || "").split(":")[0].toLowerCase();
