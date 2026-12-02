@@ -34,10 +34,10 @@
 9. [Phase 4: Assessments, Rubrics, Attainment Math & AI CQI](#9-phase-4-assessments-rubrics-attainment-math--ai-cqi)
    - [9.1 Assessments, Question Papers & Marks Entry (`/assessments`, `/assessments/[id]/marks`, `/assessments/[id]/paper`)](#91-assessments-question-papers--marks-entry)
    - [9.2 Rubrics Templates & Qualitative Scoring (`/rubrics`, `/assessments/[id]/rubric`)](#92-rubrics-templates--qualitative-scoring)
-   - [9.3 CO-PO Attainment Engine & Exact Formulas (`/attainment`, `/courses/[id]/attainment`, `/regulations/[id]/attainment`)](#93-co-po-attainment-engine--exact-formulas)
+   - [9.3 CO-PO Attainment Engine, PO/PEO Trends & Exact Formulas (`/attainment`, `/attainment/trends`, `/courses/[id]/attainment`, `/regulations/[id]/attainment`)](#93-co-po-attainment-engine-popeo-trends--exact-formulas)
    - [9.4 Indirect Stakeholder Surveys (`/surveys`, `/surveys/[id]/fill`)](#94-indirect-stakeholder-surveys)
    - [9.5 AI Student Remediation (`/remediation`)](#95-ai-student-remediation)
-   - [9.6 CQI Action Center & BoS Curriculum Log (`/cqi`, `/cqi?tab=bos`, `/regulations/[id]/cqi`)](#96-cqi-action-center--bos-curriculum-log)
+   - [9.6 CQI Action Center & BoS Curriculum Log (`/cqi`, `/cqi/bos`, `/regulations/[id]/cqi`)](#96-cqi-action-center--bos-curriculum-log)
 10. [Phase 5: Accreditation Exports, SSR Writer & Research](#10-phase-5-accreditation-exports-ssr-writer--research)
     - [10.1 Quality, Accreditation & Compliance Hub (`/compliance`)](#101-quality-accreditation--compliance-hub)
     - [10.2 AI Qualitative NAAC SSR Narrative Writer (`/cqi/ssr`)](#102-ai-qualitative-naac-ssr-narrative-writer)
@@ -338,8 +338,8 @@ flowchart TD
 * **How it works:** Defines multi-criterion 4-level rubrics (*4 Exemplary*, *3 Proficient*, *2 Developing*, *1 Unsatisfactory*) mapped to POs/COs and aggregates rubric scores directly into assessment marks.
 * **How to use:** Create reusable templates on `/rubrics` (criteria, weight/marks, PO links, 4 descriptor levels) → attach to a lab/project assessment → score students interactively at `/assessments/[id]/rubric`.
 
-### 9.3 CO-PO Attainment Engine & Exact Formulas
-* **Routes:** `/attainment`, `/courses/[id]/attainment`, `/regulations/[id]/attainment`
+### 9.3 CO-PO Attainment Engine, PO/PEO Trends & Exact Formulas
+* **Routes:** `/attainment`, `/attainment/trends` (Sidebar: **`🏆 PO / PEO / YoY Trends`**), `/courses/[id]/attainment`, `/regulations/[id]/attainment`
 * **Who uses it:** Faculty, `HOD`, `IQAC` (`obe.academics.manage`)
 * **Why we need it:** NBA/NAAC auditors scrutinize how raw exam marks translate into Level `0–3` attainment. CampusPulse uses a **zero-I/O deterministic math engine** (`backend/app/engine/attainment.py`)—no AI ever guesses or alters attainment numbers.
 * **How it works (Verified Exact Engine Logic):**
@@ -374,11 +374,11 @@ flowchart TD
 * **How to use:** Pick Course + Assessment → review flagged learners and weak COs → click to generate customized remedial assignments/practice drills.
 
 ### 9.6 CQI Action Center & BoS Curriculum Log
-* **Routes:** `/cqi`, `/cqi?tab=bos`, `/regulations/[id]/cqi`
+* **Routes:** `/cqi`, `/cqi/bos` (or `/cqi?tab=bos`), `/regulations/[id]/cqi`
 * **Who uses it:** `HOD`, `IQAC`, `BOS` Chair (`obe.academics.manage`)
 * **Why we need it:** Accreditation requires proving that unmet outcomes trigger documented pedagogical or syllabus improvements reviewed in subsequent terms.
 * **How it works:** Highlights outcomes below threshold, captures root-cause diagnosis + corrective actions + target term, and maintains a formal **Board of Studies (BoS) Curriculum Revision Log** (`%` syllabus updated, resolution notes).
-* **How to use:** Open `/cqi` → inspect unmet CO/PO gaps → log **Diagnosis & Action Plan** → record any curriculum/syllabus change under the **`BoS Curriculum Log`** tab (`/cqi?tab=bos`).
+* **How to use:** Open `/cqi` → inspect unmet CO/PO gaps → log **Diagnosis & Action Plan** → open **`BoS Curriculum Log`** directly from the Sidebar (`/cqi/bos`) to record and approve syllabus revisions.
 
 ---
 

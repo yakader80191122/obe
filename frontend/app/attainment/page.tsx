@@ -112,15 +112,6 @@ export default function AttainmentOverviewPage() {
               <span>📋</span> Surveys Dashboard
             </Link>
 
-            {regulations.length > 0 && (
-              <Link
-                href={`/regulations/${regulations[0].id}/attainment`}
-                className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-500/20 flex items-center gap-2"
-              >
-                <span>🏆</span> PO / PEO / YoY Trends Suite
-              </Link>
-            )}
-
             <button
               onClick={() => setShowGuide(!showGuide)}
               className="px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold hover:bg-slate-100 hover:border-[#198754]/30 text-[#198754] transition-all flex items-center gap-2 cursor-pointer"

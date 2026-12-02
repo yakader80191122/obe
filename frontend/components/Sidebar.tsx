@@ -196,6 +196,7 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
         { label: "Assessments & Marks", href: "/assessments", icon: "📝", mod: "obe", perms: ["obe.academics.manage"], keywords: "question paper marks entry mid sem" },
         { label: "Rubrics Templates", href: "/rubrics", icon: "📋", mod: "obe", perms: ["obe.academics.manage"], keywords: "viva lab evaluation criteria" },
         { label: "CO-PO Attainment", href: "/attainment", icon: "📈", mod: "obe", perms: ["obe.academics.manage"], keywords: "direct indirect target calculation" },
+        { label: "PO / PEO / YoY Trends", href: "/attainment/trends", icon: "🏆", mod: "obe", perms: ["obe.academics.manage"], keywords: "po peo pso yoy trends rollup" },
         { label: "Indirect Surveys", href: "/surveys", icon: "🗳️", mod: "obe", perms: ["obe.academics.manage"], keywords: "course exit alumni employer survey" },
         { label: "AI Student Remediation", href: "/remediation", icon: "🤖", mod: "obe", perms: ["obe.academics.manage"], keywords: "slow learners diagnostics bloom" },
       ],
@@ -206,7 +207,7 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
       icon: "⚡",
       items: [
         { label: "CQI Action Center", href: "/cqi", icon: "⚡", mod: "obe", perms: ["obe.academics.manage"], keywords: "continuous improvement action plan" },
-        { label: "BoS Curriculum Log", href: "/cqi?tab=bos", icon: "📋", mod: "obe", perms: ["obe.academics.manage"], keywords: "board of studies revision minutes" },
+        { label: "BoS Curriculum Log", href: "/cqi/bos", icon: "📋", mod: "obe", perms: ["obe.academics.manage"], keywords: "board of studies revision minutes" },
         { label: "NAAC SSR Narrative", href: "/cqi/ssr", icon: "✍️", mod: "obe", perms: ["obe.academics.manage", "compliance.export"], keywords: "ssr iqac qualitative draft" },
         { label: "Accreditation & Compliance", href: "/compliance", icon: "🏛️", mod: "compliance", perms: ["compliance.export"], keywords: "nirf nba aishe export" },
         { label: "Research & PG Supervision", href: "/research", icon: "🔬", mod: "research", perms: ["research.manage", "research.view", "research.publications.manage", "research.grants.manage", "research.scholars.supervise"], keywords: "phd grants scopus patents publications" },

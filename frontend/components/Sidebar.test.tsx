@@ -103,5 +103,22 @@ describe("Sidebar dropdown navigation", () => {
     expect(screen.getByText("HR, Leave & Payroll")).toBeInTheDocument();
     expect(screen.queryByText("Timetable & Course Reg")).not.toBeInTheDocument();
   });
+
+  it("renders direct Sidebar links for PO / PEO / YoY Trends and BoS Curriculum Log", async () => {
+    pathnameMock.mockReturnValue("/attainment/trends");
+    render(
+      <Sidebar>
+        <div>trends</div>
+      </Sidebar>
+    );
+
+    const trendsLink = await screen.findByRole("link", { name: /PO \/ PEO \/ YoY Trends/i });
+    expect(trendsLink).toHaveAttribute("href", "/attainment/trends");
+
+    const qualityGroupBtn = screen.getByRole("button", { name: /Quality, NAAC & Research/i });
+    fireEvent.click(qualityGroupBtn);
+    const bosLink = await screen.findByRole("link", { name: /BoS Curriculum Log/i });
+    expect(bosLink).toHaveAttribute("href", "/cqi/bos");
+  });
 });
 
