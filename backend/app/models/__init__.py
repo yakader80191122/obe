@@ -35,6 +35,15 @@ from app.models.placements import (
 from app.models.research import (
     FundedProject, ResearchPatent, ResearchPublication, ResearchScholar, ScholarMilestone,
 )
+from app.models.saas import (
+    AuditLog,
+    DemoLead,
+    NotificationLog,
+    PasswordResetToken,
+    SubscriptionInvoice,
+    SubscriptionPlan,
+    TenantSubscription,
+)
 from app.models.sis import StudentDocument, StudentDocumentRequirement, StudentProfile
 from app.models.timetable import (
     AcademicSection, CampusRoom, CourseOfferingQuota, CourseRegistrationRequest,
@@ -141,5 +150,12 @@ __all__ = [
     "PurchaseRequisition",
     "InstitutionDocument",
     "MemorandumOfUnderstanding",
+    "DemoLead",
+    "PasswordResetToken",
+    "SubscriptionPlan",
+    "TenantSubscription",
+    "SubscriptionInvoice",
+    "AuditLog",
+    "NotificationLog",
 ]
 

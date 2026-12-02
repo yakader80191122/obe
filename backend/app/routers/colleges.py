@@ -14,6 +14,7 @@ from app.models import (
     College,
     Course,
     CourseAssignment,
+    DemoLead,
     Department,
     Enrollment,
     Mark,
@@ -38,9 +39,49 @@ from app.services.institution import (
     get_or_create_institution_config,
     serialize_institution_config,
 )
+from app.services.saas import (
+    compute_trial_days_left,
+    get_or_create_tenant_subscription,
+    record_audit_log,
+)
 from app.tenancy import require_roles
 
 router = APIRouter(prefix="/colleges", tags=["colleges"])
+
+
+@router.get("/branding")
+async def get_public_college_branding(
+    code: str | None = None,
+    host: str | None = None,
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """Public white-label branding lookup by college code or custom subdomain host."""
+    lookup_code = (code or "").strip().upper()
+    if not lookup_code and host:
+        clean_host = host.split(":", 1)[0].strip().lower()
+        parts = [p for p in clean_host.split(".") if p]
+        if len(parts) >= 3 and parts[0] not in {"www", "api", "app", "localhost"}:
+            lookup_code = parts[0].upper()
+
+    if not lookup_code:
+        return {"matched": False, "brand_name": "CampusPulse", "primary_color": "#423A8E", "logo_url": None}
+
+    c = (await session.execute(select(College).where(College.code == lookup_code))).scalar_one_or_none()
+    if c is None:
+        return {"matched": False, "brand_name": "CampusPulse", "primary_color": "#423A8E", "logo_url": None}
+
+    cfg = (
+        await session.execute(select(TenantInstitutionConfig).where(TenantInstitutionConfig.tenant_id == c.id))
+    ).scalar_one_or_none()
+    return {
+        "matched": True,
+        "college_id": c.id,
+        "code": c.code,
+        "brand_name": c.name,
+        "logo_url": c.logo_url,
+        "primary_color": c.primary_color or "#423A8E",
+        "institution_type": cfg.institution_type if cfg else "ENGINEERING_TECH",
+    }
 
 
 @router.post("", response_model=CollegeOut, status_code=status.HTTP_201_CREATED)
@@ -74,8 +115,21 @@ async def create_college(
             apply_preset_defaults=body.apply_preset_defaults and body.institution_type is not None,
             enabled_modules=body.enabled_modules,
         )
-        await session.commit()
-        await session.refresh(cfg)
+    sub, plan = await get_or_create_tenant_subscription(
+        session, college.id, plan_key=body.plan, status_val="TRIAL", commit=False
+    )
+    await record_audit_log(
+        session,
+        action="CREATE_COLLEGE_TENANT",
+        entity_type="college",
+        entity_id=college.id,
+        college_id=college.id,
+        severity="INFO",
+        details=f"Onboarded {college.name} ({college.code})",
+    )
+    await session.commit()
+    await session.refresh(cfg)
+    await session.refresh(sub)
 
     return {
         "id": college.id,
@@ -88,6 +142,10 @@ async def create_college(
         "admin_email": None,
         "institution_type": cfg.institution_type,
         "enabled_modules": cfg.enabled_modules,
+        "plan_code": plan.code,
+        "plan_name": plan.name,
+        "subscription_status": sub.status,
+        "trial_days_left": compute_trial_days_left(sub),
     }
 
 
@@ -108,6 +166,7 @@ async def list_colleges(
             )
         ).scalars().first()
         cfg = cfg_by_tenant.get(c.id)
+        sub, plan = await get_or_create_tenant_subscription(session, c.id, commit=False)
         out.append({
             "id": c.id,
             "name": c.name,
@@ -119,11 +178,16 @@ async def list_colleges(
             "admin_email": admin_user.email if admin_user else None,
             "institution_type": cfg.institution_type if cfg else "ENGINEERING_TECH",
             "enabled_modules": cfg.enabled_modules if cfg else dict(ALL_MODULES),
+            "plan_code": plan.code,
+            "plan_name": plan.name,
+            "subscription_status": sub.status,
+            "trial_days_left": compute_trial_days_left(sub),
         })
+    await session.commit()
     return out
 
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 class PublicCollegeSignupIn(BaseModel):
@@ -132,6 +196,96 @@ class PublicCollegeSignupIn(BaseModel):
     admin_email: EmailStr
     admin_password: str
     plan: str = "growth"
+    institution_type: str = "ENGINEERING_TECH"
+
+
+class DemoLeadIn(BaseModel):
+    institution_name: str = Field(min_length=2, max_length=200)
+    contact_name: str = Field(min_length=2, max_length=150)
+    email: EmailStr
+    phone: str | None = Field(default=None, max_length=40)
+    institution_type: str = "ENGINEERING_TECH"
+    student_count_band: str | None = Field(default=None, max_length=60)
+    message: str | None = Field(default=None, max_length=2000)
+
+
+class DemoLeadStatusPatchIn(BaseModel):
+    status: str = Field(pattern="^(NEW|CONTACTED|CONVERTED|ARCHIVED)$")
+
+
+@router.post("/demo-request", status_code=status.HTTP_201_CREATED)
+async def submit_demo_request(
+    body: DemoLeadIn,
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """Public landing-page demo inquiry stored for Super Admin sales follow-up."""
+    inst_type = body.institution_type if body.institution_type in INSTITUTION_PRESETS else "ENGINEERING_TECH"
+    lead = DemoLead(
+        institution_name=body.institution_name.strip(),
+        contact_name=body.contact_name.strip(),
+        email=str(body.email).strip().lower(),
+        phone=body.phone.strip() if body.phone else None,
+        institution_type=inst_type,
+        student_count_band=body.student_count_band.strip() if body.student_count_band else None,
+        message=body.message.strip() if body.message else None,
+        status="NEW",
+    )
+    session.add(lead)
+    await session.commit()
+    await session.refresh(lead)
+    return {
+        "id": lead.id,
+        "status": lead.status,
+        "institution_name": lead.institution_name,
+        "message": "Demo request received. Our onboarding team will contact you shortly.",
+    }
+
+
+@router.get("/demo-leads")
+async def list_demo_leads(
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(require_roles(Role.SUPER_ADMIN)),
+) -> list[dict]:
+    rows = (await session.execute(select(DemoLead).order_by(DemoLead.created_at.desc(), DemoLead.id.desc()))).scalars().all()
+    return [
+        {
+            "id": r.id,
+            "institution_name": r.institution_name,
+            "contact_name": r.contact_name,
+            "email": r.email,
+            "phone": r.phone,
+            "institution_type": r.institution_type,
+            "student_count_band": r.student_count_band,
+            "message": r.message,
+            "status": r.status,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+        }
+        for r in rows
+    ]
+
+
+@router.patch("/demo-leads/{lead_id}")
+async def update_demo_lead_status(
+    lead_id: int,
+    body: DemoLeadStatusPatchIn,
+    session: AsyncSession = Depends(get_session),
+    _: object = Depends(require_roles(Role.SUPER_ADMIN)),
+) -> dict:
+    lead = await session.get(DemoLead, lead_id)
+    if lead is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Demo lead not found")
+    lead.status = body.status
+    await record_audit_log(
+        session,
+        action="DEMO_LEAD_TRIAGED",
+        entity_type="demo_lead",
+        entity_id=lead.id,
+        severity="INFO",
+        details=f"{lead.institution_name} -> {lead.status}",
+    )
+    await session.commit()
+    await session.refresh(lead)
+    return {"id": lead.id, "status": lead.status}
 
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED)
@@ -139,32 +293,62 @@ async def public_college_signup(
     body: PublicCollegeSignupIn,
     session: AsyncSession = Depends(get_session),
 ):
-    """Self-service institution signup: creates college & bootstraps first IQAC Admin atomically."""
+    """Self-service institution signup: creates college, configures institution mode, and bootstraps IQAC Admin."""
+    if body.institution_type not in INSTITUTION_PRESETS:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Invalid institution_type. Expected one of: {', '.join(INSTITUTION_PRESETS)}",
+        )
     dup = (await session.execute(select(User).where(User.email == body.admin_email))).scalar_one_or_none()
     if dup is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "An account with this email already exists")
 
-    college = College(name=body.name, code=body.code.upper())
+    college = College(name=body.name.strip(), code=body.code.strip().upper())
     session.add(college)
     await session.flush()
 
+    cfg = await get_or_create_institution_config(session, college.id)
+    apply_institution_config_updates(
+        cfg,
+        institution_type=body.institution_type,
+        apply_preset_defaults=True,
+    )
+
     user = User(
-        email=body.admin_email,
+        email=str(body.admin_email).strip().lower(),
         password_hash=hash_password(body.admin_password),
         role=Role.IQAC,
         college_id=college.id,
     )
     session.add(user)
+    sub, plan = await get_or_create_tenant_subscription(
+        session, college.id, plan_key=body.plan, status_val="TRIAL", commit=False
+    )
+    await record_audit_log(
+        session,
+        action="SELF_SERVICE_SIGNUP",
+        entity_type="college",
+        entity_id=college.id,
+        actor_email=user.email,
+        college_id=college.id,
+        severity="INFO",
+        details=f"{college.name} ({plan.name}, {cfg.institution_type})",
+    )
     await session.commit()
     await session.refresh(college)
     await session.refresh(user)
+    await session.refresh(sub)
 
     return {
         "college_id": college.id,
         "college_name": college.name,
         "college_code": college.code,
         "admin_email": user.email,
-        "plan": body.plan,
+        "plan": plan.code,
+        "plan_name": plan.name,
+        "subscription_status": sub.status,
+        "trial_days_left": compute_trial_days_left(sub),
+        "institution_type": cfg.institution_type,
         "status": "active",
     }
 

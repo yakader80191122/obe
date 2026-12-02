@@ -21,6 +21,7 @@ class CollegeIn(BaseModel):
     institution_type: str | None = None
     enabled_modules: dict[str, bool] | None = None
     apply_preset_defaults: bool = True
+    plan: str | None = None
 
 
 class CollegeUpdateIn(BaseModel):
@@ -44,6 +45,10 @@ class CollegeOut(BaseModel):
     admin_email: str | None = None
     institution_type: str | None = None
     enabled_modules: dict[str, bool] | None = None
+    plan_code: str | None = None
+    plan_name: str | None = None
+    subscription_status: str | None = None
+    trial_days_left: int | None = None
 
 
 class DepartmentIn(BaseModel):

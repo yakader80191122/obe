@@ -12,7 +12,7 @@ from app.logging import configure_logging
 from app.models import User
 from app.routers import (
     admissions, administration, alumni, assessments, assignments, attainment, attendance, auth, campus_services, colleges, compliance, course_file, courses, cqi, curriculum, dashboard, diagnostics, enrollments, examinations, excel_sync, finance, health,
-    institution, hr, library, lms, mappings, marks, org, outcomes, placements, reports, research, rubrics, sis, students, surveys, timetable, users, ai, welfare, workflow,
+    institution, hr, library, lms, mappings, marks, org, outcomes, placements, reports, research, rubrics, saas, sis, students, surveys, timetable, users, ai, welfare, workflow,
 )
 
 from app.security import hash_password
@@ -214,6 +214,9 @@ async def lifespan(app: FastAPI):
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
         await seed_super_admin()
+        from app.services.saas import seed_default_plans
+        async with SessionFactory() as session:
+            await seed_default_plans(session)
     except Exception:
         logger.exception("Failed to initialize database on startup")
     yield
@@ -275,6 +278,7 @@ def create_app() -> FastAPI:
     app.include_router(research.router)
     app.include_router(alumni.router)
     app.include_router(administration.router)
+    app.include_router(saas.router)
     return app
 
 

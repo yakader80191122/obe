@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 
@@ -132,9 +133,33 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [branding, setBranding] = useState<{
+    matched: boolean;
+    brand_name?: string;
+    logo_url?: string | null;
+    primary_color?: string;
+    code?: string;
+  } | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const tenantCode = params.get("tenant") || "";
+    const host = window.location.hostname || "";
+    if (!tenantCode && (host === "localhost" || host === "127.0.0.1")) return;
+    api
+      .getBranding({ code: tenantCode || undefined, host })
+      .then((res) => {
+        if (res?.matched) setBranding(res);
+      })
+      .catch(() => {});
+  }, []);
   const router = useRouter();
+  const showDemoAccounts =
+    process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS === "true" ||
+    (process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS !== "false" && process.env.NODE_ENV !== "production");
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -162,7 +187,7 @@ export default function LoginPage() {
       } else if (customCode === "PLACEMENT_OFFICER") {
         router.push("/placements");
       } else if (roleUpper === "IQAC" || scopeUpper === "ADMIN") {
-        router.push("/org");
+        router.push("/dashboard");
       } else {
         router.push("/dashboard");
       }
@@ -186,15 +211,34 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[#f4f6fa] text-[#1e2432] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden">
       <div className="w-full max-w-2xl bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl shadow-[#423A8E]/10 relative z-10">
         <div className="flex items-center justify-center gap-3 mb-4">
-          <div className="h-10 w-10 rounded-xl bg-[#423A8E] flex items-center justify-center font-extrabold text-base text-white shadow-md shadow-[#423A8E]/25">
-            CP
-          </div>
+          {branding?.matched && branding.logo_url ? (
+            <img
+              src={branding.logo_url}
+              alt={branding.brand_name || "Institution Logo"}
+              className="h-10 w-10 rounded-xl object-cover border border-slate-200 shadow-sm"
+            />
+          ) : (
+            <div
+              className="h-10 w-10 rounded-xl flex items-center justify-center font-extrabold text-base text-white shadow-md"
+              style={{ backgroundColor: branding?.matched && branding.primary_color ? branding.primary_color : "#423A8E" }}
+            >
+              {branding?.matched && branding.code ? branding.code.slice(0, 3) : "CP"}
+            </div>
+          )}
           <span className="font-extrabold text-2xl tracking-tight text-[#1e2432]">
-            Campus<span className="text-[#423A8E]">Pulse</span>
+            {branding?.matched ? (
+              branding.brand_name
+            ) : (
+              <>
+                Campus<span className="text-[#423A8E]">Pulse</span>
+              </>
+            )}
           </span>
         </div>
 
-        <h2 className="text-xl font-extrabold text-center text-[#1e2432] mb-1">Sign In to Portal</h2>
+        <h2 className="text-xl font-extrabold text-center text-[#1e2432] mb-1">
+          {branding?.matched ? `${branding.code} Institutional Portal` : "Sign In to Portal"}
+        </h2>
         <p className="text-xs text-slate-500 text-center mb-6">
           Enterprise Outcome-Based Education &amp; Comprehensive Campus ERP
         </p>
@@ -214,7 +258,12 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-xs font-bold text-slate-700 mb-1">Password</label>
+            <div className="flex items-center justify-between mb-1">
+              <label htmlFor="password" className="block text-xs font-bold text-slate-700">Password</label>
+              <Link href="/forgot-password" className="text-[11px] font-bold text-[#423A8E] hover:underline">
+                Forgot password?
+              </Link>
+            </div>
             <input
               id="password"
               type="password"
@@ -239,9 +288,19 @@ export default function LoginPage() {
           >
             {loading ? "Signing in..." : "Sign In to Portal"}
           </button>
+
+          <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+            <Link href="/" className="hover:text-[#423A8E] font-semibold">
+              ← Back to CampusPulse Home
+            </Link>
+            <Link href="/signup" className="text-[#423A8E] hover:underline font-bold">
+              New campus? Start Free Trial →
+            </Link>
+          </div>
         </form>
 
-        {/* Demo Quick-Fill Section */}
+        {/* Demo Quick-Fill Section (hidden in production builds unless NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS=true) */}
+        {showDemoAccounts && (
         <div className="mt-8 pt-6 border-t border-slate-200">
           <div className="flex items-center justify-between mb-3">
             <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
@@ -332,6 +391,7 @@ export default function LoginPage() {
             </div>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

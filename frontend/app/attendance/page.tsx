@@ -90,6 +90,12 @@ export default function AttendancePage() {
   const [loadingAlerts, setLoadingAlerts] = useState(false);
   const [selectedAlertForNotice, setSelectedAlertForNotice] = useState<AlertItem | null>(null);
 
+  // Biometric / RFID CSV Import State
+  const [isBioModalOpen, setIsBioModalOpen] = useState(false);
+  const [bioCsvText, setBioCsvText] = useState("roll_no,status\n26CS01,PRESENT\n26CS02,ABSENT");
+  const [importingBio, setImportingBio] = useState(false);
+  const [bioResultToast, setBioResultToast] = useState("");
+
   // Policy Config State
   const [thresholdPct, setThresholdPct] = useState(75.0);
   const [condonationMinPct, setCondonationMinPct] = useState(65.0);
@@ -310,6 +316,32 @@ export default function AttendancePage() {
       setPolicyToast(`⚠️ Error: ${err.message}`);
     } finally {
       setSavingPolicy(false);
+    }
+  }
+
+  async function handleBiometricImport(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedCourseId || !bioCsvText.trim()) return;
+    setImportingBio(true);
+    setBioResultToast("");
+    try {
+      const res = await api.importBiometricAttendanceCsv({
+        course_id: Number(selectedCourseId),
+        date: sessionDate,
+        slot,
+        term,
+        topic: topic || "Biometric / RFID CSV Import",
+        csv_text: bioCsvText,
+      });
+      const unmatched = res.unmatched_roll_nos?.length ? ` (Unmatched: ${res.unmatched_roll_nos.join(", ")})` : "";
+      setBioResultToast(`✓ Imported ${res.imported_count} student attendance records${unmatched}`);
+      const refreshed = await api.getCourseAttendanceRoster(Number(selectedCourseId), term);
+      setRosterData(refreshed);
+      setCourseStudents(refreshed.students || []);
+    } catch (err: any) {
+      setBioResultToast(`⚠️ Error: ${err.message || "Biometric import failed"}`);
+    } finally {
+      setImportingBio(false);
     }
   }
 
@@ -691,6 +723,16 @@ export default function AttendancePage() {
               >
                 ✕ Mark All Absent
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setBioResultToast("");
+                  setIsBioModalOpen(true);
+                }}
+                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#00CCCD]/15 border border-[#009ea0]/35 text-[#008e90] hover:bg-[#00CCCD]/25 transition"
+              >
+                ⌚ Biometric CSV Sync
+              </button>
             </div>
 
             <div className="flex items-center gap-3">
@@ -1057,6 +1099,81 @@ export default function AttendancePage() {
             >
               {savingPolicy ? "Saving Policy..." : "Save College Policy"}
             </button>
+          </div>
+        </div>
+      )}
+
+      {isBioModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white max-w-lg w-full p-6 rounded-3xl border border-slate-200 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div>
+                <h3 className="text-base font-extrabold text-[#1e2432]">⌚ Biometric / RFID CSV Attendance Sync</h3>
+                <p className="text-xs text-slate-500">
+                  Upload or paste biometric CSV (`roll_no,status`) for {selectedCourseObj?.code || "selected course"} on {sessionDate}.
+                </p>
+              </div>
+              <button type="button" onClick={() => setIsBioModalOpen(false)} className="text-slate-500 font-bold">
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleBiometricImport} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Load `.csv` file (optional)</label>
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      file.text().then((txt) => setBioCsvText(txt));
+                    }
+                  }}
+                  className="text-xs text-slate-600"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  CSV Payload (`roll_no,status`) — accepts P/PRESENT, A/ABSENT, OD, LATE
+                </label>
+                <textarea
+                  rows={6}
+                  value={bioCsvText}
+                  onChange={(e) => setBioCsvText(e.target.value)}
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-3 font-mono text-xs"
+                />
+              </div>
+
+              {bioResultToast && (
+                <div
+                  className={`p-3 rounded-xl text-xs font-bold ${
+                    bioResultToast.startsWith("✓")
+                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                      : "bg-red-50 text-red-700 border border-red-200"
+                  }`}
+                >
+                  {bioResultToast}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsBioModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={importingBio}
+                  className="px-5 py-2 rounded-xl text-xs font-bold bg-[#423A8E] text-white disabled:opacity-60"
+                >
+                  {importingBio ? "Syncing..." : "Import Attendance Session"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

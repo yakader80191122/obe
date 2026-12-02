@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { isPublicAppRoute } from "@/lib/publicRoutes";
 
 interface UserMe {
   id: number;
@@ -20,7 +21,7 @@ export function Navbar() {
 
   useEffect(() => {
     let active = true;
-    if (pathname === "/login") {
+    if (isPublicAppRoute(pathname)) {
       setUser(null);
       setLoading(false);
       return;
@@ -57,7 +58,7 @@ export function Navbar() {
     }
   }
 
-  if (pathname === "/login" || loading || !user || user.role?.toUpperCase() !== "SUPER_ADMIN") return null;
+  if (isPublicAppRoute(pathname) || loading || !user || user.role?.toUpperCase() !== "SUPER_ADMIN") return null;
 
   return (
     <header className="sticky top-0 z-50 breeze-topbar px-6 py-3.5 shadow-sm print:hidden">

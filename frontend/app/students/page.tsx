@@ -101,6 +101,21 @@ export default function StudentsPage() {
   const [sisRequirements, setSisRequirements] = useState<any[]>([]);
   const [sisBusy, setSisBusy] = useState(false);
 
+  // 1-Click Student Portal Logins Modal State
+  const [isPortalLoginsOpen, setIsPortalLoginsOpen] = useState(false);
+  const [portalDefaultPassword, setPortalDefaultPassword] = useState("welcome123");
+  const [portalEmailDomain, setPortalEmailDomain] = useState("");
+  const [portalLoginsBusy, setPortalLoginsBusy] = useState(false);
+  const [portalLoginsResult, setPortalLoginsResult] = useState<{
+    created: number;
+    linked: number;
+    already_provisioned: number;
+    skipped_count: number;
+    default_email_domain: string;
+    skipped: Array<{ roll_no: string; name: string; email: string; reason: string }>;
+    credentials: Array<{ student_id: number; roll_no: string; name: string; email: string; status: string }>;
+  } | null>(null);
+
   async function openSisDocsModal() {
     setIsSisModalOpen(true);
     setSisBusy(true);
@@ -114,6 +129,55 @@ export default function StudentsPage() {
     } finally {
       setSisBusy(false);
     }
+  }
+
+  async function handleProvisionStudentLogins(e: React.FormEvent) {
+    e.preventDefault();
+    setPortalLoginsBusy(true);
+    setError(null);
+    try {
+      const ids = selectedStudentIds.size > 0 ? Array.from(selectedStudentIds) : undefined;
+      const res = await api.provisionStudentLogins({
+        student_ids: ids,
+        default_password: portalDefaultPassword,
+        email_domain: portalEmailDomain.trim() || undefined,
+      });
+      setPortalLoginsResult(res);
+      setToast(
+        `✓ Student portal logins ready: ${res.created} created, ${res.linked} linked, ${res.already_provisioned} already active.`
+      );
+      await loadInitialData();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to generate student logins");
+    } finally {
+      setPortalLoginsBusy(false);
+    }
+  }
+
+  function downloadStudentCredentialsCsv() {
+    if (!portalLoginsResult) return;
+    const rows = [
+      ["Roll No", "Student Name", "Login Email", "Initial Password (New Accounts)", "Status"],
+      ...portalLoginsResult.credentials.map((c) => [
+        c.roll_no,
+        c.name,
+        c.email,
+        c.status === "CREATED" ? portalDefaultPassword : "(existing password kept)",
+        c.status,
+      ]),
+    ];
+    const csv = rows
+      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "campuspulse_student_logins.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
 
   useEffect(() => {
@@ -678,6 +742,16 @@ export default function StudentsPage() {
 
             {/* Right: Action Buttons */}
             <div className="flex flex-wrap items-center gap-2.5 lg:self-end">
+              <button
+                onClick={() => {
+                  setPortalLoginsResult(null);
+                  setIsPortalLoginsOpen(true);
+                }}
+                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#198754]/10 border border-[#198754]/30 hover:bg-[#198754]/20 text-[#198754] transition-all flex items-center gap-1.5"
+              >
+                🔑 Student Portal Logins
+              </button>
+
               <button
                 onClick={openSisDocsModal}
                 className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#423A8E]/10 border border-[#423A8E]/30 hover:bg-[#423A8E]/20 text-[#423A8E] transition-all flex items-center gap-1.5"
@@ -1732,6 +1806,140 @@ export default function StudentsPage() {
                       </div>
                     )}
                   </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* MODAL: 1-CLICK STUDENT PORTAL LOGINS */}
+        {isPortalLoginsOpen && (
+          <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="glass-panel max-w-2xl w-full p-6 rounded-3xl border border-slate-200 space-y-5 max-h-[90vh] overflow-y-auto shadow-2xl">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div>
+                  <h3 className="text-base font-extrabold text-[#1e2432]">
+                    🔑 1-Click Student Portal Login Generator
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Creates linked <code>STUDENT_PORTAL</code> accounts so students sign in with their student email at <code>/login</code>.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setIsPortalLoginsOpen(false)}
+                  className="text-slate-500 hover:text-[#1e2432] font-bold"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleProvisionStudentLogins} className="space-y-4 text-xs">
+                <div className="p-3 rounded-2xl bg-[#423A8E]/10 border border-[#423A8E]/20 text-[#423A8E] font-semibold">
+                  Scope:{" "}
+                  {selectedStudentIds.size > 0
+                    ? `${selectedStudentIds.size} selected student(s) in table`
+                    : "All students in this institution without an active portal login yet"}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Default Initial Password (min 6 chars)
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      minLength={6}
+                      value={portalDefaultPassword}
+                      onChange={(e) => setPortalDefaultPassword(e.target.value)}
+                      placeholder="e.g. welcome123"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432] font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Fallback Email Domain (if student email missing)
+                    </label>
+                    <input
+                      type="text"
+                      value={portalEmailDomain}
+                      onChange={(e) => setPortalEmailDomain(e.target.value)}
+                      placeholder="Auto from college code (e.g. alpha.edu)"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432]"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsPortalLoginsOpen(false)}
+                    className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={portalLoginsBusy}
+                    className="px-5 py-2 rounded-xl bg-[#198754] hover:bg-[#157347] text-white font-bold disabled:opacity-50"
+                  >
+                    {portalLoginsBusy ? "Generating..." : "🔑 Generate Student Logins"}
+                  </button>
+                </div>
+              </form>
+
+              {portalLoginsResult && (
+                <div className="space-y-4 pt-3 border-t border-slate-200">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    <div className="p-3 rounded-xl bg-[#198754]/10 border border-[#198754]/25">
+                      <p className="text-[10px] font-bold uppercase text-[#198754]">Created</p>
+                      <p className="text-lg font-extrabold text-[#1e2432]">{portalLoginsResult.created}</p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">
+                      <p className="text-[10px] font-bold uppercase text-blue-700">Linked</p>
+                      <p className="text-lg font-extrabold text-[#1e2432]">{portalLoginsResult.linked}</p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-100 border border-slate-200">
+                      <p className="text-[10px] font-bold uppercase text-slate-600">Already Active</p>
+                      <p className="text-lg font-extrabold text-[#1e2432]">{portalLoginsResult.already_provisioned}</p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                      <p className="text-[10px] font-bold uppercase text-amber-700">Skipped</p>
+                      <p className="text-lg font-extrabold text-[#1e2432]">{portalLoginsResult.skipped_count}</p>
+                    </div>
+                  </div>
+
+                  {portalLoginsResult.credentials.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[#1e2432]">
+                          Student Login Directory ({portalLoginsResult.credentials.length})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={downloadStudentCredentialsCsv}
+                          className="px-3 py-1.5 rounded-xl bg-[#423A8E] text-white text-[11px] font-bold"
+                        >
+                          ⬇️ Download Login Sheet (.csv)
+                        </button>
+                      </div>
+                      <div className="max-h-56 overflow-y-auto border border-slate-200 rounded-2xl divide-y divide-slate-100 text-xs">
+                        {portalLoginsResult.credentials.map((c) => (
+                          <div key={c.student_id} className="px-3 py-2 flex items-center justify-between gap-2 bg-white">
+                            <div className="min-w-0">
+                              <p className="font-bold text-[#1e2432] truncate">
+                                {c.roll_no} — {c.name}
+                              </p>
+                              <p className="text-[11px] font-mono text-[#423A8E] truncate">{c.email}</p>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 shrink-0">
+                              {c.status}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

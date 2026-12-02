@@ -110,6 +110,18 @@ export const api = {
     }),
   logout: () => req("/auth/logout", { method: "POST" }),
   me: () => req("/auth/me"),
+  forgotPassword: (email: string) =>
+    req("/auth/forgot-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    }),
+  resetPassword: (token: string, new_password: string) =>
+    req("/auth/reset-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, new_password }),
+    }),
   updateCollege: (collegeId: number, data: { name?: string; code?: string; logo_url?: string; primary_color?: string; vision?: string; mission?: string }) =>
     req(`/colleges/${collegeId}`, {
       method: "PATCH",
@@ -512,11 +524,33 @@ export const api = {
     admin_email: string;
     admin_password: string;
     plan: string;
+    institution_type?: string;
   }) =>
     req("/colleges/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(b),
+    }),
+  requestDemo: (b: {
+    institution_name: string;
+    contact_name: string;
+    email: string;
+    phone?: string;
+    institution_type: string;
+    student_count_band?: string;
+    message?: string;
+  }) =>
+    req("/colleges/demo-request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(b),
+    }),
+  listDemoLeads: () => req("/colleges/demo-leads"),
+  updateDemoLeadStatus: (leadId: number, status: string) =>
+    req(`/colleges/demo-leads/${leadId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
     }),
   deleteCollege: (collegeId: number) =>
     req(`/colleges/${collegeId}`, { method: "DELETE" }),
@@ -850,6 +884,16 @@ export const api = {
     req(`/placements/analytics?academic_year=${encodeURIComponent(academicYear || "2026-2027")}`),
   listStudents: (search?: string) =>
     req(`/students${search ? `?search=${encodeURIComponent(search)}` : ""}`),
+  provisionStudentLogins: (body: {
+    student_ids?: number[];
+    default_password: string;
+    email_domain?: string;
+  }) =>
+    req("/students/provision-logins", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
   getComplianceReadiness: (academicYear?: string) =>
     req(`/compliance/readiness?academic_year=${encodeURIComponent(academicYear || "2026-2027")}`),
   getComplianceSummary: (academicYear?: string) =>
@@ -1530,4 +1574,110 @@ export const api = {
     }),
   deleteAdminMou: (mouId: number) =>
     req(`/administration/mous/${mouId}`, { method: "DELETE" }),
+
+  // Phase 2-4 Commercial SaaS Billing, Plans, Audit, Backups & Onboarding
+  listSaasPlans: () => req("/saas/plans"),
+  createSaasPlan: (body: any) =>
+    req("/saas/plans", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  updateSaasPlan: (planId: number, body: any) =>
+    req(`/saas/plans/${planId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  getSaasAnalytics: () => req("/saas/analytics"),
+  updateTenantSubscription: (collegeId: number, body: any) =>
+    req(`/saas/tenants/${collegeId}/subscription`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  getMySubscription: () => req("/saas/my-subscription"),
+  checkoutSubscription: (body: { plan_code: string; billing_cycle: string; payment_method?: string; mark_paid?: boolean }) =>
+    req("/saas/my-subscription/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  payMyInvoice: (invoiceId: number, paymentMethod = "ONLINE_CHECKOUT") =>
+    req(`/saas/my-subscription/invoices/${invoiceId}/pay?payment_method=${encodeURIComponent(paymentMethod)}`, {
+      method: "POST",
+    }),
+  listSaasInvoices: (statusFilter?: string, collegeId?: number) => {
+    const qs = new URLSearchParams();
+    if (statusFilter) qs.set("status_filter", statusFilter);
+    if (collegeId !== undefined) qs.set("college_id", String(collegeId));
+    const q = qs.toString();
+    return req(`/saas/invoices${q ? `?${q}` : ""}`);
+  },
+  createSaasInvoice: (body: {
+    college_id: number;
+    plan_code: string;
+    billing_cycle: string;
+    status: "PAID" | "UNPAID" | "PENDING" | "OVERDUE";
+    payment_method?: string;
+    notes?: string;
+  }) =>
+    req("/saas/invoices", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  updateSaasInvoiceStatus: (
+    invoiceId: number,
+    body: { status: "PAID" | "UNPAID" | "PENDING" | "OVERDUE" | "CANCELLED"; payment_method?: string; notes?: string; sync_subscription?: boolean }
+  ) =>
+    req(`/saas/invoices/${invoiceId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  getBranding: (params: { code?: string; host?: string }) => {
+    const qs = new URLSearchParams();
+    if (params.code) qs.set("code", params.code);
+    if (params.host) qs.set("host", params.host);
+    return req(`/colleges/branding?${qs.toString()}`);
+  },
+  listAuditLogs: (severity?: string) =>
+    req(`/saas/audit-logs${severity ? `?severity=${encodeURIComponent(severity)}` : ""}`),
+  listTenantAuditLogs: () => req("/saas/tenant-audit-logs"),
+  listNotificationLogs: () => req("/saas/notifications"),
+  sendTestNotification: (body: { recipient: string; subject?: string; message?: string }) =>
+    req("/saas/notifications/test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  getBackupStatus: () => req("/saas/backups/status"),
+  downloadTenantBackupJson: async () => {
+    const res = await apiFetchRaw("/saas/backups/export-json", { method: "POST" });
+    if (!res.ok) throw new Error("Failed to export backup snapshot");
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "campuspulse-tenant-backup.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+  getOnboardingChecklist: () => req("/saas/onboarding-checklist"),
+  importBiometricAttendanceCsv: (body: {
+    course_id: number;
+    date: string;
+    slot?: string;
+    term?: string;
+    topic?: string;
+    csv_text: string;
+  }) =>
+    req("/attendance/biometric-import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
 };

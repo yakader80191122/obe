@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { TenantSaasBanner } from "@/components/TenantSaasBanner";
 
 type DashboardSummary = {
   departments_count: number;
@@ -231,6 +232,8 @@ export default function CollegeDashboardPage() {
             </Link>
           </div>
         </div>
+
+        <TenantSaasBanner />
 
         {/* Signature Breeze Supporting Vibrant KPI Cards (#FFC107, #DC3545, #0D6EFD, #198754) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

@@ -11,6 +11,10 @@ interface College {
   admin_email?: string;
   institution_type?: string | null;
   enabled_modules?: Record<string, boolean> | null;
+  plan_code?: string | null;
+  plan_name?: string | null;
+  subscription_status?: string | null;
+  trial_days_left?: number | null;
   status?: "active" | "suspended";
   plan?: string;
   created_at?: string;
@@ -58,6 +62,8 @@ export default function SuperAdminCollegesPage() {
   const [tenantStatuses, setTenantStatuses] = useState<Record<number, "active" | "suspended">>({});
   const [tenantPlans, setTenantPlans] = useState<Record<number, string>>({});
   const [collegeAdmins, setCollegeAdmins] = useState<Record<number, string>>({});
+  const [demoLeads, setDemoLeads] = useState<any[]>([]);
+  const [plansCatalog, setPlansCatalog] = useState<any[]>([]);
 
   // Register Modal State
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
@@ -104,12 +110,16 @@ export default function SuperAdminCollegesPage() {
   async function loadColleges() {
     setLoading(true);
     try {
-      const [data, presetList] = await Promise.all([
+      const [data, presetList, leadsList, saasPlans] = await Promise.all([
         api.listColleges(),
         api.getInstitutionPresets().catch(() => []),
+        api.listDemoLeads().catch(() => []),
+        api.listSaasPlans().catch(() => []),
       ]);
       setColleges(data);
       setPresets(presetList);
+      setDemoLeads(Array.isArray(leadsList) ? leadsList : []);
+      setPlansCatalog(Array.isArray(saasPlans) ? saasPlans : []);
       const defaultPreset = (presetList as InstPreset[]).find((p) => p.institution_type === "ENGINEERING_TECH") || presetList[0];
       if (defaultPreset) {
         setNewInstType(defaultPreset.institution_type);
@@ -126,9 +136,9 @@ export default function SuperAdminCollegesPage() {
         if (stored) initialAdmins = JSON.parse(stored);
       } catch {}
 
-      data.forEach((c: College, idx: number) => {
-        initialStatuses[c.id] = "active";
-        initialPlans[c.id] = idx % 2 === 0 ? "Growth Tier" : "Enterprise Tier";
+      data.forEach((c: College) => {
+        initialStatuses[c.id] = c.subscription_status === "SUSPENDED" ? "suspended" : "active";
+        initialPlans[c.id] = c.plan_code || "growth";
         if (c.admin_email) {
           initialAdmins[c.id] = c.admin_email;
         } else if (c.code.toLowerCase() === "demo" && !initialAdmins[c.id]) {
@@ -145,33 +155,47 @@ export default function SuperAdminCollegesPage() {
     }
   }
 
-  function toggleTenantStatus(id: number, colName: string) {
+  async function toggleTenantStatus(id: number, colName: string) {
     const current = tenantStatuses[id] || "active";
     const next = current === "active" ? "suspended" : "active";
-    setTenantStatuses((prev) => ({ ...prev, [id]: next }));
-
-    const newLog: AuditLog = {
-      id: Date.now().toString(),
-      time: "Just now",
-      action: `Tenant Status changed to ${next.toUpperCase()}`,
-      college: colName,
-      type: next === "active" ? "success" : "warning",
-    };
-    setAuditLogs((prev) => [newLog, ...prev.slice(0, 4)]);
-    setSuccessToast(`Tenant status updated to ${next.toUpperCase()} for ${colName}`);
+    const nextBackendStatus = next === "active" ? "ACTIVE" : "SUSPENDED";
+    try {
+      await api.updateTenantSubscription(id, { status: nextBackendStatus });
+      setTenantStatuses((prev) => ({ ...prev, [id]: next }));
+      setAuditLogs((prev) => [
+        {
+          id: Date.now().toString(),
+          time: "Just now",
+          action: `Tenant Status saved as ${nextBackendStatus}`,
+          college: colName,
+          type: next === "active" ? "success" : "warning",
+        },
+        ...prev.slice(0, 4),
+      ]);
+      setSuccessToast(`Tenant status updated to ${nextBackendStatus} for ${colName}`);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to update tenant status");
+    }
   }
 
-  function updateTenantPlan(id: number, planName: string, colName: string) {
-    setTenantPlans((prev) => ({ ...prev, [id]: planName }));
-    const newLog: AuditLog = {
-      id: Date.now().toString(),
-      time: "Just now",
-      action: `Subscription Tier updated to ${planName}`,
-      college: colName,
-      type: "info",
-    };
-    setAuditLogs((prev) => [newLog, ...prev.slice(0, 4)]);
-    setSuccessToast(`Assigned ${planName} to ${colName}`);
+  async function updateTenantPlan(id: number, planCode: string, colName: string) {
+    try {
+      const updated = await api.updateTenantSubscription(id, { plan_code: planCode });
+      setTenantPlans((prev) => ({ ...prev, [id]: updated.plan_code || planCode }));
+      setAuditLogs((prev) => [
+        {
+          id: Date.now().toString(),
+          time: "Just now",
+          action: `Subscription Tier saved: ${updated.plan_name || planCode}`,
+          college: colName,
+          type: "info",
+        },
+        ...prev.slice(0, 4),
+      ]);
+      setSuccessToast(`Assigned ${updated.plan_name || planCode} to ${colName}`);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to update tenant plan");
+    }
   }
 
   async function handleCreateCollege(e: React.FormEvent) {
@@ -188,7 +212,7 @@ export default function SuperAdminCollegesPage() {
       });
       setColleges((prev) => [...prev, newCol]);
       setTenantStatuses((prev) => ({ ...prev, [newCol.id]: "active" }));
-      setTenantPlans((prev) => ({ ...prev, [newCol.id]: "Growth Tier" }));
+      setTenantPlans((prev) => ({ ...prev, [newCol.id]: newCol.plan_code || "growth" }));
 
       const newLog: AuditLog = {
         id: Date.now().toString(),
@@ -425,6 +449,12 @@ export default function SuperAdminCollegesPage() {
               ))}
             </div>
 
+            <Link
+              href="/colleges/analytics"
+              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 transition-all"
+            >
+              🧾 Invoices &amp; Revenue
+            </Link>
             <button
               onClick={() => setIsRegisterModalOpen(true)}
               className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-purple-600 via-indigo-600 to-cyan-500 text-white hover:opacity-95 shadow-lg shadow-purple-600/30 transition-all active:scale-95 flex items-center gap-2"
@@ -577,11 +607,26 @@ export default function SuperAdminCollegesPage() {
                               onChange={(e) => updateTenantPlan(c.id, e.target.value, c.name)}
                               className="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-[#008e90] focus:border-cyan-500 focus:outline-none shadow-sm cursor-pointer"
                             >
-                              <option value="Starter Tier">Starter Tier ({symbol}{Math.round(15000 * multiplier).toLocaleString()}/m)</option>
-                              <option value="Growth Tier">Growth Tier ({symbol}{Math.round(35000 * multiplier).toLocaleString()}/m)</option>
-                              <option value="Enterprise Tier">Enterprise Tier ({symbol}{Math.round(75000 * multiplier).toLocaleString()}/m)</option>
-                              <option value="VIP Custom Tier">VIP Custom Tier ({symbol}{Math.round(100000 * multiplier).toLocaleString()}/m)</option>
+                              {plansCatalog.length > 0 ? (
+                                plansCatalog.map((pl) => (
+                                  <option key={pl.code} value={pl.code}>
+                                    {pl.name} ({symbol}
+                                    {Math.round(pl.price_inr_monthly * multiplier).toLocaleString()}/m)
+                                  </option>
+                                ))
+                              ) : (
+                                <>
+                                  <option value="starter">Starter Tier ({symbol}{Math.round(15000 * multiplier).toLocaleString()}/m)</option>
+                                  <option value="growth">Growth Tier ({symbol}{Math.round(35000 * multiplier).toLocaleString()}/m)</option>
+                                  <option value="enterprise">Enterprise Tier ({symbol}{Math.round(75000 * multiplier).toLocaleString()}/m)</option>
+                                </>
+                              )}
                             </select>
+                            {c.subscription_status === "TRIAL" && typeof c.trial_days_left === "number" && (
+                              <span className="block text-[10px] font-semibold text-amber-700 mt-1">
+                                Trial • {c.trial_days_left}d left
+                              </span>
+                            )}
                           </td>
 
                           {/* Active / Suspended Status Toggle */}
@@ -680,6 +725,57 @@ export default function SuperAdminCollegesPage() {
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* Demo & Sales Leads Card */}
+            <div className="glass-panel p-6 rounded-3xl border border-slate-200 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h3 className="text-sm font-bold text-[#1e2432] flex items-center gap-2">
+                  <span>📅</span> Demo &amp; Sales Leads ({demoLeads.length})
+                </h3>
+                <span className="text-[10px] font-semibold text-[#423A8E] uppercase tracking-wider">Public Intake</span>
+              </div>
+
+              {demoLeads.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  No demo requests submitted from the public landing page yet.
+                </p>
+              ) : (
+                <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+                  {demoLeads.map((lead) => (
+                    <div key={lead.id} className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-extrabold text-[#1e2432]">{lead.institution_name}</p>
+                          <p className="text-[11px] text-slate-600">{lead.contact_name} • {lead.email}</p>
+                        </div>
+                        <select
+                          value={lead.status}
+                          onChange={async (e) => {
+                            const nextStatus = e.target.value;
+                            await api.updateDemoLeadStatus(lead.id, nextStatus);
+                            setDemoLeads((prev) =>
+                              prev.map((x) => (x.id === lead.id ? { ...x, status: nextStatus } : x))
+                            );
+                          }}
+                          className="px-2 py-1 rounded-lg bg-white border border-slate-300 text-[10px] font-bold text-[#423A8E]"
+                        >
+                          <option value="NEW">NEW</option>
+                          <option value="CONTACTED">CONTACTED</option>
+                          <option value="CONVERTED">CONVERTED</option>
+                          <option value="ARCHIVED">ARCHIVED</option>
+                        </select>
+                      </div>
+                      <p className="text-[10px] text-slate-500">
+                        {STREAM_LABELS[lead.institution_type] || lead.institution_type}
+                        {lead.student_count_band ? ` • ${lead.student_count_band}` : ""}
+                        {lead.phone ? ` • ${lead.phone}` : ""}
+                      </p>
+                      {lead.message && <p className="text-[11px] text-slate-700 italic">&ldquo;{lead.message}&rdquo;</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

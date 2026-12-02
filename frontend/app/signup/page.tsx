@@ -1,20 +1,42 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 
-export default function SelfServiceSignupPage() {
+const INSTITUTION_OPTIONS = [
+  { value: "ENGINEERING_TECH", label: "Engineering & Tech (NBA / 12 POs)" },
+  { value: "ARTS_SCIENCE", label: "Autonomous Arts & Science (NAAC / UGC)" },
+  { value: "SCHOOL_K12", label: "K-12 School (CBSE / ICSE / State)" },
+  { value: "UNIVERSITY_PG", label: "Multi-Disciplinary University" },
+  { value: "COMPOSITE_COLLEGE", label: "Composite Engg + Arts & Science" },
+];
+
+function SignupFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
+  const [institutionType, setInstitutionType] = useState("ENGINEERING_TECH");
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
   const [selectedPlan, setSelectedPlan] = useState("growth");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const planParam = searchParams.get("plan");
+    if (planParam && ["starter", "growth", "enterprise"].includes(planParam.toLowerCase())) {
+      setSelectedPlan(planParam.toLowerCase());
+    }
+    const typeParam = searchParams.get("type");
+    if (typeParam && INSTITUTION_OPTIONS.some((o) => o.value === typeParam)) {
+      setInstitutionType(typeParam);
+    }
+  }, [searchParams]);
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault();
@@ -28,11 +50,12 @@ export default function SelfServiceSignupPage() {
         admin_email: adminEmail,
         admin_password: adminPassword,
         plan: selectedPlan,
+        institution_type: institutionType,
       });
 
-      // Auto login as newly created IQAC Admin
+      // Auto login as newly created IQAC Admin and land on executive dashboard
       await api.login(adminEmail, adminPassword);
-      router.push("/org");
+      router.push("/dashboard");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to complete institution signup");
     } finally {
@@ -56,7 +79,7 @@ export default function SelfServiceSignupPage() {
             Register Your <span className="gradient-text">Autonomous Institution</span>
           </h1>
           <p className="text-sm text-slate-500 max-w-xl mx-auto">
-            Get instant access to Outcome-Based Education direct attainment calculations, NAAC reporting, and AI remediation engines.
+            Launch your isolated CampusPulse tenant with Outcome-Based Education attainment, NAAC/NBA reporting, and ERP modules configured automatically.
           </p>
         </div>
 
@@ -71,12 +94,12 @@ export default function SelfServiceSignupPage() {
           <div className="glass-panel p-8 rounded-3xl border border-slate-200 space-y-6">
             <h2 className="text-lg font-bold text-[#1e2432] flex items-center gap-2">
               <span className="w-6 h-6 rounded-lg bg-[#0D6EFD]/10 text-[#0D6EFD] text-xs flex items-center justify-center font-bold">1</span>
-              Institution Profile
+              Institution Profile &amp; Mode
             </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">College / Institution Name</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Institution Name</label>
                 <input
                   type="text"
                   required
@@ -97,6 +120,21 @@ export default function SelfServiceSignupPage() {
                   onChange={(e) => setCode(e.target.value)}
                   className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432] placeholder-slate-400 text-sm focus:outline-none focus:border-blue-500 uppercase"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Institution Mode</label>
+                <select
+                  value={institutionType}
+                  onChange={(e) => setInstitutionType(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-[#1e2432] text-sm focus:outline-none focus:border-blue-500"
+                >
+                  {INSTITUTION_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           </div>
@@ -119,9 +157,9 @@ export default function SelfServiceSignupPage() {
                 }`}
               >
                 <div className="text-xs font-bold text-[#0D6EFD] uppercase tracking-wider mb-2">Starter Tier</div>
-                <h3 className="text-2xl font-extrabold text-[#1e2432]">$199 <span className="text-xs font-normal text-slate-500">/mo</span></h3>
+                <h3 className="text-2xl font-extrabold text-[#1e2432]">₹15,000 <span className="text-xs font-normal text-slate-500">/mo</span></h3>
                 <ul className="text-xs text-slate-700 space-y-2 mt-4">
-                  <li>✓ Up to 5 Departments</li>
+                  <li>✓ Up to 5 Departments / Wings</li>
                   <li>✓ Direct Attainment Loop</li>
                   <li>✓ Excel Report Exports</li>
                 </ul>
@@ -140,11 +178,11 @@ export default function SelfServiceSignupPage() {
                   Most Popular
                 </span>
                 <div className="text-xs font-bold text-[#423A8E] uppercase tracking-wider mb-2">Growth Tier</div>
-                <h3 className="text-2xl font-extrabold text-[#1e2432]">$499 <span className="text-xs font-normal text-slate-500">/mo</span></h3>
+                <h3 className="text-2xl font-extrabold text-[#1e2432]">₹35,000 <span className="text-xs font-normal text-slate-500">/mo</span></h3>
                 <ul className="text-xs text-slate-700 space-y-2 mt-4">
-                  <li>✓ Up to 15 Departments</li>
-                  <li>✓ Full AI CQI & Remediation Engine</li>
-                  <li>✓ Question Bloom Taxonomy Heatmap</li>
+                  <li>✓ Up to 15 Departments &amp; Custom RBAC</li>
+                  <li>✓ Full AI CQI &amp; Remediation Engine</li>
+                  <li>✓ NBA SAR, NAAC SSR &amp; ERP Modules</li>
                 </ul>
               </div>
 
@@ -158,11 +196,11 @@ export default function SelfServiceSignupPage() {
                 }`}
               >
                 <div className="text-xs font-bold text-[#198754] uppercase tracking-wider mb-2">Enterprise Tier</div>
-                <h3 className="text-2xl font-extrabold text-[#1e2432]">$999 <span className="text-xs font-normal text-slate-500">/mo</span></h3>
+                <h3 className="text-2xl font-extrabold text-[#1e2432]">₹75,000 <span className="text-xs font-normal text-slate-500">/mo</span></h3>
                 <ul className="text-xs text-slate-700 space-y-2 mt-4">
-                  <li>✓ Unlimited Departments & Staff</li>
-                  <li>✓ Custom NAAC Accreditation Formats</li>
-                  <li>✓ Dedicated Account Support</li>
+                  <li>✓ Unlimited Departments &amp; Staff</li>
+                  <li>✓ Research, HR Payroll &amp; DMS</li>
+                  <li>✓ Dedicated Onboarding Support</li>
                 </ul>
               </div>
             </div>
@@ -172,12 +210,12 @@ export default function SelfServiceSignupPage() {
           <div className="glass-panel p-8 rounded-3xl border border-slate-200 space-y-6">
             <h2 className="text-lg font-bold text-[#1e2432] flex items-center gap-2">
               <span className="w-6 h-6 rounded-lg bg-pink-500/20 text-pink-700 text-xs flex items-center justify-center font-bold">3</span>
-              Primary IQAC Administrator Account
+              Primary Administrator Account
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">IQAC Admin Email</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Admin Email</label>
                 <input
                   type="email"
                   required
@@ -193,6 +231,7 @@ export default function SelfServiceSignupPage() {
                 <input
                   type="password"
                   required
+                  minLength={6}
                   placeholder="••••••••"
                   value={adminPassword}
                   onChange={(e) => setAdminPassword(e.target.value)}
@@ -209,15 +248,42 @@ export default function SelfServiceSignupPage() {
           >
             {loading ? "Registering Institution..." : "🚀 Complete Registration & Start Free Trial"}
           </button>
+
+          <p className="text-center text-[11px] text-slate-500">
+            By registering, you agree to our{" "}
+            <Link href="/terms" className="text-[#423A8E] hover:underline font-semibold">Terms of Service</Link>
+            {" "}and{" "}
+            <Link href="/privacy" className="text-[#423A8E] hover:underline font-semibold">Privacy Policy</Link>.
+          </p>
         </form>
 
-        <div className="text-center text-xs text-slate-500">
-          Already have an account?{" "}
-          <Link href="/login" className="text-[#0D6EFD] hover:underline font-semibold">
-            Sign In to Portal
+        <div className="text-center text-xs text-slate-500 flex items-center justify-center gap-4">
+          <Link href="/" className="hover:text-[#423A8E] font-semibold">
+            ← Back to Home
           </Link>
+          <span>•</span>
+          <span>
+            Already have an account?{" "}
+            <Link href="/login" className="text-[#0D6EFD] hover:underline font-semibold">
+              Sign In to Portal
+            </Link>
+          </span>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function SelfServiceSignupPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#f4f6fa] flex items-center justify-center text-xs font-mono text-slate-500">
+          Loading Onboarding Wizard...
+        </div>
+      }
+    >
+      <SignupFormContent />
+    </Suspense>
   );
 }

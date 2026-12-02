@@ -196,7 +196,7 @@ export function UserTable({
                       </select>
                     ) : (
                       <span className="text-xs font-bold uppercase text-[#423A8E] px-2 py-0.5 rounded bg-[#423A8E]/10 border border-[#423A8E]/30">
-                        {u.custom_role_name || u.role}
+                        {u.custom_role_name || (u.portal_scope === "STUDENT" ? "Student Portal" : u.portal_scope === "PARENT" ? "Parent Portal" : u.role)}
                       </span>
                     )}
                     <div>

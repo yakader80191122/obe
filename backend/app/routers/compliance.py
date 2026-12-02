@@ -24,7 +24,9 @@ from app.models import (
     Program,
     Regulation,
     Student,
+    TenantRole,
     User,
+    UserRoleAssignment,
 )
 from app.models.lms import LectureDeliveryLog
 from app.models.placements import StudentPlacementOffer, StudentProgression
@@ -120,12 +122,21 @@ async def get_compliance_summary(
     departments_count = (await session.execute(scoped(select(func.count(Department.id)), Department, tenant_id))).scalar_one() or 0
     programs_count = (await session.execute(scoped(select(func.count(Program.id)), Program, tenant_id))).scalar_one() or 0
     students_count = (await session.execute(scoped(select(func.count(Student.id)), Student, tenant_id))).scalar_one() or 0
+    portal_excluded_user_ids = (
+        select(UserRoleAssignment.user_id)
+        .join(TenantRole, TenantRole.id == UserRoleAssignment.tenant_role_id)
+        .where(
+            UserRoleAssignment.tenant_id == tenant_id,
+            TenantRole.portal_scope.in_(["STUDENT", "PARENT"]),
+        )
+    )
     faculty_count = (
         await session.execute(
             select(func.count(User.id)).where(
                 User.college_id == tenant_id,
                 User.is_active.is_(True),
                 User.role.in_([Role.FACULTY, Role.HOD, Role.BOS]),
+                User.id.notin_(portal_excluded_user_ids),
             )
         )
     ).scalar_one() or 0

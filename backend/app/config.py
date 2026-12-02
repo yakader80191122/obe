@@ -67,6 +67,12 @@ class Settings(BaseSettings):
     openrouter_model: str = "meta-llama/llama-3.3-70b-instruct"
     llm_provider_order: str = "azure,openai,groq,nvidia,openrouter"
     llm_timeout: float = 30.0
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from_email: str = "noreply@campuspulse360.com"
+    notification_webhook_url: str | None = None
 
     @property
     def is_dev(self) -> bool:

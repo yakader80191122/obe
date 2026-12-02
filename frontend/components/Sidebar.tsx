@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { isPublicAppRoute } from "@/lib/publicRoutes";
 import { ExcelSyncModal } from "./ExcelSyncModal";
 
 interface UserMe {
@@ -26,6 +27,7 @@ interface UserMe {
     portal_scope: string;
   } | null;
   portal_scope?: string | null;
+  effective_role_label?: string | null;
   permissions?: string[] | null;
   linked_student_id?: number | null;
 }
@@ -35,12 +37,14 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [collapsed, setCollapsed] = useState(false);
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
+  const loadedUserRef = useRef(false);
   const pathname = usePathname();
   const router = useRouter();
 
   useEffect(() => {
     let active = true;
-    if (pathname === "/login" || pathname === "/signup") {
+    if (isPublicAppRoute(pathname)) {
+      loadedUserRef.current = false;
       setUser(null);
       setLoading(false);
       return;
@@ -50,18 +54,23 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
       if (showLoading) setLoading(true);
       api.me()
         .then((data: UserMe) => {
-          if (active) setUser(data);
+          if (active) {
+            loadedUserRef.current = true;
+            setUser(data);
+          }
         })
         .catch(() => {
-          if (active) setUser(null);
+          if (active) {
+            loadedUserRef.current = false;
+            setUser(null);
+          }
         })
         .finally(() => {
           if (active) setLoading(false);
         });
     };
 
-    // Only set loading to true and fetch if user is not loaded yet (prevents re-loading/unmounting on every page navigation)
-    if (!user) {
+    if (!loadedUserRef.current) {
       loadMe(true);
     }
 
@@ -81,7 +90,7 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
         window.removeEventListener("user_updated", onUserUpdated);
       }
     };
-  }, [pathname, user]);
+  }, [pathname]);
 
   async function handleLogout() {
     try {
@@ -105,9 +114,9 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
     }
   }
 
-  // Don't render sidebar on login, signup, public survey fill pages, or for super admin
+  // Don't render sidebar on public landing/legal/auth pages or for super admin
   const isSuperAdmin = user?.role?.toUpperCase() === "SUPER_ADMIN" || pathname.startsWith("/colleges");
-  const isPublicPage = pathname === "/login" || pathname === "/signup" || pathname.includes("/fill");
+  const isPublicPage = isPublicAppRoute(pathname);
 
   const terms = user?.institution_config?.terminology || {};
   const enabledMods = user?.institution_config?.enabled_modules || {};
@@ -314,6 +323,15 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
 
   const totalGroupItems = menuGroups.reduce((sum, g) => sum + g.items.length, 0);
   const autoExpandAllSmallRole = menuGroups.length <= 2 && totalGroupItems <= 6;
+  const isExternalPortal = user?.portal_scope === "STUDENT" || user?.portal_scope === "PARENT";
+  const roleBadgeLabel =
+    user?.effective_role_label ||
+    user?.custom_role?.display_name ||
+    (user?.portal_scope === "STUDENT"
+      ? "Student Portal"
+      : user?.portal_scope === "PARENT"
+        ? "Parent Portal"
+        : user?.role?.replace(/_/g, " "));
 
   return (
     <div className="flex min-h-screen bg-[#f4f6fa] text-[#1e2432] relative">
@@ -343,7 +361,7 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
                     {user?.college_name ? user.college_name.trim().split(/\s+/)[0] : user?.college_code || "College Portal"}
                   </h2>
                   <span className="inline-block px-2 py-0.5 text-[9px] font-bold uppercase rounded-full bg-[#ec4899] text-white shadow-xs">
-                    {user?.custom_role?.display_name || user?.role?.replace("_", " ")}
+                    {roleBadgeLabel}
                   </span>
                 </div>
               </div>
@@ -517,7 +535,7 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
           {!collapsed && user && (
             <div className="p-3 rounded-2xl bg-white/85 border border-[#c5d6ee] text-xs space-y-0.5 truncate shadow-xs">
               <p className="font-bold text-[#1e2432] truncate">{user.email}</p>
-              <p className="text-[10px] text-[#423A8E] font-extrabold uppercase">{user.role}</p>
+              <p className="text-[10px] text-[#423A8E] font-extrabold uppercase">{roleBadgeLabel}</p>
             </div>
           )}
 
@@ -560,21 +578,22 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
               </select>
             </div>
 
-            {/* Breeze Vibrant Teal CTA Button */}
-            <button
-              onClick={() => setIsExcelModalOpen(true)}
-              className="px-3.5 py-1.5 rounded-full bg-[#00CCCD] hover:bg-[#00b5b6] text-slate-950 font-extrabold text-xs transition flex items-center gap-1.5 shadow-sm active:scale-95"
-            >
-              <span>⚡</span>
-              <span>Excel Sync Hub</span>
-            </button>
+            {!isExternalPortal && (
+              <button
+                onClick={() => setIsExcelModalOpen(true)}
+                className="px-3.5 py-1.5 rounded-full bg-[#00CCCD] hover:bg-[#00b5b6] text-slate-950 font-extrabold text-xs transition flex items-center gap-1.5 shadow-sm active:scale-95"
+              >
+                <span>⚡</span>
+                <span>Excel Sync Hub</span>
+              </button>
+            )}
 
             {user && (
               <div className="hidden sm:flex items-center gap-2 text-xs">
                 <span className="w-2 h-2 rounded-full bg-[#00CCCD] animate-pulse"></span>
                 <span className="font-bold text-slate-100">{user.email}</span>
                 <span className="px-2 py-0.5 text-[9px] font-bold uppercase rounded-full bg-[#423A8E] text-white border border-indigo-400/30">
-                  {user.custom_role?.display_name || user.role}
+                  {roleBadgeLabel}
                 </span>
               </div>
             )}

@@ -40,6 +40,18 @@ describe("AuthGuard", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it("skips the auth check on public landing, password reset, guide, and legal routes", () => {
+    for (const publicPath of ["/", "/forgot-password", "/terms", "/privacy", "/security", "/guide"]) {
+      meMock.mockClear();
+      replace.mockClear();
+      pathnameMock.mockReturnValue(publicPath);
+      render(<AuthGuard><div>{publicPath}</div></AuthGuard>);
+      expect(screen.getByText(publicPath)).toBeInTheDocument();
+      expect(meMock).not.toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
+    }
+  });
+
   it("redirects to /login when api.me() rejects with a 401 on another route", async () => {
     pathnameMock.mockReturnValue("/org");
     meMock.mockRejectedValue(new Error("401"));

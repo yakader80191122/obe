@@ -2,8 +2,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { api } from "@/lib/api";
-
-const PUBLIC_ROUTES = ["/login", "/signup"];
+import { isPublicAppRoute } from "@/lib/publicRoutes";
 
 const isSelfServiceAllowed = (path: string, linkedStudentId?: number | null) => {
   if (path === "/dashboard") return true;
@@ -41,7 +40,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (PUBLIC_ROUTES.includes(pathname)) return;
+    if (isPublicAppRoute(pathname)) return;
     let active = true;
     api.me()
       .then((user) => {

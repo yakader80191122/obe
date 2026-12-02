@@ -510,6 +510,31 @@ async def seed_recommended_roles(
     return created_or_updated
 
 
+_LEGACY_ROLE_LABELS: dict[Role, str] = {
+    Role.SUPER_ADMIN: "Super Admin",
+    Role.IQAC: "IQAC Admin",
+    Role.HOD: "HOD",
+    Role.MODULE_COORDINATOR: "Module Coordinator",
+    Role.BOS: "BoS",
+    Role.FACULTY: "Faculty",
+}
+
+
+def compute_effective_role_label(
+    user_role: Role,
+    custom_role_name: str | None = None,
+    portal_scope: str | None = None,
+) -> str:
+    """Return human-friendly role label without exposing internal legacy Role.FACULTY fallback for portals."""
+    if custom_role_name:
+        return custom_role_name
+    if portal_scope == "STUDENT":
+        return "Student Portal"
+    if portal_scope == "PARENT":
+        return "Parent Portal"
+    return _LEGACY_ROLE_LABELS.get(user_role, str(user_role.value).replace("_", " ").title())
+
+
 async def resolve_user_access_context(
     session: AsyncSession, user: User
 ) -> dict[str, Any]:
@@ -519,6 +544,7 @@ async def resolve_user_access_context(
             "institution_config": None,
             "custom_role": None,
             "portal_scope": "SUPER_ADMIN",
+            "effective_role_label": "Super Admin",
             "permissions": ["*"],
             "linked_student_id": None,
             "linked_department_id": None,
@@ -550,6 +576,9 @@ async def resolve_user_access_context(
                 "portal_scope": tr.portal_scope,
             },
             "portal_scope": tr.portal_scope,
+            "effective_role_label": compute_effective_role_label(
+                user.role, tr.display_name, tr.portal_scope
+            ),
             "permissions": list(tr.permissions or []),
             "linked_student_id": assignment.linked_student_id,
             "linked_department_id": assignment.department_id,
@@ -557,6 +586,7 @@ async def resolve_user_access_context(
 
     # Legacy Role fallback preserves 100% compatibility
     perms = list(DEFAULT_LEGACY_ROLE_PERMISSIONS.get(user.role, []))
+    fallback_scope = "ADMIN" if user.role == Role.IQAC else "FACULTY"
     return {
         "institution_config": {
             "institution_type": cfg.institution_type,
@@ -566,7 +596,8 @@ async def resolve_user_access_context(
             "portal_settings": cfg.portal_settings,
         },
         "custom_role": None,
-        "portal_scope": "ADMIN" if user.role == Role.IQAC else "FACULTY",
+        "portal_scope": fallback_scope,
+        "effective_role_label": compute_effective_role_label(user.role, None, fallback_scope),
         "permissions": perms,
         "linked_student_id": None,
         "linked_department_id": None,

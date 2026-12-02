@@ -11,11 +11,13 @@ Endpoints:
 """
 from __future__ import annotations
 
+import csv
 from datetime import date
+import io
 from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
@@ -29,6 +31,7 @@ from app.services.attendance import (
     record_attendance_session,
     update_attendance_config,
 )
+from app.services.saas import record_audit_log
 from app.tenancy import get_tenant_id, require_course_access, require_owned, require_roles, scoped
 
 router = APIRouter(prefix="/attendance", tags=["attendance"])
@@ -54,6 +57,15 @@ class SessionRecordIn(BaseModel):
     term: str = "2026-Odd"
     topic: str | None = None
     records: list[StudentAttendanceItem]
+
+
+class BiometricCsvImportIn(BaseModel):
+    course_id: int
+    date: date
+    slot: str = "Biometric Sync"
+    term: str = "2026-Odd"
+    topic: str | None = "Biometric / RFID CSV Import"
+    csv_text: str = Field(min_length=3)
 
 
 @router.get("/config")
@@ -238,4 +250,97 @@ async def get_student_attendance(
         "overall_attendance_pct": overall_pct,
         "overall_status": "ELIGIBLE" if overall_pct >= cfg.threshold_pct else ("CONDONATION_RISK" if overall_pct >= cfg.condonation_min_pct else "DETAINED"),
         "courses": courses_breakdown,
+    }
+
+
+def _normalize_biometric_status(raw: str) -> str:
+    val = (raw or "").strip().upper()
+    if val in {"P", "PRESENT", "IN", "1", "OK"}:
+        return "PRESENT"
+    if val in {"A", "ABSENT", "OUT", "0"}:
+        return "ABSENT"
+    if val in {"OD", "ON_DUTY", "ON DUTY"}:
+        return "ON_DUTY"
+    if val in {"L", "LATE"}:
+        return "LATE"
+    return "PRESENT"
+
+
+@router.post("/biometric-import", status_code=status.HTTP_201_CREATED)
+async def import_biometric_attendance_csv(
+    body: BiometricCsvImportIn,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(_staff),
+) -> dict:
+    """Import biometric/RFID CSV logs (roll_no,status) into a class attendance session."""
+    await require_course_access(session, body.course_id, user, tenant_id)
+    students = (
+        await session.execute(scoped(select(Student), Student, tenant_id))
+    ).scalars().all()
+    student_by_roll = {s.roll_no.strip().upper(): s for s in students if s.roll_no}
+
+    reader = csv.reader(io.StringIO(body.csv_text.strip()))
+    parsed_records: list[dict[str, Any]] = []
+    unmatched_roll_nos: list[str] = []
+    seen_students: set[int] = set()
+
+    for idx, row in enumerate(reader):
+        if not row or all(not cell.strip() for cell in row):
+            continue
+        first = row[0].strip()
+        if idx == 0 and first.lower() in {"roll_no", "roll", "reg_no", "student_roll", "usn"}:
+            continue
+        status_raw = row[1].strip() if len(row) > 1 else "PRESENT"
+        remarks = row[2].strip() if len(row) > 2 and row[2].strip() else "Biometric sync"
+        match = student_by_roll.get(first.upper())
+        if match is None:
+            unmatched_roll_nos.append(first)
+            continue
+        if match.id in seen_students:
+            continue
+        seen_students.add(match.id)
+        parsed_records.append(
+            {
+                "student_id": match.id,
+                "status": _normalize_biometric_status(status_raw),
+                "remarks": remarks,
+            }
+        )
+
+    if not parsed_records:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "No matching student roll numbers found in biometric CSV payload.",
+        )
+
+    att_session = await record_attendance_session(
+        session=session,
+        tenant_id=tenant_id,
+        faculty_id=user.id,
+        course_id=body.course_id,
+        session_date=body.date,
+        slot=body.slot,
+        term=body.term,
+        topic=body.topic,
+        records=parsed_records,
+    )
+    await record_audit_log(
+        session,
+        action="BIOMETRIC_ATTENDANCE_IMPORT",
+        entity_type="attendance_session",
+        entity_id=att_session.id,
+        actor_user=user,
+        college_id=tenant_id,
+        severity="INFO",
+        details=f"imported={len(parsed_records)}, unmatched={len(unmatched_roll_nos)}",
+        commit=True,
+    )
+    return {
+        "session_id": att_session.id,
+        "course_id": att_session.course_id,
+        "date": str(att_session.date),
+        "slot": att_session.slot,
+        "imported_count": len(parsed_records),
+        "unmatched_roll_nos": unmatched_roll_nos,
     }
