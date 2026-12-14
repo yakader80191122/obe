@@ -123,7 +123,7 @@ describe("AuthGuard", () => {
   });
 
   it("allows STUDENT_PORTAL / PARENT_PORTAL users on their own /students/[id] profile and self-service pages", async () => {
-    const allowedPaths = ["/dashboard", "/students/42", "/timetable", "/library", "/campus-services", "/welfare"];
+    const allowedPaths = ["/dashboard", "/students/42", "/timetable", "/lms", "/examinations", "/library", "/library/catalog", "/hostel", "/transport", "/campus-services", "/welfare"];
     for (const path of allowedPaths) {
       replace.mockClear();
       pathnameMock.mockReturnValue(path);

@@ -169,8 +169,8 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
         { label: "Admissions & Enrolment", href: "/admissions", icon: "📥", mod: "admissions", perms: ["admissions.import.manage"], keywords: "merit application seat" },
         { label: "Timetable & Course Reg", href: "/timetable", icon: "🗓️", mod: "timetable", perms: ["timetable.manage", "timetable.view", "timetable.register_self"], keywords: "schedule slot calendar" },
         { label: "Attendance & Alerts", href: "/attendance", icon: "⏱️", mod: "attendance", perms: ["attendance.sessions.manage"], keywords: "present absent condonation" },
-        { label: "LMS & Lesson Plans", href: "/lms", icon: "📖", mod: "lms", perms: ["lms.manage"], keywords: "assignments modules syllabus" },
-        { label: "Examinations & Seating", href: "/examinations", icon: "📝", mod: "examinations", perms: ["examinations.manage"], keywords: "hall ticket arrears backlog revaluation" },
+        { label: "LMS & Lesson Plans", href: "/lms", icon: "📖", mod: "lms", perms: ["lms.manage", "lms.view"], keywords: "assignments modules syllabus lesson plan" },
+        { label: "Examinations & Seating", href: "/examinations", icon: "📝", mod: "examinations", perms: ["examinations.manage", "examinations.view"], keywords: "hall ticket arrears backlog revaluation" },
       ],
     },
     {
@@ -179,8 +179,10 @@ export function Sidebar({ children }: { children: React.ReactNode }) {
       icon: "💳",
       items: [
         { label: "Fees & Finance", href: "/finance", icon: "💰", mod: "finance", perms: ["finance.structures.manage", "finance.payments.collect"], keywords: "tuition receipt scholarship ledger" },
-        { label: "Library & Catalog", href: "/library", icon: "📚", mod: "library", perms: ["library.catalog.manage", "library.circulation.issue", "library.view"], keywords: "books isbn borrow return fine" },
-        { label: "Hostel & Transport", href: "/campus-services", icon: "🚌", mod: "campus_services", perms: ["campus.hostel.manage", "campus.transport.manage", "campus.services.view_own"], keywords: "room bus route mess" },
+        { label: "Library Circulation", href: "/library", icon: "📚", mod: "library", perms: ["library.circulation.issue", "library.view"], keywords: "books issue return fine borrow" },
+        { label: "Book Catalog & E-Library", href: "/library/catalog", icon: "🗂️", mod: "library", perms: ["library.catalog.manage", "library.circulation.issue", "library.view"], keywords: "catalog isbn books copies shelf" },
+        { label: "Hostel Management", href: "/hostel", icon: "🏨", mod: "campus_services", perms: ["campus.hostel.manage", "campus.services.view_own"], keywords: "hostel room bed warden mess gatepass" },
+        { label: "Transport & Bus Routes", href: "/transport", icon: "🚌", mod: "campus_services", perms: ["campus.transport.manage", "campus.services.view_own"], keywords: "bus route vehicle driver stop pickup" },
         { label: "Welfare & Grievances", href: "/welfare", icon: "🤝", mod: "welfare", perms: ["welfare.mentoring.manage", "welfare.mentoring.view_assigned", "welfare.grievance.resolve", "welfare.grievance.submit"], keywords: "mentor counselling ptm complaint" },
       ],
     },

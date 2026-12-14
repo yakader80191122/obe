@@ -68,6 +68,7 @@ export default function ExaminationsPage() {
   const [paperMaxMarks, setPaperMaxMarks] = useState(100);
   const [isGeneratingPaper, setIsGeneratingPaper] = useState(false);
   const [currentPaper, setCurrentPaper] = useState<GeneratedPaper | null>(null);
+  const [savedPapers, setSavedPapers] = useState<any[]>([]);
 
   // Seating Arrangement State
   const [selectedSessionId, setSelectedSessionId] = useState<number | "">("");
@@ -103,23 +104,38 @@ export default function ExaminationsPage() {
   const loadInitialData = async () => {
     setLoading(true);
     try {
-      const [userData, coursesData, hallsData, sessionsData] = await Promise.all([
+      const [userData, coursesData, hallsData, sessionsData, papersData] = await Promise.all([
         api.me().catch(() => null),
-        api.listExcelCourseOptions().catch(() => []),
+        api.listExamCourses().catch(() => api.listExcelCourseOptions().catch(() => [])),
         api.listExamHalls().catch(() => []),
         api.listExamSessions(academicYear).catch(() => []),
+        api.listExamPapers().catch(() => []),
       ]);
 
       setUser(userData);
       setCourses(coursesData);
       setHalls(hallsData);
       setSessions(sessionsData);
+      setSavedPapers(Array.isArray(papersData) ? papersData : []);
 
       if (coursesData.length > 0 && selectedCourseId === "") {
         setSelectedCourseId(coursesData[0].id);
       }
       if (sessionsData.length > 0 && selectedSessionId === "") {
         setSelectedSessionId(sessionsData[0].id);
+        if (hallsData.length > 0) {
+          api.getHallDoorChart(sessionsData[0].id, hallsData[0].id)
+            .then((chart) => {
+              if (chart?.seats?.length > 0) {
+                setViewingDoorHallId(hallsData[0].id);
+                setDoorChartData(chart);
+              }
+            })
+            .catch(() => {});
+        }
+      }
+      if (Array.isArray(papersData) && papersData.length > 0 && !currentPaper) {
+        setCurrentPaper(papersData[0]);
       }
     } catch (err: any) {
       setNotification({ type: "error", msg: "Failed to initialize examination data." });
@@ -127,6 +143,11 @@ export default function ExaminationsPage() {
       setLoading(false);
     }
   };
+
+  const examPerms: string[] = user?.permissions || ["*"];
+  const hasExamPerm = (k: string) =>
+    examPerms.includes("*") || examPerms.includes(k) || examPerms.includes(`${k.split(".")[0]}.*`);
+  const canManageExams = hasExamPerm("examinations.manage");
 
   const handleGeneratePaper = async () => {
     if (!selectedCourseId) {
@@ -428,23 +449,45 @@ export default function ExaminationsPage() {
               </div>
             </div>
 
-            <div className="mt-6 flex justify-end">
-              <button
-                onClick={handleGeneratePaper}
-                disabled={isGeneratingPaper || !selectedCourseId}
-                className="px-6 py-2.5 rounded-xl font-medium text-sm bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-950/50 disabled:opacity-50 flex items-center gap-2 cursor-pointer transition-all"
-              >
-                {isGeneratingPaper ? (
-                  <>
-                    <span className="animate-spin text-lg">⏳</span> Generating Balanced Blueprint...
-                  </>
-                ) : (
-                  <>
-                    <span>⚡</span> Generate Balanced Question Paper
-                  </>
-                )}
-              </button>
-            </div>
+            {savedPapers.length > 0 && (
+              <div className="mt-4 pt-4 border-t border-slate-200 flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold uppercase text-slate-500">Saved Blueprints:</span>
+                {savedPapers.slice(0, 6).map((p: any) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setCurrentPaper(p)}
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                      currentPaper?.id === p.id
+                        ? "bg-[#423A8E] text-white border-[#423A8E]"
+                        : "bg-slate-50 text-slate-700 border-slate-300 hover:border-[#423A8E]"
+                    }`}
+                  >
+                    #{p.id} {p.title}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {canManageExams && (
+              <div className="mt-6 flex justify-end">
+                <button
+                  onClick={handleGeneratePaper}
+                  disabled={isGeneratingPaper || !selectedCourseId}
+                  className="px-6 py-2.5 rounded-xl font-medium text-sm bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-950/50 disabled:opacity-50 flex items-center gap-2 cursor-pointer transition-all"
+                >
+                  {isGeneratingPaper ? (
+                    <>
+                      <span className="animate-spin text-lg">⏳</span> Generating Balanced Blueprint...
+                    </>
+                  ) : (
+                    <>
+                      <span>⚡</span> Generate Balanced Question Paper
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Generated Paper Preview / Printable Sheet */}
@@ -715,24 +758,50 @@ export default function ExaminationsPage() {
               </div>
             </div>
 
-            <div className="mt-6 flex justify-end">
-              <button
-                onClick={handleGenerateSeating}
-                disabled={isGeneratingSeating || !selectedSessionId || selectedCourseIds.length < 2 || selectedHallIds.length === 0}
-                className="px-6 py-2.5 rounded-xl font-medium text-sm bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white shadow-lg shadow-indigo-950/50 disabled:opacity-50 flex items-center gap-2 cursor-pointer transition-all"
-              >
-                {isGeneratingSeating ? (
-                  <>
-                    <span className="animate-spin text-lg">⏳</span> Executing Bipartite Allocator...
-                  </>
-                ) : (
-                  <>
-                    <span>⚡</span> Generate Anti-Cheating Seating
-                  </>
-                )}
-              </button>
-            </div>
+            {canManageExams && (
+              <div className="mt-6 flex justify-end">
+                <button
+                  onClick={handleGenerateSeating}
+                  disabled={isGeneratingSeating || !selectedSessionId || selectedCourseIds.length < 2 || selectedHallIds.length === 0}
+                  className="px-6 py-2.5 rounded-xl font-medium text-sm bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white shadow-lg shadow-indigo-950/50 disabled:opacity-50 flex items-center gap-2 cursor-pointer transition-all"
+                >
+                  {isGeneratingSeating ? (
+                    <>
+                      <span className="animate-spin text-lg">⏳</span> Executing Bipartite Allocator...
+                    </>
+                  ) : (
+                    <>
+                      <span>⚡</span> Generate Anti-Cheating Seating
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
+
+          {selectedSessionId && halls.length > 0 && !seatingResult && (
+            <div className="glass-panel p-5 rounded-2xl border border-slate-200 space-y-3 print:hidden">
+              <h3 className="text-sm font-bold text-[#1e2432] flex items-center gap-2">
+                <span>🚪</span> Saved Hall Door Seating Charts (Session #{selectedSessionId})
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {halls.map((h) => (
+                  <button
+                    key={h.id}
+                    type="button"
+                    onClick={() => handleViewDoorChart(h.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                      viewingDoorHallId === h.id
+                        ? "bg-[#423A8E] text-white border-[#423A8E]"
+                        : "bg-white text-slate-700 border-slate-300 hover:border-[#423A8E]"
+                    }`}
+                  >
+                    🏛️ {h.hall_code} — {h.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Allocation Results Summary & Hall Viewers */}
           {seatingResult && (
@@ -874,6 +943,7 @@ export default function ExaminationsPage() {
       {activeTab === "halls" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* New Hall Form */}
+          {canManageExams && (
           <div className="glass-panel p-6 rounded-2xl border border-slate-200 space-y-4">
             <h2 className="text-base font-semibold text-[#1e2432] flex items-center gap-2">
               <span>➕</span> Register Examination Hall
@@ -956,9 +1026,10 @@ export default function ExaminationsPage() {
               </button>
             </form>
           </div>
+          )}
 
           {/* Registered Halls Grid */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className={canManageExams ? "lg:col-span-2 space-y-4" : "lg:col-span-3 space-y-4"}>
             <h2 className="text-base font-semibold text-[#1e2432]">Registered Exam Halls ({halls.length})</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {halls.map((h) => (
@@ -1003,6 +1074,7 @@ export default function ExaminationsPage() {
       {activeTab === "sessions" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* New Session Form */}
+          {canManageExams && (
           <div className="glass-panel p-6 rounded-2xl border border-slate-200 space-y-4">
             <h2 className="text-base font-semibold text-[#1e2432] flex items-center gap-2">
               <span>➕</span> Add Timetable Session Slot
@@ -1056,9 +1128,10 @@ export default function ExaminationsPage() {
               </button>
             </form>
           </div>
+          )}
 
           {/* Timetable Sessions List */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className={canManageExams ? "lg:col-span-2 space-y-4" : "lg:col-span-3 space-y-4"}>
             <h2 className="text-base font-semibold text-[#1e2432]">Scheduled Exam Sessions ({sessions.length})</h2>
             <div className="space-y-3">
               {sessions.map((s) => (

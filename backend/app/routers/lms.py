@@ -20,13 +20,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.enums import Role
-from app.models import CO, Course, User
+from app.models import CO, Course, Enrollment, User
 from app.models.lms import CourseMaterial, LectureDeliveryLog, MaterialType, PedagogyType
 from app.services.lms import calculate_co_delivery_progress
-from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
+from app.tenancy import get_tenant_id, require_owned, require_permission, require_roles, scoped
 
 router = APIRouter(prefix="/lms", tags=["lms"])
-_staff = require_roles(Role.IQAC, Role.HOD, Role.FACULTY, perm="lms.manage")
+_staff = require_roles(
+    Role.IQAC, Role.HOD, Role.MODULE_COORDINATOR, Role.BOS, Role.FACULTY, perm="lms.manage"
+)
+_reader = require_permission("lms.manage", "lms.view")
 
 
 class LectureLogCreateIn(BaseModel):
@@ -52,6 +55,61 @@ class CourseMaterialCreateIn(BaseModel):
 
 
 # ==========================================
+# 0. COURSE REGISTRY FOR ALL LMS ROLES
+# ==========================================
+@router.get("/courses")
+async def list_lms_courses(
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(_reader),
+):
+    """List available courses for LMS across all academic staff and student/parent portals."""
+    linked_sid = getattr(user, "_linked_student_id", None)
+    portal_scope = getattr(user, "_portal_scope", None)
+    stmt = scoped(select(Course), Course, tenant_id).order_by(Course.semester, Course.code)
+    if portal_scope in ("STUDENT", "PARENT") and linked_sid:
+        enr_course_ids = select(Enrollment.course_id).where(
+            Enrollment.tenant_id == tenant_id,
+            Enrollment.student_id == linked_sid,
+        )
+        enrolled_courses = (
+            await session.execute(stmt.where(Course.id.in_(enr_course_ids)))
+        ).scalars().all()
+        if enrolled_courses:
+            return [
+                {"id": c.id, "code": c.code, "title": c.title, "semester": c.semester}
+                for c in enrolled_courses
+            ]
+    courses = (await session.execute(stmt)).scalars().all()
+    return [
+        {"id": c.id, "code": c.code, "title": c.title, "semester": c.semester}
+        for c in courses
+    ]
+
+
+@router.get("/courses/{course_id}/cos")
+async def list_lms_course_cos(
+    course_id: int,
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: User = Depends(_reader),
+):
+    """List Course Outcomes for a course inside LMS & Lesson Plans."""
+    await require_owned(session, Course, course_id, tenant_id)
+    cos = (
+        await session.execute(
+            scoped(select(CO), CO, tenant_id)
+            .where(CO.course_id == course_id)
+            .order_by(CO.code)
+        )
+    ).scalars().all()
+    return [
+        {"id": c.id, "code": c.code, "statement": c.statement, "bloom": c.bloom.value}
+        for c in cos
+    ]
+
+
+# ==========================================
 # 1. LECTURE DELIVERY LOGS
 # ==========================================
 @router.get("/courses/{course_id}/lectures")
@@ -62,7 +120,7 @@ async def list_lecture_logs(
     co_id: int | None = Query(None),
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
-    user: User = Depends(_staff),
+    user: User = Depends(_reader),
 ):
     """List lecture delivery logs for a course."""
     await require_owned(session, Course, course_id, tenant_id)
@@ -176,7 +234,7 @@ async def get_co_progress(
     term: str = Query("2026-Odd"),
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
-    user: User = Depends(_staff),
+    user: User = Depends(_reader),
 ):
     """Fetch CO delivery progress and syllabus coverage metrics."""
     return await calculate_co_delivery_progress(
@@ -197,7 +255,7 @@ async def list_course_materials(
     co_id: int | None = Query(None),
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
-    user: User = Depends(_staff),
+    user: User = Depends(_reader),
 ):
     """List digital learning resources and lecture notes for a course."""
     await require_owned(session, Course, course_id, tenant_id)

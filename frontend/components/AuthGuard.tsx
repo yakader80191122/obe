@@ -9,7 +9,7 @@ const isSelfServiceAllowed = (path: string, linkedStudentId?: number | null) => 
   if (linkedStudentId && (path === `/students/${linkedStudentId}` || path.startsWith(`/students/${linkedStudentId}/`))) {
     return true;
   }
-  const selfPrefixes = ["/timetable", "/library", "/campus-services", "/welfare"];
+  const selfPrefixes = ["/timetable", "/lms", "/examinations", "/library", "/hostel", "/transport", "/campus-services", "/welfare"];
   return selfPrefixes.some((prefix) => path === prefix || path.startsWith(prefix + "/"));
 };
 

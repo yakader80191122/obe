@@ -87,6 +87,7 @@ const MATERIAL_TYPE_LABELS: Record<string, { label: string; icon: string }> = {
 };
 
 export default function LmsPage() {
+  const [me, setMe] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<"logs" | "progress" | "materials">("logs");
   const [courses, setCourses] = useState<CourseOption[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<number | "">("");
@@ -138,7 +139,11 @@ export default function LmsPage() {
   const loadCourses = async () => {
     setLoading(true);
     try {
-      const data = await api.listExcelCourseOptions();
+      const [userMe, data] = await Promise.all([
+        api.me().catch(() => null),
+        api.listLmsCourses().catch(() => api.listExcelCourseOptions()),
+      ]);
+      setMe(userMe);
       setCourses(data || []);
       if (data && data.length > 0) {
         setSelectedCourseId(data[0].id);
@@ -150,13 +155,18 @@ export default function LmsPage() {
     }
   };
 
+  const userPerms: string[] = me?.permissions || ["*"];
+  const hasLmsPerm = (k: string) =>
+    userPerms.includes("*") || userPerms.includes(k) || userPerms.includes(`${k.split(".")[0]}.*`);
+  const canManageLms = hasLmsPerm("lms.manage");
+
   const loadCourseData = async (courseId: number, currentTerm: string) => {
     try {
       const [logs, prog, mats, cos] = await Promise.all([
         api.listLectureLogs(courseId, currentTerm).catch(() => []),
         api.getCoDeliveryProgress(courseId, currentTerm).catch(() => null),
         api.listCourseMaterials(courseId).catch(() => []),
-        api.listCos(courseId).catch(() => []),
+        api.listLmsCourseCos(courseId).catch(() => api.listCos(courseId).catch(() => [])),
       ]);
 
       setLectureLogs(logs);
@@ -385,12 +395,18 @@ export default function LmsPage() {
                 Course: <span className="text-[#008e90] font-semibold">{selectedCourse?.code} - {selectedCourse?.title}</span> • Term: {term}
               </p>
             </div>
-            <button
-              onClick={() => setShowLogModal(true)}
-              className="px-4 py-2.5 rounded-xl font-medium text-xs bg-gradient-to-r from-teal-500 to-blue-600 hover:from-teal-400 hover:to-blue-500 text-[#1e2432] shadow-lg shadow-teal-950/50 flex items-center gap-2 cursor-pointer transition-all"
-            >
-              <span>➕</span> Log Lecture Session
-            </button>
+            {canManageLms ? (
+              <button
+                onClick={() => setShowLogModal(true)}
+                className="px-4 py-2.5 rounded-xl font-medium text-xs bg-gradient-to-r from-teal-500 to-blue-600 hover:from-teal-400 hover:to-blue-500 text-white shadow-lg shadow-teal-950/30 flex items-center gap-2 cursor-pointer transition-all"
+              >
+                <span>➕</span> Log Lecture Session
+              </button>
+            ) : (
+              <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-[#423A8E]/10 text-[#423A8E] border border-[#423A8E]/25">
+                📖 Read-Only View
+              </span>
+            )}
           </div>
 
           {/* Lecture Logs Table */}
@@ -459,13 +475,17 @@ export default function LmsPage() {
                           {log.duration_minutes}m
                         </td>
                         <td className="py-3 px-4 text-center">
-                          <button
-                            onClick={() => handleDeleteLog(log.id)}
-                            className="text-[#DC3545] hover:text-[#DC3545] hover:bg-[#DC3545]/10 p-1.5 rounded transition-colors"
-                            title="Delete log"
-                          >
-                            🗑️
-                          </button>
+                          {canManageLms ? (
+                            <button
+                              onClick={() => handleDeleteLog(log.id)}
+                              className="text-[#DC3545] hover:text-[#DC3545] hover:bg-[#DC3545]/10 p-1.5 rounded transition-colors"
+                              title="Delete log"
+                            >
+                              🗑️
+                            </button>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
                         </td>
                       </tr>
                     );
@@ -634,12 +654,14 @@ export default function LmsPage() {
                 Course: <span className="text-[#198754] font-semibold">{selectedCourse?.code} - {selectedCourse?.title}</span> • Attached to NBA Course File
               </p>
             </div>
-            <button
-              onClick={() => setShowMaterialModal(true)}
-              className="px-4 py-2.5 rounded-xl font-medium text-xs bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white shadow-lg shadow-emerald-950/50 flex items-center gap-2 cursor-pointer transition-all"
-            >
-              <span>➕</span> Add Learning Material
-            </button>
+            {canManageLms && (
+              <button
+                onClick={() => setShowMaterialModal(true)}
+                className="px-4 py-2.5 rounded-xl font-medium text-xs bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white shadow-lg shadow-emerald-950/50 flex items-center gap-2 cursor-pointer transition-all"
+              >
+                <span>➕</span> Add Learning Material
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -699,13 +721,15 @@ export default function LmsPage() {
                         )}
                       </div>
 
-                      <button
-                        onClick={() => handleDeleteMaterial(m.id)}
-                        className="text-[#DC3545] hover:text-[#DC3545] text-xs p-1 rounded hover:bg-[#DC3545]/10 transition-colors"
-                        title="Delete material"
-                      >
-                        🗑️ Remove
-                      </button>
+                      {canManageLms && (
+                        <button
+                          onClick={() => handleDeleteMaterial(m.id)}
+                          className="text-[#DC3545] hover:text-[#DC3545] text-xs p-1 rounded hover:bg-[#DC3545]/10 transition-colors"
+                          title="Delete material"
+                        >
+                          🗑️ Remove
+                        </button>
+                      )}
                     </div>
                   </div>
                 );

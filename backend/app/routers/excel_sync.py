@@ -17,7 +17,9 @@ from app.imports.excel_sync import (
 )
 
 router = APIRouter(prefix="/sync/excel", tags=["excel_sync"])
-_staff = require_roles(Role.IQAC, Role.HOD, Role.FACULTY)
+_staff = require_roles(
+    Role.IQAC, Role.HOD, Role.MODULE_COORDINATOR, Role.BOS, Role.FACULTY, perm="obe.academics.manage"
+)
 _XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 @router.get("/options/courses")

@@ -25,11 +25,16 @@ from app.models import Course, Student, User
 from app.models.examinations import ExamHall, ExamSession, GeneratedExamPaper, SeatingAllocation
 from app.services.exam_seating import generate_anti_cheating_seating
 from app.services.question_paper_generator import generate_balanced_question_paper
-from app.tenancy import get_tenant_id, require_owned, require_roles, scoped
+from app.tenancy import get_tenant_id, require_owned, require_permission, require_roles, scoped
 
 router = APIRouter(prefix="/examinations", tags=["examinations"])
-_staff = require_roles(Role.IQAC, Role.HOD, Role.FACULTY, perm="examinations.manage")
-_admin = require_roles(Role.IQAC, Role.HOD, perm="examinations.manage")
+_staff = require_roles(
+    Role.IQAC, Role.HOD, Role.MODULE_COORDINATOR, Role.BOS, Role.FACULTY, perm="examinations.manage"
+)
+_admin = require_roles(
+    Role.IQAC, Role.HOD, Role.MODULE_COORDINATOR, Role.BOS, perm="examinations.manage"
+)
+_reader = require_permission("examinations.manage", "examinations.view")
 
 
 class ExamHallIn(BaseModel):
@@ -65,11 +70,29 @@ class SeatingGenerateIn(BaseModel):
 # ==========================================
 # 1. EXAM HALLS
 # ==========================================
+@router.get("/courses")
+async def list_exam_courses(
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: User = Depends(_reader),
+):
+    """List tenant courses for examination paper blueprint & seating views."""
+    courses = (
+        await session.execute(
+            scoped(select(Course), Course, tenant_id).order_by(Course.semester, Course.code)
+        )
+    ).scalars().all()
+    return [
+        {"id": c.id, "code": c.code, "title": c.title, "semester": c.semester}
+        for c in courses
+    ]
+
+
 @router.get("/halls")
 async def list_exam_halls(
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
-    user: User = Depends(_staff),
+    user: User = Depends(_reader),
 ):
     """List all registered exam halls for the college."""
     stmt = scoped(select(ExamHall), ExamHall, tenant_id).order_by(ExamHall.hall_code)
@@ -132,7 +155,7 @@ async def list_exam_sessions(
     academic_year: str = Query("2026-2027"),
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
-    user: User = Depends(_staff),
+    user: User = Depends(_reader),
 ):
     """List exam sessions for academic timetable."""
     stmt = scoped(select(ExamSession), ExamSession, tenant_id).where(
@@ -208,12 +231,39 @@ async def generate_paper(
     }
 
 
+@router.get("/papers")
+async def list_generated_papers(
+    course_id: int | None = Query(None),
+    tenant_id: int = Depends(get_tenant_id),
+    session: AsyncSession = Depends(get_session),
+    _: User = Depends(_reader),
+):
+    """List generated question paper blueprints for the college."""
+    stmt = scoped(select(GeneratedExamPaper), GeneratedExamPaper, tenant_id)
+    if course_id is not None:
+        stmt = stmt.where(GeneratedExamPaper.course_id == course_id)
+    papers = (
+        await session.execute(stmt.order_by(GeneratedExamPaper.id.desc()).limit(30))
+    ).scalars().all()
+    return [
+        {
+            "id": p.id,
+            "course_id": p.course_id,
+            "title": p.title,
+            "duration_minutes": p.duration_minutes,
+            "max_marks": p.max_marks,
+            "blueprint": p.blueprint_json,
+        }
+        for p in papers
+    ]
+
+
 @router.get("/paper/{paper_id}")
 async def get_generated_paper(
     paper_id: int,
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
-    user: User = Depends(_staff),
+    user: User = Depends(_reader),
 ):
     """Retrieve full generated question paper with printable blueprint."""
     paper = await require_owned(session, GeneratedExamPaper, paper_id, tenant_id)
@@ -257,7 +307,7 @@ async def get_hall_door_chart(
     hall_id: int,
     tenant_id: int = Depends(get_tenant_id),
     session: AsyncSession = Depends(get_session),
-    user: User = Depends(_staff),
+    user: User = Depends(_reader),
 ):
     """Fetch printable door chart and invigilator attendance sheet for a specific hall."""
     hall = await require_owned(session, ExamHall, hall_id, tenant_id)

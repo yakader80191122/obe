@@ -241,7 +241,9 @@ PERMISSIONS_CATALOG: list[dict[str, str]] = [
     {"key": "finance.self.view", "module": "finance", "label": "View Own Fee Ledger & Receipts", "description": "Student/Parent access to fee balance and receipts"},
     # Academics, LMS, Exams, OBE, Compliance
     {"key": "lms.manage", "module": "lms", "label": "LMS Lesson Plans & Delivery", "description": "Manage syllabus topics, lecture delivery logs, materials"},
+    {"key": "lms.view", "module": "lms", "label": "Browse LMS & Lesson Plans", "description": "View lecture delivery logs, syllabus progress, and learning materials"},
     {"key": "examinations.manage", "module": "examinations", "label": "Exam Halls, Papers & Seating", "description": "Create exam blueprints and run seating interleaving"},
+    {"key": "examinations.view", "module": "examinations", "label": "View Exam Timetable & Seating", "description": "Read published exam sessions, halls, and seating charts"},
     {"key": "obe.academics.manage", "module": "obe", "label": "Core OBE (Org, Outcomes, Courses, Marks, CQI)", "description": "Manage courses, COs, attainment calculations, and CQI"},
     {"key": "compliance.export", "module": "compliance", "label": "Export NBA SAR & NAAC SSR", "description": "Download official multi-tab accreditation workbooks"},
     # Library
@@ -282,14 +284,17 @@ DEFAULT_LEGACY_ROLE_PERMISSIONS: dict[Role, list[str]] = {
         "research.manage", "alumni.manage", "administration.dms.manage",
     ],
     Role.MODULE_COORDINATOR: [
-        "sis.profiles.view", "lms.manage", "obe.academics.manage", "timetable.view", "compliance.export",
+        "sis.profiles.view", "lms.manage", "lms.view", "examinations.manage", "examinations.view",
+        "obe.academics.manage", "timetable.view", "compliance.export",
     ],
     Role.BOS: [
+        "lms.manage", "lms.view", "examinations.manage", "examinations.view",
         "obe.academics.manage", "compliance.export", "research.manage",
     ],
     Role.FACULTY: [
         "sis.profiles.view", "sis.documents.upload", "attendance.sessions.manage", "timetable.view",
-        "lms.manage", "obe.academics.manage", "library.view", "hr.leave.apply_own", "hr.payslip.view_own",
+        "lms.manage", "lms.view", "examinations.manage", "examinations.view",
+        "obe.academics.manage", "library.view", "hr.leave.apply_own", "hr.payslip.view_own",
         "welfare.mentoring.manage", "welfare.grievance.submit", "research.manage",
     ],
 }
@@ -327,16 +332,16 @@ ROLE_PRESETS_COMMON: list[dict[str, Any]] = [
     {
         "code": "STUDENT_PORTAL",
         "display_name": "Student Portal",
-        "description": "Self-service student access for profile, docs, attendance, timetable, fees, and tickets.",
+        "description": "Self-service student access for profile, docs, attendance, timetable, LMS materials, fees, and tickets.",
         "portal_scope": "STUDENT",
-        "permissions": ["sis.self.view", "sis.documents.upload", "attendance.self.view", "timetable.view", "timetable.register_self", "finance.self.view", "library.view", "campus.services.view_own", "welfare.grievance.submit"],
+        "permissions": ["sis.self.view", "sis.documents.upload", "attendance.self.view", "timetable.view", "timetable.register_self", "lms.view", "examinations.view", "finance.self.view", "library.view", "campus.services.view_own", "welfare.grievance.submit"],
     },
     {
         "code": "PARENT_PORTAL",
         "display_name": "Parent / Guardian Portal",
-        "description": "Guardian access to child attendance, fee ledger, bus route, and welfare notes.",
+        "description": "Guardian access to child attendance, fee ledger, bus route, LMS progress, and welfare notes.",
         "portal_scope": "PARENT",
-        "permissions": ["sis.self.view", "attendance.self.view", "timetable.view", "finance.self.view", "campus.services.view_own", "welfare.grievance.submit"],
+        "permissions": ["sis.self.view", "attendance.self.view", "timetable.view", "lms.view", "examinations.view", "finance.self.view", "campus.services.view_own", "welfare.grievance.submit"],
     },
 ]
 

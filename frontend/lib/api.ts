@@ -775,6 +775,9 @@ export const api = {
 
   // Phase 4: Examinations & Seating Management
   listExamHalls: () => req("/examinations/halls"),
+  listExamCourses: () => req("/examinations/courses"),
+  listExamPapers: (courseId?: number) =>
+    req(`/examinations/papers${courseId !== undefined ? `?course_id=${courseId}` : ""}`),
   createExamHall: (data: any) =>
     req("/examinations/halls", {
       method: "POST",
@@ -806,6 +809,8 @@ export const api = {
     req(`/examinations/seating/${sessionId}/halls/${hallId}`),
 
   // Phase 5: Teaching-Learning & LMS Integration
+  listLmsCourses: () => req("/lms/courses"),
+  listLmsCourseCos: (courseId: number) => req(`/lms/courses/${courseId}/cos`),
   listLectureLogs: (courseId: number, term?: string, unit?: number, coId?: number) => {
     let q = `/lms/courses/${courseId}/lectures?term=${encodeURIComponent(term || "2026-Odd")}`;
     if (unit !== undefined) q += `&unit=${unit}`;
