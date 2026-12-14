@@ -1,7 +1,8 @@
 # CampusPulse — Complete Platform User Guide & Architecture Playbook
 
 **Platform:** CampusPulse (Autonomous Campus ERP & Outcome-Based Education SaaS)  
-**Live Portal:** `https://campuspulse360.com` (`https://campuspulse360.com/login` • `https://campuspulse360.com/signup` • `https://campuspulse360.com/guide`)  
+**Live Portal:** `https://campuspulse360.com` (`https://campuspulse360.com/login` • `https://campuspulse360.com/signup`)  
+**Role-by-Role Handbook:** See [CampusPulse_Tenant_All_Roles_Step_By_Step_Guide.md](./CampusPulse_Tenant_All_Roles_Step_By_Step_Guide.md) for step-by-step tenant workflows across all roles.  
 **API Endpoint:** `https://api.campuspulse360.com`  
 **Standards Supported:** NBA Tier I/II SAR • NAAC SSR • NIRF • AISHE • Washington Accord • CBSE / ICSE / Autonomous Regulations
 
@@ -44,8 +45,8 @@
     - [10.3 Research, Publications, Grants & Ph.D. Scholars (`/research`)](#103-research-publications-grants--phd-scholars)
 11. [Phase 6: Campus Finance, Library, Services, Welfare, HR, Admin & Alumni](#11-phase-6-campus-finance-library-services-welfare-hr-admin--alumni)
     - [11.1 Fees & Campus Finance (`/finance`)](#111-fees--campus-finance)
-    - [11.2 Library Automation & OPAC (`/library`)](#112-library-automation--opac)
-    - [11.3 Hostel & Transport Fleet (`/campus-services`)](#113-hostel--transport-fleet)
+    - [11.2 Library Circulation & Catalog (`/library` & `/library/catalog`)](#112-library-circulation--catalog-library--librarycatalog)
+    - [11.3 Hostel & Transport Fleet (`/hostel`, `/transport`, `/campus-services`)](#113-hostel--transport-fleet-hostel-transport-campus-services)
     - [11.4 Welfare, Mentoring & Statutory Grievances (`/welfare`)](#114-welfare-mentoring--statutory-grievances)
     - [11.5 HR, Staff Profiles, Leave & Payroll (`/hr`)](#115-hr-staff-profiles-leave--payroll)
     - [11.6 Administration, Fixed Assets, Purchase Orders & DMS (`/administration`)](#116-administration-fixed-assets-purchase-orders--dms)
@@ -418,25 +419,21 @@ flowchart TD
 * **Why we need it:** Eliminates manual receipt books and gives real-time visibility into pending student dues.
 * **How to use:** Create batch-wise **Fee Structures** (Tuition, Lab, Special/Library heads, Due Dates) → look up any student's ledger by roll number → record payments (`UPI / Net Banking / DD / Cash` + Transaction Ref) → generate/print official **Receipts**.
 
-### 11.2 Library Automation & OPAC
-* **Route:** `/library`
+### 11.2 Library Circulation & Catalog (`/library` & `/library/catalog`)
+* **Routes:** `/library` (Circulation Desk & Lending Policy) & `/library/catalog` (Book Catalog & E-Library)
 * **Who uses it:** Librarian, Staff, Students, Parents (`library.catalog.manage`, `library.circulation.issue`, `library.view`)
-* **Why we need it:** Replaces manual register cards with barcode-tracked circulation, digital OPAC search, automated overdue fine calculation, and reservation holds.
-* **How to use (4 Tabs):**
-  1. **`Lending Policy & Quotas`:** Set Student/Faculty book limits, loan days, daily overdue fine (`₹/day`), and reservations.
-  2. **`Catalog & Digital Library`:** Add books & e-resources with auto-generated accession barcodes (`LIB-0001`), shelf codes, Reference-Only locks, and **`🌐 Open E-Resource`** links.
-  3. **`Circulation Desk`:** Scan/enter barcode + borrower → **`Issue Book`**, **`Return`**, **`Renew`**, or **`Mark Fine Paid`**.
-  4. **`My Borrowed Books & Holds`:** Self-service view of active loans, due dates, holds, and fines.
+* **Why we need it:** Separating catalog management from the circulation desk makes daily book issue/return fast while keeping ISBN search, barcodes, and e-resources organized.
+* **How to use:**
+  1. **`/library/catalog` (`Catalog & Digital Library`):** Add books, journals & e-resources with auto-generated accession barcodes (`ACC-...`), shelf locations, Reference-Only locks, and **`🌐 Open E-Resource`** links.
+  2. **`/library` (`Policy & Circulation Desk`):** Set Student/Faculty book quotas, loan days, and daily overdue fines (`₹/day`), then scan/enter barcode + borrower to **`Issue Book`**, **`Return`**, **`Renew`**, **`Mark Fine Paid`**, or view **My Borrowed Books & Holds**.
 
-### 11.3 Hostel & Transport Fleet
-* **Route:** `/campus-services`
+### 11.3 Hostel & Transport Fleet (`/hostel`, `/transport`, `/campus-services`)
+* **Routes:** `/hostel` (Hostel Management), `/transport` (Transport & Bus Routes), and combined `/campus-services`
 * **Who uses it:** Hostel Warden (`campus.hostel.manage`), Transport Manager (`campus.transport.manage`), Students/Parents (`campus.services.view_own`)
-* **Why we need it:** Ensures student safety, prevents bus/room overcapacity, tracks vehicle Insurance/FC expiry alerts (`30-day` window), and digitizes hostel gatepasses.
-* **How to use (4 Role-Aware Tabs):**
-  1. **`Transport Fleet & Bus Routes`** *(Default in School Mode)*: Register buses/vans (capacity, driver, Insurance/FC expiry), configure ordered routes/stops, and assign students with seat checks + **Authorized Guardian Pickup** (for Schools).
-  2. **`Hostel Blocks & Beds`** *(Default in College Mode)*: Manage Hostel Blocks, room types, bed capacities, mess plans (`VEG`, `NON_VEG`, `JAIN`, `NONE`), allotments, and **`Vacate`**.
-  3. **`Warden Gatepasses`:** Approve/reject student outing passes and record **`🏠 Mark Returned`** timestamps.
-  4. **`My Hostel, Bus & Gatepasses`:** Student/Parent view of room/bus details and pass requests.
+* **Why we need it:** Keeps hostel residential blocks/gatepasses cleanly separated from bus fleet/stops while enforcing room & vehicle capacities and `30-day` Insurance/FC expiry alerts.
+* **How to use:**
+  1. **`/hostel` (`Hostel Management`):** Manage Hostel Blocks, rooms, bed capacities, mess plans (`VEG`, `NON_VEG`, `JAIN`, `NONE`), bed allotments/`Vacate`, approve/reject **Warden Gatepasses**, and submit **My Gatepasses** requests.
+  2. **`/transport` (`Transport & Bus Routes`):** Register buses/vans (capacity, driver, Insurance/FC expiry), configure ordered routes/stops, and assign students with seat checks + **Authorized Guardian Pickup** (for Schools).
 
 ### 11.4 Welfare, Mentoring & Statutory Grievances
 * **Route:** `/welfare`
