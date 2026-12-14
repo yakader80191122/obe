@@ -3,6 +3,7 @@
 **Platform:** CampusPulse (Autonomous Campus ERP & Outcome-Based Education SaaS)  
 **Live Portal:** `https://campuspulse360.com` (`https://campuspulse360.com/login` • `https://campuspulse360.com/signup`)  
 **Role-by-Role Handbook:** See [CampusPulse_Tenant_All_Roles_Step_By_Step_Guide.md](./CampusPulse_Tenant_All_Roles_Step_By_Step_Guide.md) for step-by-step tenant workflows across all roles.  
+**All Features, AI, Excel Sync & Test Cases:** See [CampusPulse_All_Features_AI_Excel_Test_Guide.md](./CampusPulse_All_Features_AI_Excel_Test_Guide.md) for AI usage, Excel Sync, Academic Year switching, and concrete test examples.  
 **API Endpoint:** `https://api.campuspulse360.com`  
 **Standards Supported:** NBA Tier I/II SAR • NAAC SSR • NIRF • AISHE • Washington Accord • CBSE / ICSE / Autonomous Regulations
 

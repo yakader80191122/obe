@@ -2,6 +2,7 @@
 
 **Live Website:** `https://campuspulse360.com` (`https://campuspulse360.com/login` • `https://campuspulse360.com/signup`)  
 **Scope:** Complete institution (tenant) operational manual covering **every role** (Admin, Academic, Custom Staff, Student, Parent) and **every module** end-to-end.  
+**AI, Excel Sync & Test Examples Playbook:** See [CampusPulse_All_Features_AI_Excel_Test_Guide.md](./CampusPulse_All_Features_AI_Excel_Test_Guide.md) for how to use and test every AI engine, Excel Sync, Academic Year switcher, and module with concrete inputs.  
 **Architecture Companion:** See [CampusPulse_User_Guide.md](./CampusPulse_User_Guide.md) for the platform architecture diagram and NBA/NAAC mathematical formulas.
 
 ---
