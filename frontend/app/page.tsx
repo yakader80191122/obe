@@ -5,8 +5,6 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { ApiConnectionStatus } from "@/components/ApiConnectionStatus";
 
-type Currency = "INR" | "USD" | "AED";
-
 const INSTITUTION_MODES = [
   {
     key: "ENGINEERING_TECH",
@@ -80,9 +78,8 @@ const PRICING_TIERS = [
     id: "starter",
     name: "Starter",
     tagline: "For emerging schools & single-stream colleges",
-    inr: 15000,
-    usd: 199,
-    aed: 730,
+    priceLabel: "Price Confidential",
+    priceSubLabel: "Need to discuss • Custom quote",
     popular: false,
     features: [
       "Up to 5 Departments / Wings",
@@ -95,12 +92,11 @@ const PRICING_TIERS = [
     id: "growth",
     name: "Growth",
     tagline: "Complete OBE + Campus ERP for autonomous institutions",
-    inr: 35000,
-    usd: 499,
-    aed: 1830,
+    priceLabel: "Price Confidential",
+    priceSubLabel: "Need to discuss • Custom campus quote",
     popular: true,
     features: [
-      "Up to 15 Departments & Custom RBAC",
+      "Up to 20 Departments & Custom RBAC",
       "Full AI CQI, Remediation & SSR Writer",
       "NBA SAR + NAAC SSR + Course File ZIP",
       "Finance, Library, Exams, LMS & Welfare",
@@ -110,9 +106,8 @@ const PRICING_TIERS = [
     id: "enterprise",
     name: "Enterprise",
     tagline: "Multi-campus groups & research universities",
-    inr: 75000,
-    usd: 999,
-    aed: 3670,
+    priceLabel: "Price Confidential",
+    priceSubLabel: "Need to discuss • Enterprise quote",
     popular: false,
     features: [
       "Unlimited Departments, Faculty & Students",
@@ -125,7 +120,6 @@ const PRICING_TIERS = [
 
 export default function Home() {
   const [selectedMode, setSelectedMode] = useState(INSTITUTION_MODES[0].key);
-  const [currency, setCurrency] = useState<Currency>("INR");
 
   const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
   const [demoInstName, setDemoInstName] = useState("");
@@ -139,12 +133,6 @@ export default function Home() {
   const [demoResult, setDemoResult] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const activeMode = INSTITUTION_MODES.find((m) => m.key === selectedMode) || INSTITUTION_MODES[0];
-
-  const formatPrice = (tier: (typeof PRICING_TIERS)[number]) => {
-    if (currency === "INR") return `₹${tier.inr.toLocaleString("en-IN")}`;
-    if (currency === "AED") return `AED ${tier.aed.toLocaleString("en-US")}`;
-    return `$${tier.usd.toLocaleString("en-US")}`;
-  };
 
   async function handleDemoSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -375,27 +363,20 @@ export default function Home() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-1.5">
               <span className="text-xs font-extrabold uppercase tracking-wider text-[#423A8E]">
-                Transparent SaaS Licensing
+                Custom SaaS Licensing
               </span>
               <h2 className="text-2xl md:text-3xl font-extrabold text-[#1e2432]">
                 Choose a Plan Built for Your Campus Size
               </h2>
             </div>
 
-            <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 text-xs font-bold w-fit">
-              {(["INR", "USD", "AED"] as Currency[]).map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setCurrency(c)}
-                  className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                    currency === c ? "bg-[#423A8E] text-white" : "text-slate-600 hover:text-[#1e2432]"
-                  }`}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
+            <button
+              type="button"
+              onClick={() => setIsDemoModalOpen(true)}
+              className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-[#423A8E]/30 text-xs font-extrabold text-[#423A8E] w-fit shadow-xs cursor-pointer"
+            >
+              🔒 Price Confidential — Need to Discuss
+            </button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -418,9 +399,11 @@ export default function Home() {
                     <h3 className="text-xl font-extrabold text-[#1e2432]">{tier.name}</h3>
                     <p className="text-xs text-slate-500 mt-0.5">{tier.tagline}</p>
                   </div>
-                  <div className="text-3xl font-black text-[#1e2432]">
-                    {formatPrice(tier)}{" "}
-                    <span className="text-xs font-semibold text-slate-500">/ month</span>
+                  <div className="space-y-0.5">
+                    <div className="text-2xl font-black text-[#423A8E]">
+                      {tier.priceLabel}
+                    </div>
+                    <p className="text-xs font-semibold text-slate-500">{tier.priceSubLabel}</p>
                   </div>
                   <ul className="space-y-2 text-xs text-slate-700 pt-2 border-t border-slate-100">
                     {tier.features.map((feat) => (
@@ -440,7 +423,7 @@ export default function Home() {
                       : "bg-slate-100 hover:bg-slate-200 text-[#1e2432] border border-slate-300"
                   }`}
                 >
-                  Start {tier.name} Trial →
+                  Start {tier.name} Trial &amp; Discuss →
                 </Link>
               </div>
             ))}

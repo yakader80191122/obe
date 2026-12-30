@@ -227,7 +227,7 @@ export function TenantSaasBanner() {
           )}
           <div>
             <p className="text-xs font-extrabold text-[#1e2432]">
-              {sub.plan?.name} • ₹{(sub.plan?.price_inr_monthly || 0).toLocaleString()}/mo{" "}
+              {sub.plan?.name} • Price Confidential (Need to Discuss){" "}
               <span className="text-[10px] font-semibold text-slate-400">(IQAC Billing)</span>
             </p>
             <p className="text-[11px] text-slate-500">
@@ -476,7 +476,6 @@ export function TenantSaasBanner() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {(sub.available_plans || []).map((pl) => {
-                  const amount = billingCycle === "ANNUAL" ? pl.price_inr_monthly * 10 : pl.price_inr_monthly;
                   return (
                     <button
                       type="button"
@@ -489,13 +488,12 @@ export function TenantSaasBanner() {
                       }`}
                     >
                       <p className="text-xs font-extrabold text-[#423A8E] uppercase">{pl.name}</p>
-                      <p className="text-base font-black text-[#1e2432] mt-1">
-                        ₹{amount.toLocaleString()}
-                        <span className="text-[10px] font-normal text-slate-500">
-                          /{billingCycle === "ANNUAL" ? "yr" : "mo"}
-                        </span>
+                      <p className="text-sm font-black text-[#1e2432] mt-1">
+                        Price Confidential
                       </p>
-                      <p className="text-[10px] text-slate-500 mt-1">{pl.department_limit_label}</p>
+                      <p className="text-[10px] font-semibold text-slate-500 mt-0.5">
+                        Need to discuss • {pl.department_limit_label}
+                      </p>
                     </button>
                   );
                 })}

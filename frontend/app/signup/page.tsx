@@ -157,7 +157,8 @@ function SignupFormContent() {
                 }`}
               >
                 <div className="text-xs font-bold text-[#0D6EFD] uppercase tracking-wider mb-2">Starter Tier</div>
-                <h3 className="text-2xl font-extrabold text-[#1e2432]">₹15,000 <span className="text-xs font-normal text-slate-500">/mo</span></h3>
+                <h3 className="text-lg font-extrabold text-[#1e2432]">Price Confidential</h3>
+                <p className="text-[11px] font-semibold text-slate-500 mt-0.5">Need to discuss • 14-Day Trial</p>
                 <ul className="text-xs text-slate-700 space-y-2 mt-4">
                   <li>✓ Up to 5 Departments / Wings</li>
                   <li>✓ Direct Attainment Loop</li>
@@ -178,9 +179,10 @@ function SignupFormContent() {
                   Most Popular
                 </span>
                 <div className="text-xs font-bold text-[#423A8E] uppercase tracking-wider mb-2">Growth Tier</div>
-                <h3 className="text-2xl font-extrabold text-[#1e2432]">₹35,000 <span className="text-xs font-normal text-slate-500">/mo</span></h3>
+                <h3 className="text-lg font-extrabold text-[#1e2432]">Price Confidential</h3>
+                <p className="text-[11px] font-semibold text-slate-500 mt-0.5">Need to discuss • 14-Day Trial</p>
                 <ul className="text-xs text-slate-700 space-y-2 mt-4">
-                  <li>✓ Up to 15 Departments &amp; Custom RBAC</li>
+                  <li>✓ Up to 20 Departments &amp; Custom RBAC</li>
                   <li>✓ Full AI CQI &amp; Remediation Engine</li>
                   <li>✓ NBA SAR, NAAC SSR &amp; ERP Modules</li>
                 </ul>
@@ -196,7 +198,8 @@ function SignupFormContent() {
                 }`}
               >
                 <div className="text-xs font-bold text-[#198754] uppercase tracking-wider mb-2">Enterprise Tier</div>
-                <h3 className="text-2xl font-extrabold text-[#1e2432]">₹75,000 <span className="text-xs font-normal text-slate-500">/mo</span></h3>
+                <h3 className="text-lg font-extrabold text-[#1e2432]">Price Confidential</h3>
+                <p className="text-[11px] font-semibold text-slate-500 mt-0.5">Need to discuss • Custom Quote</p>
                 <ul className="text-xs text-slate-700 space-y-2 mt-4">
                   <li>✓ Unlimited Departments &amp; Staff</li>
                   <li>✓ Research, HR Payroll &amp; DMS</li>
